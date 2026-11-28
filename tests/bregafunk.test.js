@@ -39,6 +39,28 @@ test('one tempo for the whole show, 170 BPM: one 16-sixteenth bar of 1.41 s per 
   for (let bar = 0; bar < show.TOTAL_BARS; bar++) for (const h of show.hitsInBar(bar)) assert.equal(h.swing, 0, 'hard-quantized: no swing');
 });
 
+// #75: the owner heard a slow show and asked whether it plays in half time or on a wrong grid. Measured
+// with lab/cell.py (docs/rhythms/bregafunk.md, «The pulse a listener counts»): «Dally» and «Cafajeste»
+// repeat at a beat of 351 ms, and one 3 + 3 + 2 takes four beats there. The show's cell is its bar.
+const REFERENCE_BEAT_MS = 351;
+const CELL_BEATS = 4;
+const CELL_TOLERANCE = 0.01; // one frame of the lab's onsets is 12 ms, under 1 % of the cell
+test('one 3 + 3 + 2 cell takes four beats of the references, 351 ms each: the show does not play in half time', () => {
+  const meter = meterOf(BREGAFUNK),
+    cellMs = meter.barSeconds * 1000;
+  assert.equal(BREGAFUNK.beatsPerBar, CELL_BEATS, 'the cell is one bar of four beats');
+  assert.ok(Math.abs(cellMs / (CELL_BEATS * REFERENCE_BEAT_MS) - 1) < CELL_TOLERANCE, `one cell takes ${cellMs.toFixed(0)} ms`);
+  // the cell is whole in one bar: the bumbo, then the lata twice, three, three and two eighths apart
+  const lata = show.sceneById('lata');
+  assert.deepEqual([stepsOf(lata.start, 'bumbo')[0], ...stepsOf(lata.start, 'lata')], [0, 6, 12]);
+});
+
+test('the first readout states the tempo the meter plays', () => {
+  const { markup } = BREGAFUNK.readout(show.SCENES[0], { totalBars: show.TOTAL_BARS });
+  assert.ok(markup.includes(`>${BREGAFUNK.bpm} BPM<`), markup);
+  assert.equal(meterOf(BREGAFUNK).beatSeconds, 60 / BREGAFUNK.bpm);
+});
+
 // The reference recordings play about 5 onsets a second; the first version of this show played 10.
 test('the beat is sparse: a few hard hits with space between them, never a wall of sixteenths', () => {
   const batida = show.sceneById('batida');

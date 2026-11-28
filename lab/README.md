@@ -68,6 +68,8 @@ node lab/render.mjs out/solo.wav forro --from 60 --to 76 --only sanfona
 node lab/render.mjs out/full.wav forro                                  # the whole show: 5 to 15 seconds
 lab/.data/venv/bin/python lab/sections.py map out/full.wav              # the show in the same facts as a reference's map
 lab/.data/venv/bin/python lab/sections.py pulse out/full.wav            # and its pulse periods and level shape
+lab/.data/venv/bin/python lab/cell.py out/full.wav                      # where its pulse falls: the beat with no tracker, and each band's repeat at it
+lab/.data/venv/bin/python lab/cell.py selftest
 python lab/analyze.py one out/full.wav forro   # similarity, bands, stems, width, density, aesthetics
 python lab/toy.py out/full.wav forro           # «a band» against «a toy keyboard»
 python lab/analyze.py tag out/solo.wav "an accordion" "a harmonica" "a synthesizer" "an organ"
@@ -83,6 +85,7 @@ python lab/analyze.py refs                     # the references scored against t
 | `toy.py`                    | The probe that follows the owner's complaint: a band of the genre or a toy keyboard   |
 | `style.py`                  | Tempo, the drum grid per sixteenth in three bands, bass and melody note facts         |
 | `sections.py`               | Maps a recording into sections with facts; weighs a rhythm's songs the same; pulse    |
+| `cell.py`                   | Where a listener's pulse falls: the beat with no tracker, each band's repeat at it    |
 | `full-spans.json`           | The spans that are music in a recording that holds several songs, or some talk        |
 | `reference-sections.txt`    | `sections.py rhythm` over every counted full recording, as measured on 2026-11-28     |
 | `reference-pulse.txt`       | `sections.py pulse` over every counted full recording, as measured on 2026-11-28      |

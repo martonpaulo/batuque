@@ -307,3 +307,59 @@ Read with `lab/sections.py pulse` and `map`
   its parts enter one at a time; it is 3 dB over the references under 250 Hz and 4 to 7 dB short
   from 500 Hz to 4 kHz, where the riff is. The first round measured the same from the stems: the
   flute about 13 dB under the bumbo.
+
+### The pulse a listener counts (2026-11-28)
+
+The owner heard the show, then the rewrite, and said that neither moves at the speed bregafunk has
+([#75](https://github.com/martonpaulo/batuque/issues/75)). Two causes were possible: the show plays
+the genre's cell at half its speed, or its grid is right and nothing in it marks the fast pulse.
+
+[`lab/cell.py`](../../lab/cell.py) measures both with no beat tracker and no bar line, so the answer
+does not depend on a tracker's choice of bar. The beat T is the strongest period the onsets of all
+bands repeat at between 0.30 and 0.46 s. A band's number says how strongly its onsets repeat at a
+period, from 0 to 1: a band that repeats at T strikes on every beat. The low band is the bumbo and
+the grave (30 to 130 Hz); the mid band is the lata, the snare and the clap (300 Hz to 3 kHz). The
+middle 60 % of each recording is read.
+
+```sh
+lab/.data/venv/bin/python lab/cell.py lab/.data/refs-full/bregafunk/*.webm   # the four references
+node lab/render.mjs out/bregafunk.wav bregafunk                             # the show, through the page
+lab/.data/venv/bin/python lab/cell.py out/bregafunk.wav
+lab/.data/venv/bin/python lab/sections.py pulse out/bregafunk.wav           # a second reading, of the full band
+```
+
+| Recording                                 | Beat T                | One 3 + 3 + 2 cell, 4T | Low band, strokes a minute | Low band repeats at T | at 2T | Mid band repeats at T | at 4T | All bands at 4T |
+| :---------------------------------------- | :-------------------- | :--------------------- | :------------------------- | :-------------------- | :---- | :-------------------- | :---- | :-------------- |
+| «Viciou na Flauta»                        | 363 ms (165 a minute) | 1451 ms                | 273                        | 0.57                  | 0.51  | 0.60                  | 0.59  | 0.54            |
+| «Tuf Tuf Pof Pof»                         | 398 ms (151)          | 1591 ms                | 318                        | 0.27                  | 0.43  | 0.52                  | 0.50  | 0.52            |
+| «Dally»                                   | 351 ms (171)          | 1405 ms                | 397                        | 0.49                  | 0.50  | 0.47                  | 0.47  | 0.44            |
+| «Cafajeste»                               | 351 ms (171)          | 1405 ms                | 284                        | 0.21                  | 0.49  | 0.60                  | 0.61  | 0.61            |
+| The show on `main`, 170 BPM               | 351 ms (171)          | 1405 ms                | 323                        | 0.00                  | 0.51  | 0.24                  | 0.80  | 0.76            |
+| The rewrite, `wip/bregafunk` at `1a6d2e7` | 351 ms (171)          | 1405 ms                | 282                        | 0.05                  | 0.12  | 0.22                  | 0.81  | 0.77            |
+
+One onset frame is 12 ms, so the show's 353 ms beat reads as 351.
+
+What the numbers say:
+
+- **The grid is right.** The show's beat is the beat of «Dally» and «Cafajeste», and its bar of 16
+  steps is four of those beats, 1.41 s. One 3 + 3 + 2 takes four beats in the references and in the
+  show. Nothing plays in half time: the first cause is ruled out
+  ([`../answered-suspicions.md`](../answered-suspicions.md)).
+- **The low drum is as in the references.** Their low band repeats at 2T (0.43 to 0.51), a stroke
+  every second beat, and so does the show's (0.51), with as many strokes a minute (273 to 397; the
+  show 323). The bumbo on 1 and 9 stands.
+- **The references strike on every beat in the mid band, and the show does not.** Their mid band
+  repeats at T as strongly as at the bar (0.47 to 0.60). The show's reads 0.24 at T and 0.80 at the
+  bar. With the bumbo on 1 and 9, the palma on 9 and nothing on 5 and 13, the show's only regular
+  pulse is every second beat: 85 a minute, a clap on every second bumbo, which is a slow dance
+  beat. This is what feels slow.
+- **The show repeats its bar too exactly**: 0.76 over all bands, where the references read 0.44 to
+  0.61. Their voice and their fills change each bar.
+- `lab/sections.py pulse` reads the same from the full band: in the show's render the beat, 354 ms,
+  repeats at 0.34 and the bar, 1411 ms, at 0.87; «Cafajeste» has 0.59 and 0.60
+  ([`lab/reference-pulse.txt`](../../lab/reference-pulse.txt)).
+
+What follows: `main` keeps its script until the rewrite replaces it whole. On `wip/bregafunk` the
+palma strikes on every beat, strong on 5 and 13 and soft with the bumbo on 1 and 9, and the owner
+hears that render before it lands. How exactly the bar repeats is the rewrite's form and riff
+([#47](https://github.com/martonpaulo/batuque/issues/47)).
