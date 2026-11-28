@@ -57,4 +57,4 @@ PARTE 3. Só se estes arquivos estiverem entre os que você ouviu:
 ```
 
 Files per rhythm, by the YouTube id at the end of each file name: the list is in the owner's
-private `batuque-references` repository (`audio/README.md`).
+Mac-only list `lab/.data/refs-full/references-audio-README.md` (git-ignored, beside `manifest.tsv`).

@@ -33,8 +33,8 @@ full recordings are on the owner's Mac only, as YouTube refuses a cloud session:
   `yt-dlp -f bestaudio` saved it. A number that ends in «x» is an extra version of a song and is
   not one of the rhythm's counted references.
 - `lab/.data/refs-full/manifest.tsv`: one line per file with its id, length, channel and title.
-- Which video stands for which reference is listed in the owner's private `batuque-references`
-  (`audio/README.md`). Fetch a missing one by the id listed there, never from a search:
+- Which video stands for which reference is listed in `lab/.data/refs-full/references-audio-README.md`
+  on the owner's Mac (git-ignored, beside `manifest.tsv`). Fetch a missing one by the id listed there, never from a search:
 
 ```sh
 yt-dlp --no-playlist -f bestaudio -o "lab/.data/refs-full/<rhythm>/<NN>-<name> [%(id)s].%(ext)s" "https://www.youtube.com/watch?v=<id>"

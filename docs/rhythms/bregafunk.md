@@ -258,7 +258,7 @@ a last stop and the end on the riff.
 
 The owner fetched the whole of each reference; the lab read all four from start to end (bars from
 the tracked beats, each bar folded on its own, the drums stem in four bands). The audio is kept by
-the owner and is in no repository; its list is in the owner's private `batuque-references`.
+the owner and is in no repository; its list is in `lab/.data/refs-full/references-audio-README.md` on the owner's Mac.
 
 | Recording                 | Length         | Tempo felt | Bumbo (low band)    | Lata and snare band | Drum stops                        |
 | :------------------------ | :------------- | :--------- | :------------------ | :------------------ | :-------------------------------- |

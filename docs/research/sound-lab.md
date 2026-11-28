@@ -173,8 +173,8 @@ What changed in each show is in its own document: [`bregafunk.md`](../rhythms/br
 
 ## Getting reference audio and recordings
 
-- **The full recordings are already chosen.** The private repository `martonpaulo/batuque-references`
-  (`audio/README.md`) names the exact YouTube video for each reference. Fetch those ids; never pick a
+- **The full recordings are already chosen.** The owner's Mac-only list
+  `lab/.data/refs-full/references-audio-README.md` (git-ignored) names the exact YouTube video for each reference. Fetch those ids; never pick a
   video from a search.
 - **The full recordings are on the owner's Mac** since 2026-11-25, in `lab/.data/refs-full/<rhythm>/`
   (ignored by Git), one file per listed video, with a `manifest.tsv`; each decodes and has the
