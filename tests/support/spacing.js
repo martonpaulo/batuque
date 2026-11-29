@@ -177,8 +177,19 @@ export function spacingInPage(scenes) {
         .filter(block => block.box);
       drawn.sort((a, b) => a.box.top - b.box.top);
       const name = block => `${block.kind} «${said(block.element).slice(0, 24)}»`;
-      for (let i = 0; i + 1 < drawn.length; i++)
-        into.push({ over: name(drawn[i]), under: name(drawn[i + 1]), kinds: [drawn[i].kind, drawn[i + 1].kind], gap: apartY(drawn[i].box, drawn[i + 1].box) });
+      // each block against the nearest one over it: two that stand side by side (a card's label and its count) are not one over the other
+      for (let i = 1; i < drawn.length; i++) {
+        const over = drawn
+          .slice(0, i)
+          .filter(
+            block =>
+              block.box.left < drawn[i].box.right &&
+              drawn[i].box.left < block.box.right &&
+              block.box.bottom <= drawn[i].box.top + (drawn[i].box.bottom - drawn[i].box.top) / 2,
+          )
+          .sort((one, other) => other.box.bottom - one.box.bottom)[0];
+        if (over) into.push({ over: name(over), under: name(drawn[i]), kinds: [over.kind, drawn[i].kind], gap: apartY(over.box, drawn[i].box) });
+      }
       return drawn;
     };
     const blocks = stack([...read.children], fact.gaps);
