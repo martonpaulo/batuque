@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { meterOf } from '../src/music.js';
 import { CAIXA_CELL, FREVO, FREVO_LINES, MAX_BORROW, midiOf, nearestSample, PANDEIRO_BAR, soundingIn } from '../src/rhythms/frevo.js';
 import { FREVO_PALETTE } from '../src/rhythms/frevo-background.js';
@@ -18,26 +19,29 @@ const soundPath = (name, extension) => fileURLToPath(new URL(`../sounds/${name}$
 const allFiles = choices => [...FREVO.sounds.choices.flatMap(c => c.files(choices[c.id])), ...FREVO.sounds.fixedFiles];
 const PHONE_BYTES = 880_000; // every default sample of the melodic show, before Play (docs/frevo.md)
 
-test('frevo is 2/4 at one tempo on an 8-step wheel, eleven scenes as the script lists them', () => {
+const BASE = ['surdo', 'tarol', 'pandeiro', 'tuba'];
+const HORNS = ['trombone', 'trompete', 'sax', 'clarinete'];
+const STEPS = 8; // sixteenths in a bar
+/** A voice's written notes that start in a bar of a scene, as [step, note, sixteenths]. */
+const lineIn = (voice, id, bar) => (FREVO_LINES[voice].get(show.sceneById(id).start + bar) || []).map(note => [note.step, note.note, note.steps]);
+
+test('frevo is 2/4 at 144 BPM on an 8-step wheel: seven scenes as the script lists them, about 1:30', () => {
   const meter = meterOf(FREVO);
-  assert.equal(FREVO.bpm, 125); // the reference's tempo, inside the frevo-canção range (docs/frevo.md)
-  assert.equal(meter.stepsPerBar, 8);
+  assert.equal(FREVO.bpm, 144); // the middle of the four references' tempos (docs/frevo.md, Round two)
+  assert.equal(meter.stepsPerBar, STEPS);
   assert.deepEqual(
     show.SCENES.map(scene => [scene.id, scene.bars]),
     [
-      ['introducao', 4],
-      ['surdo', 4],
-      ['caixa', 8],
-      ['pandeiro', 4],
-      ['tuba', 8],
-      ['palhetas', 16],
-      ['metais', 8],
+      ['entrada', 16],
       ['la-e-ca', 16],
+      ['base', 8],
+      ['fotografia', 8],
       ['segunda', 16],
-      ['fotografia', 4],
-      ['final', 16],
+      ['repeticao', 16],
+      ['final', 20],
     ],
   );
+  assert.ok(show.TOTAL_BARS >= 96 && show.TOTAL_BARS <= 112, `${show.TOTAL_BARS} bars`); // 80 to 93 s at this tempo
   for (let bar = 0; bar < show.TOTAL_BARS; bar++)
     for (const h of show.hitsInBar(bar)) {
       assert.ok(h.grid >= bar && h.grid < bar + 1, `${h.voice} at ${h.grid} is outside bar ${bar}`);
@@ -45,15 +49,25 @@ test('frevo is 2/4 at one tempo on an 8-step wheel, eleven scenes as the script 
     }
 });
 
-test('the parts enter one by one: surdo, caixa, pandeiro, tuba, the palhetas, then the metais', () => {
-  const firstBar = voice => {
-    for (let bar = FREVO.scenes[0].bars; bar < show.TOTAL_BARS; bar++) if (show.hitsInBar(bar).some(h => h.voice === voice)) return bar;
-    return null;
-  };
-  const order = ['surdo', 'tarol', 'pandeiro', 'tuba', 'sax', 'clarinete', 'trompete'].map(firstBar);
+test('the whole orchestra plays from the first bar, and no scene has fewer voices than the base', () => {
+  const voicesIn = bar => new Set(show.hitsInBar(bar).map(h => h.voice));
+  // the first bar is the pick-up: the caixa rolls into its rufo and every voice is in by beat 2, inside the first second
+  assert.deepEqual([...voicesIn(0)].sort(), Object.keys(FREVO.voices).sort());
+  assert.ok(meterOf(FREVO).barSeconds < 1);
+  assert.deepEqual([...voicesIn(1)].sort(), Object.keys(FREVO.voices).sort());
+  // every plain bar of every scene plays the whole base; the bars that are not plain are the rolls, the stop and the last chord
+  const special = [];
+  for (let bar = 0; bar < show.TOTAL_BARS; bar++) {
+    const scene = show.sceneAt(bar);
+    if (scene.mode(bar - scene.start) !== 'normal') special.push(`${scene.id} ${bar - scene.start}`);
+    else for (const voice of BASE) assert.ok(voicesIn(bar).has(voice), `bar ${bar} of ${scene.id} has no ${voice}`);
+  }
+  assert.deepEqual(special, ['entrada 0', 'fotografia 6', 'fotografia 7', 'segunda 0', 'final 16', 'final 17', 'final 18', 'final 19']);
+  // every scene but the first declares how it is entered, and no boundary of the show is cold
+  assert.ok(show.SCENES.slice(1).every(scene => scene.leadIn !== null));
   assert.deepEqual(
-    [...order].sort((a, b) => a - b),
-    order,
+    show.boundaries().filter(boundary => boundary.cold),
+    [],
   );
 });
 
@@ -64,7 +78,7 @@ test('the caixa cell is twelve sixteenths, then the rufo, over two bars', () => 
 });
 
 test('the pandeiro plays a sixteenth-note ostinato: every step of the bar, grave on each beat', () => {
-  const bar = show.sceneById('pandeiro').start;
+  const bar = show.sceneById('base').start;
   const steps = show
     .hitsInBar(bar)
     .filter(h => h.voice === 'pandeiro')
@@ -102,28 +116,170 @@ test('every sound option has its files beside their WAV masters; the phone set s
   assert.ok(bytes < PHONE_BYTES, `the default samples weigh ${bytes} bytes`);
 });
 
-test('the tune is played three times, each with its pickup, and the second part moves to the relative major', () => {
-  const sax = (scene, bar) => JSON.stringify((FREVO_LINES.sax.get(show.sceneById(scene).start + bar) || []).map(note => [note.step, note.note, note.steps]));
-  const THEME_BARS = 14; // the bars every statement shares; the last two lead somewhere else each time
-  for (const scene of ['la-e-ca', 'final']) {
-    for (let bar = 0; bar < THEME_BARS; bar++) assert.equal(sax(scene, bar), sax('palhetas', bar), `${scene}, bar ${bar + 1}`);
-  }
-  for (const scene of ['palhetas', 'la-e-ca', 'final']) assert.notEqual(sax(scene, -1), '[]', `no pickup into ${scene}`);
-  assert.notEqual(sax('segunda', 0), sax('palhetas', 0));
+test('the first part is played three times, each after its pick-up bar, and the second part moves to the relative major', () => {
+  const THEME_BARS = 14; // the bars every statement shares after its pick-up bar; its last note leads somewhere else each time
+  for (const scene of ['la-e-ca', 'final'])
+    for (let bar = 1; bar <= THEME_BARS; bar++) assert.deepEqual(lineIn('sax', scene, bar), lineIn('sax', 'entrada', bar), `${scene}, bar ${bar}`);
+  // a scene with the tune opens on its pick-up: three notes on beat 2 of its first bar
+  for (const scene of ['entrada', 'la-e-ca', 'fotografia', 'final'])
+    assert.deepEqual(
+      lineIn('sax', scene, 0).map(([step, note]) => [step, note]),
+      [
+        [4, 'd4'],
+        [6, 'g4'],
+        [7, 'a4'],
+      ],
+      `no pick-up in ${scene}`,
+    );
+  assert.notDeepEqual(lineIn('sax', 'segunda', 1), lineIn('sax', 'entrada', 1));
   const scenes = Object.fromEntries(FREVO.scenes.map(scene => [scene.id, scene]));
-  assert.equal(scenes.palhetas.chords[0], 'Gm');
-  assert.equal(scenes.segunda.chords[0], 'Bb');
+  assert.equal(scenes.entrada.chords[1], 'Gm');
+  assert.equal(scenes.segunda.chords[1], 'Bb');
   assert.equal(scenes.final.chords.at(-1), 'Gm', 'the show ends on the tonic');
+});
+
+test('the fanfare is the pick-up and the first two bars of the tune, by palhetas, trompetes and trombones in octaves, three times', () => {
+  // bar of the fanfare, step, note name without its octave, sixteenths
+  const FANFARE = [
+    [0, 4, 'd', 2],
+    [0, 6, 'g', 1],
+    [0, 7, 'a', 1],
+    [1, 0, 'bb', 4],
+    [1, 4, 'a', 2],
+    [1, 6, 'g', 2],
+    [2, 0, 'd', 6],
+    [2, 6, 'c', 1],
+    [2, 7, 'bb', 1],
+  ];
+  const from = (voice, start) =>
+    [0, 1, 2].flatMap(bar => (FREVO_LINES[voice].get(start + bar) || []).map(note => [bar, note.step, note.note.replace(/\d/, ''), note.steps]));
+  const together = [...Array(show.TOTAL_BARS).keys()].filter(bar =>
+    ['sax', 'trompete', 'trombone'].every(voice => isDeepStrictEqual(from(voice, bar), FANFARE)),
+  );
+  assert.deepEqual(
+    together,
+    ['entrada', 'fotografia', 'final'].map(id => show.sceneById(id).start),
+  );
+  assert.deepEqual(together, [0, 40, 80]);
+  // the palhetas' notes, and the trombones an octave under them wherever they have a take
+  const notes = (voice, start) => [0, 1, 2].flatMap(bar => (FREVO_LINES[voice].get(start + bar) || []).map(note => note.note));
+  for (const start of together) {
+    assert.deepEqual(notes('sax', start), ['d4', 'g4', 'a4', 'bb4', 'a4', 'g4', 'd5', 'c5', 'bb4']);
+    assert.deepEqual(notes('trombone', start), ['d4', 'g3', 'a3', 'bb3', 'a3', 'g3', 'd4', 'c4', 'bb3']);
+    assert.deepEqual(notes('trompete', start), ['d5', 'g4', 'a4', 'bb4', 'a4', 'g4', 'd5', 'c5', 'bb4']);
+    // and they sound: each of the three bars strikes every horn
+    for (const bar of [0, 1, 2])
+      for (const voice of HORNS)
+        assert.ok(
+          show.hitsInBar(start + bar).some(h => h.voice === voice),
+          `${voice} in bar ${start + bar}`,
+        );
+  }
+});
+
+test('the fotografia stops for one bar, everyone on 1 and then silence, and the caixa rolls back in; the last chord is held to the last step', () => {
+  const { barSeconds } = meterOf(FREVO),
+    stepSeconds = barSeconds / STEPS,
+    fotografia = show.sceneById('fotografia');
+  const cuts = [...Array(fotografia.bars).keys()].filter(bar => fotografia.mode(bar) === 'cut');
+  assert.equal(cuts.length, 1);
+  const stop = fotografia.start + cuts[0],
+    struck = show.hitsInBar(stop),
+    after = show.hitsInBar(stop + 1);
+  assert.deepEqual([...new Set(struck.map(h => h.hit.step))], [0]);
+  assert.deepEqual([...new Set(struck.map(h => h.voice))].sort(), Object.keys(FREVO.voices).sort());
+  // the horns' chord is short, and nothing is struck from the sixteenth after it to the next bar
+  for (const voice of HORNS)
+    assert.ok(
+      FREVO_LINES[voice].get(stop).every(note => note.staccato && note.steps === 1),
+      `${voice} holds the stop's chord`,
+    );
+  const silence = (STEPS - 1 + Math.min(...after.map(h => h.hit.step))) * stepSeconds;
+  assert.ok(silence >= 0.4, `the stop's silence is ${silence.toFixed(2)} s`);
+  // the caixa alone comes back, swelling, and its rufo falls under the pick-up of the second part
+  assert.deepEqual([...new Set(after.map(h => h.voice))], ['tarol']);
+  const velocities = [...after, ...show.hitsInBar(stop + 2).filter(h => h.voice === 'tarol' && h.hit.tone !== 'muted')].map(h => h.hit.velocity);
+  assert.deepEqual(
+    [...velocities].sort((a, b) => a - b),
+    velocities,
+  );
+  assert.equal(show.sceneAt(stop + 2).id, 'segunda');
+  assert.ok(show.hitsInBar(stop + 2).some(h => h.voice === 'tarol' && h.hit.tone === 'rufo' && h.hit.step === FREVO.stepsPerBeat));
+  assert.deepEqual(lineIn('sax', 'segunda', 0), [
+    [4, 'f4', 2],
+    [6, 'bb4', 1],
+    [7, 'c5', 1],
+  ]);
+
+  // the end: every horn's last note starts on a downbeat, lasts two bars and ends on the show's last step
+  const totalSteps = show.TOTAL_BARS * STEPS,
+    final = show.sceneById('final');
+  for (const voice of HORNS) {
+    const last = [...FREVO_LINES[voice].values()].flat().reduce((a, b) => (b.bar * STEPS + b.step > a.bar * STEPS + a.step ? b : a));
+    assert.deepEqual([last.step, last.steps, last.bar * STEPS + last.step + last.steps], [0, 2 * STEPS, totalSteps], `${voice}'s last note`);
+  }
+  assert.deepEqual(
+    ['sax', 'trompete', 'trombone'].map(voice => lineIn(voice, 'final', final.bars - 2)[0][1]),
+    ['bb4', 'bb5', 'd4'], // the fanfare's first note on top of the tonic chord
+  );
+  assert.equal(final.isEnd, true);
+  assert.deepEqual(show.hitsInBar(show.TOTAL_BARS - 1), []); // nothing new in the last bar: the chord rings
+  // the studio stops each held note inside the show, with room for its release
+  const plan = planStudio(FREVO, show, DEFAULTS);
+  let held = 0;
+  for (const [step, events] of plan)
+    for (const event of events) {
+      if (step < totalSteps - 2 * STEPS || event.length === null) continue; // a stroke with no length rings as it was played
+      held++;
+      assert.ok(step * stepSeconds + event.length < show.TOTAL_SECONDS - 0.1, `${event.voice} rings to ${(step * stepSeconds + event.length).toFixed(2)} s`);
+    }
+  assert.equal(held, HORNS.length);
+});
+
+test("the second part is played twice: the repeat runs in sixteenths and holds the saxofones' highest note of the show", () => {
+  const pitches = (voice, id, bar) => lineIn(voice, id, bar).map(([step, note]) => [step, note]);
+  const PART_BARS = [...Array(15).keys()].map(bar => bar + 1); // after the pick-up bar
+  const changed = PART_BARS.filter(bar => !isDeepStrictEqual(pitches('sax', 'repeticao', bar), pitches('sax', 'segunda', bar)));
+  assert.deepEqual(changed, [2, 4, 8, 9, 11]);
+  // a run: five sixteenths or more, one after the other
+  const runOf = bar => {
+    const steps = lineIn('sax', 'repeticao', bar)
+      .filter(([, , length]) => length === 1)
+      .map(([step]) => step);
+    return steps.filter((step, i) => i === 0 || step === steps[i - 1] + 1).length;
+  };
+  for (const bar of [2, 4, 8, 11]) assert.ok(runOf(bar) >= 4, `bar ${bar} of the repeat runs ${runOf(bar)} sixteenths`);
+  assert.equal(runOf(8), STEPS); // a whole bar up the scale, into the top note
+  // the clarinete keeps the tune under the runs, and the metais leave the saxofones' own runs free
+  for (const bar of PART_BARS) assert.deepEqual(pitches('clarinete', 'repeticao', bar), pitches('sax', 'segunda', bar), `bar ${bar}`);
+  for (const bar of [2, 4, 11]) assert.deepEqual(lineIn('trompete', 'repeticao', bar), []);
+  // the top
+  const all = [...FREVO_LINES.sax.values()].flat(),
+    top = all.filter(note => note.midi === Math.max(...all.map(each => each.midi)));
+  assert.deepEqual(
+    top.map(note => [note.note, show.sceneAt(note.bar).id, note.bar - show.sceneById('repeticao').start, note.steps]),
+    [['bb5', 'repeticao', 9, 6]],
+  );
+  assert.match(FREVO.readout(show.sceneById('repeticao')).markup, /nota mais alta<\/span><span>si♭</);
 });
 
 test('the horns sing: held notes of many lengths, sections of several players, the metais in the gaps of the tune', () => {
   const plan = planStudio(FREVO, show, DEFAULTS);
   const events = voice => [...plan.values()].flat().filter(event => event.voice === voice);
-  const lengths = new Set(events('sax').map(event => event.length.toFixed(2)));
+  const sung = events('sax').filter(event => event.length !== null); // all but the stop's staccato chord
+  const lengths = new Set(sung.map(event => event.length.toFixed(2)));
   assert.ok(lengths.size >= 6, `the saxofones play ${lengths.size} note lengths`);
-  assert.ok(Math.max(...events('sax').map(event => event.length)) > meterOf(FREVO).beatSeconds, 'no held note longer than a beat');
+  assert.ok(Math.max(...sung.map(event => event.length)) > meterOf(FREVO).beatSeconds, 'no held note longer than a beat');
   const section = event => event.sources.length >= 2 && new Set(event.sources.map(source => source.file)).size === event.sources.length;
-  assert.ok(events('sax').every(section), 'a saxofone note with one player');
+  // the saxofones: two players on two takes; one player only from the F up, where their takes end
+  const alone = events('sax').filter(event => !section(event));
+  assert.ok(
+    alone.every(
+      event => event.sources.length === 1 && Math.log2(event.sources[0].rate) * 12 + midiOf(event.sources[0].file.split('-').at(-1)) >= midiOf('f5') - 1e-9,
+    ),
+    'a saxofone note with one player, or two on one take',
+  );
+  assert.ok(alone.length < events('sax').length / 10, `${alone.length} saxofone notes with one player`);
   assert.ok(
     events('trompete')
       .filter(event => event.stroke === 'curta')
@@ -159,8 +315,9 @@ test('each voice reads at 3:1 on the wheel, and no red passes R/(R+G+B) 0.8', ()
 });
 
 // ---------- its own graphics: the tune's score and the trompete's valves (#55) ----------
-const STEPS_PER_BAR = 8;
+const STEPS_PER_BAR = STEPS;
 const startOf = id => show.sceneById(id).start;
+const TUNE = startOf('entrada') + 1; // the first bar of the tune, after its pick-up bar
 const [G4, B4, D5] = [32, 34, 36]; // degrees: a note's place among the seven of each octave, as a staff writes it
 /** A bar's pieces as short text: `34b:1` a B flat of one sixteenth, `r4` a rest, `~` a tie on that side. */
 const written = bar =>
@@ -208,7 +365,7 @@ test('a length is written with the fewest note values, and a bar as its notes, t
 });
 
 test('the score writes the tune as the package wrote it: values, accidentals and notes held over a bar line', () => {
-  const palhetas = startOf('palhetas');
+  const palhetas = TUNE;
   // «d5 - - - - - c5 bb4»: a dotted quarter and two sixteenths; the B is flat, as the key has it
   assert.deepEqual(written(palhetas + 1), ['36:6', '35:1', '34b:1']);
   // «bb4 - - a4 - - g4 -» then «- - - - . g4 b4 d5»: 3 + 3 + 2, the last note tied over the bar line,
@@ -216,11 +373,11 @@ test('the score writes the tune as the package wrote it: values, accidentals and
   assert.deepEqual(written(palhetas + 6), ['34b:3', '33:3', '32:2~']);
   assert.deepEqual(written(palhetas + 7), ['~32:4', 'r1', '32:1', '34:1', '36:1']);
   assert.equal(B4, 34);
-  // the part's last note: a half, tied to a quarter in the bar after it, then a quarter's rest
+  // the part's last note: a half, tied to a dotted eighth in the bar after it; a sixteenth's rest, then the pick-up of the next statement
   assert.deepEqual(written(palhetas + 14), ['32:8~']);
-  assert.deepEqual(written(palhetas + 15), ['~32:4', 'r4']);
+  assert.deepEqual(written(palhetas + 15), ['~32:3', 'r1', '29:2', '32:1', '33:1']);
   // a scene with no tune: every bar is one whole rest
-  assert.deepEqual(written(startOf('caixa')), ['r8']);
+  assert.deepEqual(written(startOf('base') + 1), ['r8']);
   // every bar of the show fills its bar, piece after piece, and pages of four bars fill every scene
   for (let bar = 0; bar < show.TOTAL_BARS; bar++) {
     let at = 0;
@@ -266,7 +423,7 @@ test('every note of the tune and of the trompete sounds where it is written, and
 
 test('a note shows its accidental where it leaves the key or returns to it, and a bar gives a sign the room it needs', () => {
   const FLATS = [6, 2], // the key's si and mi, as letters from dó
-    palhetas = startOf('palhetas'),
+    palhetas = TUNE,
     shown = bar => withAccidentals(barPieces(soundingIn('sax', bar), STEPS_PER_BAR), FLATS);
   const signs = bar => shown(bar).map(piece => (piece.rest ? 'r' : piece.accidental));
   // «a4 - cs5 e5 d5 - c5 a4»: a sharp, the natural the key's mi flat needs, and the natural that takes the sharp back
@@ -274,7 +431,7 @@ test('a note shows its accidental where it leaves the key or returns to it, and 
   // a note tied over the bar line shows no sign again; the si natural after it does
   assert.deepEqual(signs(palhetas + 7), [null, 'r', null, 0, null]);
   // a bar with no sign next to a neighbour, and an eighth before its bar line, is spaced evenly («d5 - - f5 - - d5 -»)
-  const even = barLayout(shown(startOf('segunda')), STEPS_PER_BAR);
+  const even = barLayout(shown(startOf('segunda') + 1), STEPS_PER_BAR);
   for (const [step, middle] of even.entries()) assert.ok(Math.abs(middle - (step + 1 / 2) / STEPS_PER_BAR) < 1e-9, `step ${step} at ${middle}`);
   // «- - - - . g4 b4 d5»: the natural stands after a sixteenth whose flags reach right, so its sixteenth is wider
   const wide = barLayout(shown(palhetas + 7), STEPS_PER_BAR),
