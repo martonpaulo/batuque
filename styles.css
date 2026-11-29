@@ -387,10 +387,10 @@ body {
   margin-bottom: calc(var(--gap-caption) - var(--gap-rows));
 }
 /* the legend: one dim line under the rows, each mark with its word, the same words in every show.
-   It is the block's caption: it stands a list's step under the last row, farther than two rows
-   stand from each other, so it never reads as one more row (#77) */
+   It is the block's caption: it stands a pair's step under the last row, five times as far as two
+   rows stand from each other, so it never reads as one more row (#77) */
 .strokes .legend {
-  margin: calc(var(--gap-list) - var(--gap-rows)) 0 0;
+  margin: calc(var(--gap-pair) - var(--gap-rows)) 0 0;
   word-spacing: 1.2cqw; /* between two marks; a mark and its word keep one no-break space */
   text-wrap: balance; /* a legend of two lines leaves no mark alone on the second */
   color: var(--dim);
@@ -558,6 +558,20 @@ body {
 }
 .grouped [data-entry] > :nth-child(3) {
   margin-top: var(--gap-list);
+}
+/* a card whose large type is a count: its label and the count share one line, as a label and its
+   value do, so the card, its rows, its legend and two facts leave room over the lanes on a short phone */
+.grouped [data-entry]:has(> .big.count) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: var(--gap-pair);
+}
+.grouped [data-entry]:has(> .big.count) > .big {
+  margin-top: 0;
+}
+.grouped [data-entry]:has(> .big.count) > .strokes {
+  grid-column: 1 / -1;
 }
 /* the lanes: the colour key over the canvas. --lanes-height is the least the box takes. The key's
    bottom margin and a second line of the key add to the box where the stage's column has the room;
