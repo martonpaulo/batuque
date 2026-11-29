@@ -370,6 +370,8 @@ const SCENE_LOOKS = Object.fromEntries(SCENE_LIST.map(scene => [scene.id, LOOK])
 // The bumbo, lata, palma, grave, stab and riser are synthesized (bregafunk-synth.js): the genre is
 // made in a DAW. The flute, the horns, the chimbais and the atabaques are recorded takes (CC0).
 // Programmed, as producers do: every voice on the hard grid, the bumbo ducks the melodic voices.
+// The balance is tuned to the four references read whole (#88): the riff takes the singer's place,
+// so it plays in front, with presence; no bus filter lowers the middle; the bottom is lighter.
 // Sources: CREDITS.md; choices: docs/rhythms/bregafunk.md, Sounds.
 const parse = tone => {
   const [, what, length, ornament] = TONE.exec(tone);
@@ -378,27 +380,33 @@ const parse = tone => {
 const ROLL = { notes: 2, gain: 0.8 }; // a «double» hat or a rolled flute note: two strokes in one sixteenth
 // A slide into a long flute note: it starts two semitones flat and reaches the note in 45 ms.
 const FLUTE_SLIDE = { semitones: 2, at: 0, over: 0.045 };
-const TONGUED = 0.82; // a short flute note sounds for this share of its length, so repeated notes separate
+// A short flute note sounds for this share of its length: repeated notes separate, and the riff, now
+// in front, leaves the space between two strokes that the references' singers leave (#88).
+const TONGUED = 0.6;
 const GRAVE_GLIDE = { at: 0.3, over: 0.5 }; // where in the note the 808 starts to slide, and for how long (shares)
 const STAB_STRUM = 0.003;
-// Width: a slow stereo chorus puts a copy of the voice on each side, as a producer's widener does.
-const WIDE = { rate: 0.4, depth: 0.0015, mix: 0.5 };
-const WIDER = { rate: 0.6, depth: 0.0025, mix: 0.6 };
+// The bumbo and the grave both swell from 120 to 250 Hz, over every reference: a dip there on each.
+const LESS_BOX = [{ type: 'peaking', frequency: 180, gain: -4, Q: 1 }];
+// Width: a slow stereo chorus puts a copy of the voice on each side, as a producer's widener does;
+// mixed in no further than the references' middle is wide (#88).
+const WIDE = { rate: 0.4, depth: 0.0015, mix: 0.35 };
+const WIDER = { rate: 0.6, depth: 0.0025, mix: 0.42 };
 const STUDIO = {
   room: 'sala-viva',
-  roomLevel: 0.55,
+  roomLevel: 0.45,
   lead: 'bumbo',
   output: 1.15,
   duck: { by: 'bumbo', depth: 0.5, hold: 0.06, release: 0.07 },
   echo: { time: 3 * STEP_SECONDS, feedback: 0.34, level: 0.55, pan: 0.45, highpass: 500, lowpass: 4500 }, // a dotted eighth behind
-  tone: [{ type: 'peaking', frequency: 1800, gain: -2, Q: 0.4 }], // the bus balance, tilted to the reference's darker middle
+  tone: [{ type: 'lowshelf', frequency: 60, gain: -1 }], // the bus balance: a little less under the bumbo's tail
   voices: {
-    bumbo: { seed: 31, role: 'grid', gain: 1, send: 0.02, bright: [9000, 18000], strokes: () => ({ hit: SYNTH_TAKES.bumbo }) },
+    bumbo: { seed: 31, role: 'grid', gain: 1, send: 0.02, eq: LESS_BOX, bright: [9000, 18000], strokes: () => ({ hit: SYNTH_TAKES.bumbo }) },
     grave: {
       seed: 32,
       role: 'grid',
-      gain: 0.5,
+      gain: 0.58,
       send: 0.02,
+      eq: LESS_BOX,
       ducked: true,
       bright: [900, 2400],
       zone: 0,
@@ -429,6 +437,7 @@ const STUDIO = {
       seed: 39,
       role: 'grid',
       gain: 0.9,
+      eq: [{ type: 'highshelf', frequency: 5000, gain: -2 }], // the top stays where the references have it
       pan: -0.08,
       send: 0.2,
       chorus: WIDER,
@@ -437,7 +446,7 @@ const STUDIO = {
     chimbal: {
       seed: 34,
       role: 'grid',
-      gain: 0.3,
+      gain: 0.27,
       pan: 0.3,
       send: 0.06,
       bright: [5000, 18000],
@@ -450,7 +459,7 @@ const STUDIO = {
     teclado: {
       seed: 35,
       role: 'grid',
-      gain: 0.1,
+      gain: 0.16,
       pan: -0.1,
       send: 0.18,
       echo: 0.2,
@@ -469,10 +478,11 @@ const STUDIO = {
     flauta: {
       seed: 36,
       role: 'grid',
-      gain: 0.21,
+      gain: 0.4,
+      eq: [{ type: 'peaking', frequency: 1600, gain: 6, Q: 0.8 }], // presence, where a singer's consonants are
       pan: -0.05,
-      send: 0.28,
-      echo: 0.4,
+      send: 0.15,
+      echo: 0.1,
       ducked: true,
       release: 0.05,
       bright: [6000, 16000],

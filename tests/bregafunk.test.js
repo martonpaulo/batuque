@@ -295,6 +295,39 @@ test('the drums stop for a bar and come back whole, every eight bars of the drop
 
 // Owner limit: a synthesized voice is never one sample repeated unchanged, and all sound is a pure
 // function of the show position.
+// The mix is tuned to the four references read whole (#88, docs/rhythms/bregafunk.md, Mix): the riff takes
+// the singer's place, so it sits in front; nothing on the bus lowers the middle, where the references
+// hold their singer; and the grave's weight is at its octave, as the references' bass has it.
+test('the mix puts the riff in front, cuts no middle on the bus, and weighs the grave at its octave', () => {
+  const studio = BREGAFUNK.sounds.studio,
+    lead = studio.voices.flauta.gain / studio.voices.bumbo.gain;
+  assert.ok(lead >= 0.3, `the riff plays at ${lead.toFixed(2)} of the bumbo's level: an accompaniment's place`);
+  assert.ok(
+    studio.voices.flauta.eq.some(band => band.gain > 0 && band.frequency >= 1000 && band.frequency <= 2000),
+    'the riff has presence from 1 to 2 kHz',
+  );
+  const MIDDLE = [250, 4000];
+  assert.deepEqual(
+    (studio.tone || []).filter(band => band.gain < 0 && band.frequency >= MIDDLE[0] && band.frequency <= MIDDLE[1]),
+    [],
+    'no filter on the bus lowers the middle',
+  );
+  // the power of a rendered grave at its root and at its octave (Goertzel): the octave is the stronger one
+  const RATE = 44100,
+    powerAt = (samples, hz) => {
+      const k = 2 * Math.cos((2 * Math.PI * hz) / RATE);
+      let a = 0,
+        b = 0;
+      for (const sample of samples) [a, b] = [sample + k * a - b, a];
+      return a * a + b * b - k * a * b;
+    };
+  for (const take of SYNTH_TAKES.grave) {
+    const samples = BREGAFUNK.sounds.synth[take.file](RATE).subarray(0, RATE / 2),
+      root = 440 * 2 ** ((take.root - 69) / 12);
+    assert.ok(powerAt(samples, 2 * root) > powerAt(samples, root), `${take.file}: the octave is under the root`);
+  }
+});
+
 test('the synthesized sounds are deterministic, finite, and each instrument has several different takes', () => {
   const RATE = 44100;
   const synth = BREGAFUNK.sounds.synth;

@@ -132,20 +132,77 @@ measured as pure low sines and mixed objects, far from the reference.
 
 ## Mix
 
-Tuned to the reference with machine listening: the spectrum in nine bands, the balance of the
-separated drums, bass and other parts (Demucs), the stereo width, the onsets per second, and the
-similarity of CLAP embeddings to the reference. Muting one instrument at a time showed what moved
-the similarity, and the levels follow it.
+Tuned to the four references read whole ([#88](https://github.com/martonpaulo/batuque/issues/88)),
+with [`lab/mix.py`](../../lab/mix.py): the loudness, the share of the power in nine bands, the width
+and the level between two strokes, each read over a recording's body (the seconds within 3 dB of its
+median level), a song first and then the mean of the songs. Round one tuned the mix to one reference
+with its voice taken out, so the riff sat where an accompaniment would, and the show measured 3 to
+5 dB short from 500 Hz to 2 kHz, where the references hold their singer. The owner heard it as
+artificial.
 
-- The drums lead, as in the reference: the bumbo carries the low end with its own 55 Hz tail, and
-  the lata and the palma are loud and dry. The grave sits under the bumbo.
-- The flute, the stab and the horns sit well under the drums; the horns and the chimbais are
-  quiet. Louder, each of them moved the mix away from the reference.
+- The riff is in front. The flute takes the singer's place: it plays at 0.4 of the bumbo's level,
+  where it played at 0.21, with 6 dB of presence at 1.6 kHz, and with less echo and less room than
+  before. Its short notes sound for 0.6 of their length, where they sounded for 0.82: in front, the
+  riff is the voice that fills the space between two strokes.
+- The drums still lead: the bumbo carries the low end, and the lata and the palma are loud and dry.
+  The stab is a little louder than before.
+- No filter on the bus lowers the middle; round one lowered the band around 1.8 kHz by 2 dB. The
+  bus lowers what is under 60 Hz by 1 dB.
+- The bottom is lighter, and higher. The grave's octave is stronger than its root, as the
+  references' bass has it, so its weight is at 110 Hz and not under 60 Hz. The bumbo and the grave
+  each lose 4 dB around 180 Hz, where both swelled.
 - The bumbo ducks the grave, the stab, the flute and the horns by half for 60 ms.
-- Width: a slow stereo chorus on the lata, the palma, the stab and the horns; the chimbal to the
-  right; the flute's echo, a dotted eighth behind, to the right.
-- The room (the recorded living room) stays low: the genre is dry. One bus filter lowers the
-  band around 1.8 kHz by 2 dB.
+- Width: a slow stereo chorus on the lata, the palma, the stab and the horns, mixed in less than
+  before; the chimbal to the right; the flute's echo, a dotted eighth behind, to the right. The
+  bottom stays in the centre, as a phone and a paredão play it from one place.
+- The room (the recorded living room) stays low: the genre is dry.
+
+Measured on 2026-11-29. «Before» is `main` at `8fa6fc9`.
+
+```sh
+node lab/render.mjs out/bregafunk.wav bregafunk                              # the whole show, through the page
+lab/.data/venv/bin/python lab/mix.py rhythm bregafunk out/bregafunk.wav      # the references, their mean, the render
+lab/.data/venv/bin/python lab/cell.py out/bregafunk.wav                      # the repeat at the bar
+```
+
+| Fact                                        | Four references, lowest to highest | Mean of the songs | Before | Now   |
+| :------------------------------------------ | :--------------------------------- | :---------------- | :----- | :---- |
+| Loudness, LUFS                              | -12.2 to -8.2                      | -10.1             | -9.9   | -9.9  |
+| Peak over loudness, dB                      | 9.7 to 13.0                        | 11.2              | 11.2   | 11.1  |
+| Level between two strokes, dB               | -15.9 to -11.4                     | -14.6             | -13.5  | -12.6 |
+| 20 to 60 Hz, dB share                       | -9.7 to -5.6                       | -7.8              | -4.7   | -6.3  |
+| 60 to 120 Hz                                | -6.2 to -3.3                       | -4.7              | -5.0   | -5.2  |
+| 120 to 250 Hz                               | -13.3 to -9.0                      | -10.6             | -8.4   | -9.3  |
+| 250 to 500 Hz                               | -13.4 to -10.1                     | -12.1             | -13.9  | -11.9 |
+| 500 Hz to 1 kHz                             | -10.2 to -8.9                      | -9.5              | -13.1  | -10.1 |
+| 1 to 2 kHz                                  | -11.6 to -7.3                      | -9.7              | -14.8  | -10.2 |
+| 2 to 4 kHz                                  | -14.8 to -11.8                     | -13.0             | -14.3  | -12.9 |
+| 4 to 8 kHz                                  | -18.5 to -15.2                     | -16.8             | -15.4  | -15.6 |
+| 8 to 16 kHz                                 | -20.2 to -17.5                     | -19.1             | -18.7  | -19.2 |
+| Width from 120 Hz to 4 kHz, side to mid, dB | -17.6 to -14.1                     | -15.6             | -12.3  | -14.8 |
+| Width under 120 Hz                          | -35.7 to -14.9                     | -27.1             | -43.5  | -44.8 |
+| All bands repeat at the bar (`lab/cell.py`) | 0.44 to 0.61                       | 0.53              | 0.79   | 0.80  |
+
+What the numbers say:
+
+- **The spectrum is inside the references in every band**, and from 250 Hz to 4 kHz within 0.6 dB
+  of their mean. Before, five bands were outside.
+- **The middle is as wide as theirs**, where it was wider than any.
+- **The level between two strokes is inside, after one more step.** With the riff in front and its
+  notes as long as before, it read -10.9, half a decibel over the densest reference, and the
+  sixteen bars of the drop alone read -8.3, from -11.8. One group of changes at a time, on the
+  drop: the riff's group moved it by 2.6 dB, the bus filter that is gone by 1.1 dB, the lighter
+  bottom by 0.7 dB (its loud frames fell), and the narrower chorus with the quieter room gave
+  0.4 dB back. One value of the riff at a time, on the mix as it was then: a riff at 0.30 gave
+  0.5 dB back and cost the middle 0.7 to 0.9 dB, half the presence gave 0.4 dB, a deeper duck
+  under the bumbo lost 0.4 dB, and shorter tongued notes gave 2.2 dB. So the short notes are
+  shorter. The drop alone reads -10.4 now: fuller between its strokes than before, by 1.4 dB.
+- **The bottom is narrower than any reference**, on purpose: it is in the centre.
+- **The bar repeats as exactly as before.** A soft stroke of the chimbal in two bars of four moved
+  it from 0.80 to 0.79, so it was not kept: what makes two bars differ is the form's, with the
+  round's next pass ([#47](https://github.com/martonpaulo/batuque/issues/47)).
+
+None of these numbers says how a timbre sounds: the owner's ear decides, on the two renders.
 
 ## Colours
 
