@@ -109,7 +109,7 @@ test('a 2/4 rhythm runs on an 8-step bar, one bar per turn, with its own tempo a
 const COLD_BOUNDARIES = {
   coco: ['toque>rufo'],
   frevo: ['introducao>surdo', 'surdo>caixa', 'caixa>pandeiro', 'palhetas>metais', 'metais>la-e-ca', 'fotografia>final'],
-  forro: ['triangulo>zabumba', 'zabumba>bacalhau', 'sanfona>baixo', 'rabeca>fole', 'fole>baiao'],
+  forro: [], // its round-two script declares every lead-in (#92)
   manguebeat: ['introducao>celula', 'guitarra>dub', 'dub>retorno', 'conversa>corte', 'corte>segunda'],
   brega: ['introducao>base', 'base>baixo', 'guitarra>virada', 'virada>refrao'],
   bregafunk: [], // its round-two script declares every lead-in

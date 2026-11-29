@@ -1204,13 +1204,14 @@ test('an unknown ?ritmo= shows maracatu, marked in the selector of every rhythm 
   }
 });
 
+const FORRO_BARS = 80; // the round-two form (#92)
 test('?ritmo=forro shows the forró on an 8-step wheel, over its own background, with no error', async () => {
   for (const viewport of [PHONES[0], DESKTOP]) {
     const { page, errors } = await openPage(viewport, { query: '?ritmo=forro' });
-    assert.equal(await page.evaluate(() => window.baque.TOTAL), 86);
+    assert.equal(await page.evaluate(() => window.baque.TOTAL), FORRO_BARS);
     assert.equal(await page.$$eval('#scope text[fill-opacity]', texts => texts.filter(t => /^\d+$/.test(t.textContent)).length), 8);
     assert.deepEqual(await page.$$eval('.rhythms-stage a[aria-current]', links => links.map(a => a.textContent)), ['forró']);
-    for (let at = 0; at < 86; at += 0.37) await page.evaluate(position => window.baque.render(position), at);
+    for (let at = 0; at < FORRO_BARS; at += 0.37) await page.evaluate(position => window.baque.render(position), at);
     // the backdrop paints the whole canvas: its dusk sky leaves no transparent pixel at a corner
     const corner = await page.$eval('#bg', canvas => [...canvas.getContext('2d').getImageData(1, 1, 1, 1).data]);
     assert.equal(corner[3], 255, `corner pixel ${corner}`);
@@ -1729,31 +1730,31 @@ for (const viewport of [PHONES[0], DESKTOP])
     assert.match(await page.$eval('#graphic svg', svg => `${svg.getAttribute('role')}: ${svg.getAttribute('aria-label')}`), /^img: Sanfona: .*Zabumba: /);
     assert.deepEqual(await page.$$eval('#graphic [data-graphic]', groups => groups.map(group => group.dataset.graphic)), ['sanfona', 'zabumba']);
     assert.deepEqual(await page.$$eval('#graphic [data-key], #graphic [data-button]', parts => parts.length), 18 + 24); // E4 to A5, four rows of six
-    // the first scene: the triângulo alone, so both instruments are at rest
-    await forroAt(page, 'triangulo', 0.3);
+    // the breque's bar of silence, after its chord has ended: both instruments are at rest
+    await forroAt(page, 'breque', 1 + 6.5 * STEP);
     assert.deepEqual([await litKeys(page), await litButtons(page), await litHeads(page)], [[], [], []]);
-    // the trio: the bass button and the maceta's open stroke on the bar's first sixteenth
-    await forroAt(page, 'trio', 0.2 * STEP);
+    // the band under the riff: the bass button and the maceta's open stroke on the bar's first sixteenth
+    await forroAt(page, 'abertura', 0.2 * STEP);
     assert.deepEqual([await litButtons(page), await litHeads(page)], [['baixo-A'], ['grave:aberto']]);
     // the bacalhau on the off-beat, under the chord button's second stroke
-    await forroAt(page, 'trio', 2.3 * STEP);
+    await forroAt(page, 'abertura', 2.3 * STEP);
     assert.deepEqual(await litHeads(page), ['bacalhau:aberto']);
     assert.ok((await litButtons(page)).includes('menor-A'));
     // the second beat: the fifth's bass button, and the maceta pressed into the skin lights the middle alone
-    await forroAt(page, 'trio', 4.3 * STEP);
+    await forroAt(page, 'abertura', 4.3 * STEP);
     assert.ok((await litButtons(page)).includes('baixo-E'));
     assert.deepEqual(await litHeads(page), ['grave:abafada']);
     assert.equal(await fillOf(page, '#graphic [data-head="grave"] ellipse'), '0.100');
     assert.ok(Number(await fillOf(page, '#graphic [data-head="grave"] ellipse:last-of-type')) > 0.4);
     // the tune: a key is lit while its note is held, over the bar line too (the top note arrives a sixteenth early)
-    await forroAt(page, 'sanfona', 4.5 * STEP);
+    await forroAt(page, 'primeira', 4.5 * STEP);
     assert.deepEqual(await litKeys(page), [A5]);
-    await forroAt(page, 'sanfona', 1 + 0.5 * STEP);
+    await forroAt(page, 'primeira', 1 + 0.5 * STEP);
     assert.deepEqual(await litKeys(page), [A5]);
-    await forroAt(page, 'sanfona', 1 + 2.5 * STEP);
+    await forroAt(page, 'primeira', 1 + 2.5 * STEP);
     assert.deepEqual(await litKeys(page), [79]); // G5: the held note has ended
     // thirds: two keys together
-    await forroAt(page, 'rabeca', 4 + 0.5 * STEP);
+    await forroAt(page, 'primeira', 4 + 0.5 * STEP);
     assert.deepEqual(await litKeys(page), [A4, C5]);
     // a lit key also carries a dot where the finger is, so it differs from a key at rest by more than its red
     assert.equal(
@@ -1795,18 +1796,18 @@ test('with reduced motion the forró lights a button and a head whole and nothin
   const { page, errors } = await openStill('?ritmo=forro');
   await forroAt(page, 'fole', 2.5 * STEP); // a faint stroke: lit whole
   assert.equal(await fillOf(page, '#graphic [data-button="menor-A"]'), '0.900');
-  await forroAt(page, 'trio', 1.5 * STEP); // half way through the open stroke's ring: as lit as at its start
+  await forroAt(page, 'abertura', 1.5 * STEP); // half way through the open stroke's ring: as lit as at its start
   assert.equal(await fillOf(page, '#graphic [data-head="grave"] ellipse'), '0.900');
   assert.deepEqual(await litButtons(page), []); // the bass button's sixteenth has passed: plain, not fading
   // the sanfona muted (the volume a desktop viewer stored): its keys and buttons are dimmed and none lights
   await reloadMuted(page, 'sanfona');
-  await forroAt(page, 'rabeca', 4 + 0.5 * STEP);
+  await forroAt(page, 'primeira', 4 + 0.5 * STEP);
   assert.equal(await page.$eval('#graphic [data-graphic="sanfona"]', group => group.getAttribute('opacity')), '0.38');
   assert.deepEqual([await litKeys(page), await litButtons(page)], [[], []]);
   assert.deepEqual(await litHeads(page), ['grave:aberto']); // the zabumba still plays
   // the zabumba muted: its heads are dimmed and none lights
   await reloadMuted(page, 'zabumba');
-  await forroAt(page, 'trio', 0.2 * STEP);
+  await forroAt(page, 'abertura', 0.2 * STEP);
   assert.equal(await page.$eval('#graphic [data-graphic="zabumba"]', group => group.getAttribute('opacity')), '0.38');
   assert.deepEqual(await litHeads(page), []);
   assert.deepEqual(await litButtons(page), ['baixo-A']);
