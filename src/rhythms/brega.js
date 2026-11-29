@@ -5,7 +5,7 @@
 // horns' answer (vinheta). 4/4 at one tempo, a 16-step wheel, one bar per turn. A minor (heartbreak),
 // the last chorus a whole tone higher. The melodies are original to this project; choices, sources
 // and the measurements on the owner's reference: docs/rhythms/brega.md.
-import { label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
+import { BETWEEN, label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
 import { rollReadout } from '../roll.js';
 import { fgAlpha } from '../theme.js';
 import { BREGA_PALETTE, createBregaPainter } from './brega-background.js';
@@ -726,7 +726,7 @@ const SOUND_CHOICES = recordedChoices(STUDIO, [
 ]);
 
 // ---------- copy ----------
-const countFromOne = steps => steps.map(step => step + 1).join(' · ');
+const countFromOne = steps => steps.map(step => step + 1).join(BETWEEN);
 const DRUMMING = new Set(SCENE_LIST.flatMap(scene => [...Array(scene.bars).keys()].flatMap(bar => scene.voices(bar))));
 const READ = {
   tempo: 'andamento',
@@ -843,7 +843,7 @@ function sceneRoll(scene, voices, band) {
   if (horns.length) lines.push({ id: 'metais', color: VOICES.metais.color, notes: horns });
   return rollReadout({ bars: scene.bars, stepsPerBar: STEPS_PER_BAR, stepsPerBeat: STEPS_PER_BEAT, lines, band });
 }
-const progression = chords => chords.map(symbol => CHORDS[symbol].symbol).join(' · ');
+const progression = chords => chords.map(symbol => CHORDS[symbol].symbol).join(BETWEEN);
 const sceneOf = id => ({ ...SCENE_LIST.find(scene => scene.id === id), start: SCENE_STARTS[SCENE_LIST.findIndex(scene => scene.id === id)] });
 
 const LAYOUTS = {

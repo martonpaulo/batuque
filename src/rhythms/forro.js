@@ -4,7 +4,7 @@
 // with a major sixth, F sharp); its second part moves to D mixolydian, the same scale heard from D,
 // whose flat seventh is C natural. Each part is eight bars and ends on a cadence.
 // Choices and their reasons: docs/rhythms/forro.md.
-import { label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
+import { BETWEEN, label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
 import { FORRO } from '../theme.js';
 import { drawForroBackdrop } from './forro-backdrop.js';
 import { createForroGraphics, FORRO_GRAPHICS } from './forro-graphics.js';
@@ -605,7 +605,7 @@ const SOUND_CHOICES = recordedChoices(STUDIO, [
 // ---------- copy ----------
 const READ = {
   meter: 'compasso',
-  meterValue: `${BEATS_PER_BAR}/4 · ${STEPS_PER_BAR} semicolcheias`,
+  meterValue: `${BEATS_PER_BAR}/4${BETWEEN}${STEPS_PER_BAR} semicolcheias`,
   tempo: 'andamento',
   tempoValue: `${BPM} BPM`,
   closed: 'fechado',
@@ -714,7 +714,7 @@ const changes = (part, key) =>
   part.chords
     .filter((chord, bar) => chord !== part.chords[bar - 1])
     .map(chord => CHORDS[chord][key])
-    .join(' · ');
+    .join(BETWEEN);
 
 const LAYOUTS = {
   triangulo: () =>

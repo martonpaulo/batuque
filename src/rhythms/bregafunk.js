@@ -4,7 +4,7 @@
 // group the bar as 3 + 3 + 2 eighths), a palma with the second bumbo, a few dry chimbais, the sliding
 // 808 «grave», a keyboard stab with the lata, and a flute hook in A Phrygian. Hard-quantized: no swing.
 // Research and choices: docs/research/brega-forro.md, docs/rhythms/bregafunk.md.
-import { label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
+import { BETWEEN, label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
 import { BEATS_PER_LEAN, createBregafunkBackground, PALETTE } from './bregafunk-background.js';
 import { SYNTH_TAKES, synthOf } from './bregafunk-synth.js';
 import { straightMeter } from './meter.js';
@@ -563,7 +563,7 @@ function wheelMotion(position, recent = []) {
 // ---------- copy ----------
 const NOTE_NAMES = { A: 'lá', B: 'si', C: 'dó', D: 'ré', E: 'mi', F: 'fá', G: 'sol' };
 const noteName = note => NOTE_NAMES[note[0]] + (note[1] === 'b' ? ' bemol' : '');
-const countFromOne = steps => steps.map(step => step + 1).join(' · ');
+const countFromOne = steps => steps.map(step => step + 1).join(BETWEEN);
 const intervals = steps => steps.map((step, i) => (steps[(i + 1) % steps.length] - step + STEPS_PER_BAR) % STEPS_PER_BAR || STEPS_PER_BAR);
 // The 3 + 3 + 2: the first bumbo and the two latas, counted in eighths.
 const TRESILLO = [BEAT.bumbo.steps[0], ...BEAT.lata.steps];
@@ -590,7 +590,7 @@ const READ = {
   few: 'chimbais',
   fewValue: `${HATS.plain.length} por compasso, secos`,
   notes: 'notas',
-  notesValue: [...new Set(PROGRESSION)].map(chord => noteName(ROOTS[chord])).join(' · '),
+  notesValue: [...new Set(PROGRESSION)].map(chord => noteName(ROOTS[chord])).join(BETWEEN),
   glide: 'glissando',
   glideValue: 'para a nota do compasso seguinte',
   withLata: 'com a lata',

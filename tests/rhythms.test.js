@@ -301,6 +301,22 @@ test('the builder of rows of strokes names every row, draws the line between bea
   assert.deepEqual(Object.keys(COPY.marks).sort(), Object.keys(MARKS).sort());
 });
 
+// #77: a value of chords or counts wrapped with the dot between two items alone at the start of a
+// line («Ré · Dó · Ré · Dó / · Sol · Ré · Mi7»). The dot keeps to the item before it.
+test('no readout joins the items of a value with a dot that can start a line', () => {
+  let values = 0;
+  for (const rhythm of RHYTHMS) {
+    const { SCENES } = createShow(rhythm),
+      totalBars = SCENES.reduce((sum, scene) => sum + scene.bars, 0);
+    for (const scene of SCENES) {
+      const { markup } = rhythm.readout(scene, { totalBars });
+      assert.doesNotMatch(markup, / ·/, `${rhythm.id} ${scene.id}: a plain space before a dot`);
+      values += (markup.match(/\u00a0· /g) || []).length;
+    }
+  }
+  assert.ok(values > 0, 'some value has items joined by a dot');
+});
+
 test("every voice's colour, which writes its name on the stage, has 4.5:1 against the stage's base colour", () => {
   for (const rhythm of RHYTHMS) {
     for (const [voice, { color }] of Object.entries(rhythm.voices)) {
