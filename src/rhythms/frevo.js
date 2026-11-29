@@ -33,7 +33,7 @@ const GHOST = 0.45;
 // greens, the rest in the flag colours, the caixa's chrome near white. Each one keeps at least 3:1
 // on the wheel's face.
 const COLOR = {
-  surdo: FREVO_PALETTE.red,
+  surdo: '#f04a40', // the palette's red, lifted: its name reads at 4.5:1 on the frevo's ground
   tarol: '#e6ecff', // chrome
   pandeiro: '#5b93ff', // the palette's blue, lifted to read on the dark wheel
   tuba: '#d98a2b', // deep brass
@@ -873,14 +873,16 @@ const READ = {
   major: 'tom',
   majorValue: 'Si♭ maior, o relativo de Sol menor',
   peak: 'Alto da Sé',
-  peakValue: `compassos ${ALTO_DA_SE.from} a ${ALTO_DA_SE.to}, no IV grau (E♭)`,
+  peakValue: `compassos ${ALTO_DA_SE.from} a ${ALTO_DA_SE.to}, a partir do IV grau (Mi♭)`,
   runs: 'saxofones',
-  runsValue: 'semicolcheias onde a melodia tinha nota longa',
+  runsValue: 'correm em semicolcheias',
+  keeps: 'clarinete',
+  keepsValue: 'mantém a melodia',
   top: 'nota mais alta',
   topValue: NOTE_WORDS[TOP_NOTE.note.replace(/\d/, '')],
-  cutBars: 'compasso de parada',
-  rollBars: 'compasso de rufo',
-  stop: 'parada',
+  cutBars: 'parada',
+  rollBars: 'rufo',
+  stop: 'na parada',
   stopValue: 'todos no tempo 1, depois silêncio',
   scenes: 'cenas',
   bars: 'compassos',
@@ -904,10 +906,10 @@ const COPY = {
   scenes: {
     entrada: { chip: 'Entrada', eyebrow: 'a orquestra inteira desde a anacruse', title: 'Frevo' },
     'la-e-ca': { chip: 'Lá e cá', eyebrow: 'as palhetas cantam, os metais respondem', title: 'Lá e cá' },
-    base: { chip: 'Base', eyebrow: 'surdo, caixa, pandeiro e tuba', title: 'Base' },
+    base: { chip: 'Base', eyebrow: 'percussão, tuba e trombones', title: 'Base' },
     fotografia: { chip: 'Fotografia', eyebrow: 'parada da orquestra', title: 'Fotografia' },
     segunda: { chip: 'Segunda parte', eyebrow: 'o tom maior', title: 'Segunda parte' },
-    repeticao: { chip: 'Repetição', eyebrow: 'os saxofones em semicolcheias', title: 'Repetição' },
+    repeticao: { chip: 'Repetição', eyebrow: 'saxofones em semicolcheias', title: 'Repetição' },
     final: { chip: 'Final', eyebrow: 'o tema volta com todos', title: 'Fim' },
   },
   patterns: { 'la-e-ca': 'Lá e cá', fotografia: 'Fotografia' },
@@ -964,7 +966,7 @@ const LAYOUTS = {
   base: () =>
     notation(
       STEPS_PER_BEAT,
-      [cellRow('tarol', CAIXA_CELL, 'x'), cellRow('surdo', SURDO_CELL, 'o'), cellRow('pandeiro', [PANDEIRO_BAR, PANDEIRO_BAR], 'x')],
+      [cellRow('surdo', SURDO_CELL, 'o'), cellRow('tarol', CAIXA_CELL, 'x'), cellRow('pandeiro', [PANDEIRO_BAR, PANDEIRO_BAR], 'x')],
       T.cell,
     ),
   fotografia: scene =>
@@ -987,7 +989,7 @@ const ROLLS = {
   }),
   repeticao: scene => ({
     ...sceneRoll(scene, ['clarinete', 'sax'], ALTO_BAND),
-    rows: row(label(T.runs, COLOR.sax), T.runsValue) + row(label(T.top), T.topValue),
+    rows: row(label(T.runs, COLOR.sax), T.runsValue) + row(label(T.keeps, COLOR.clarinete), T.keepsValue) + row(label(T.top), T.topValue),
   }),
 };
 

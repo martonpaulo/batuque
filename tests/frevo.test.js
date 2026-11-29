@@ -306,8 +306,12 @@ const luminance = hex => {
 };
 const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
 
-test('each voice reads at 3:1 on the wheel, and no red passes R/(R+G+B) 0.8', () => {
-  for (const [voice, { color }] of Object.entries(FREVO.voices)) assert.ok(contrast(color, COLORS.void) >= 3, `${voice} ${color}`);
+test("each voice reads at 3:1 on the wheel and its name at 4.5:1 on the frevo's ground, and no red passes R/(R+G+B) 0.8", () => {
+  for (const [voice, { color }] of Object.entries(FREVO.voices)) {
+    assert.ok(contrast(color, COLORS.void) >= 3, `${voice} ${color}`);
+    // the lanes and the readout write an instrument's name in its colour, on the show's own ground
+    assert.ok(contrast(color, FREVO_PALETTE.ground) >= 4.5, `${voice} ${color} reads ${contrast(color, FREVO_PALETTE.ground).toFixed(2)}:1 on the ground`);
+  }
   for (const hex of [...Object.values(FREVO_PALETTE), ...Object.values(FREVO.voices).map(v => v.color)]) {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     assert.ok(r / (r + g + b) < 0.8, hex);
