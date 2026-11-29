@@ -330,15 +330,13 @@ const LEGEND_APART = 1.25; // a legend stands at least this many times farther u
 
 /**
  * What the facts of one show at one size break of the stage's rule for room (#77), as lines.
- * `steps`: the scale (`STEPS` of src/graphics.js). With `approved` (the maracatu, whose readout keeps
- * the room the owner approved) only a cut text counts.
+ * `steps`: the scale (`STEPS` of src/graphics.js).
  */
-export function spacingProblems(facts, steps, { approved = false } = {}) {
+export function spacingProblems(facts, steps) {
   const problems = new Set();
   for (const fact of facts) {
     const at = `${fact.scene}+${fact.bar}`;
     for (const text of fact.texts) if (text.out > CUT) problems.add(`${at}: «${text.text}» passes its box by ${text.out}cqw`);
-    if (approved) continue;
     // the head is left out: a title's accent and the descender of the line over it share height, in different columns
     for (const overlap of fact.overlaps) if (overlap.part === 'read') problems.add(`${at}: «${overlap.a}» and «${overlap.b}» overlap by ${overlap.by}cqw`);
     for (const { over, under, kinds, gap } of fact.gaps) {

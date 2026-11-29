@@ -174,9 +174,9 @@ The rules every rhythm package in `src/rhythms/` follows.
   rows than two rows stand apart; a label keeps one line beside its value; a group's label stands
   nearer its group than the group before it; a name wider than the readout is drawn smaller, never
   under the stage's label size. The page test measures each text by its own ink at a phone's, a
-  tablet's and a desktop's window (`tests/support/spacing.js`). The maracatu's readout keeps the
-  room the owner approved until he looks at a change
-  ([#77](https://github.com/martonpaulo/batuque/issues/77)).
+  tablet's and a desktop's window (`tests/support/spacing.js`). The maracatu's readout stands on
+  the same scale; the insides of its own rows, swing table and waves keep the look the owner
+  approved ([#77](https://github.com/martonpaulo/batuque/issues/77), D51).
 - **Video export.** A development tool, as «What it does» says: every rhythm exports from the
   development page on desktop and from `pnpm export`; no page of the published site shows it
   ([#72](https://github.com/martonpaulo/batuque/issues/72)).
