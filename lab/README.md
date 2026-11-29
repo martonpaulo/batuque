@@ -70,6 +70,8 @@ lab/.data/venv/bin/python lab/sections.py map out/full.wav              # the sh
 lab/.data/venv/bin/python lab/sections.py pulse out/full.wav            # and its pulse periods and level shape
 lab/.data/venv/bin/python lab/cell.py out/full.wav                      # where its pulse falls: the beat with no tracker, and each band's repeat at it
 lab/.data/venv/bin/python lab/cell.py selftest
+lab/.data/venv/bin/python lab/mix.py rhythm forro out/full.wav          # loudness, band shares, width and the level between strokes, beside its references
+lab/.data/venv/bin/python lab/mix.py selftest
 python lab/analyze.py one out/full.wav forro   # similarity, bands, stems, width, density, aesthetics
 python lab/toy.py out/full.wav forro           # «a band» against «a toy keyboard»
 python lab/analyze.py tag out/solo.wav "an accordion" "a harmonica" "a synthesizer" "an organ"
@@ -86,6 +88,7 @@ python lab/analyze.py refs                     # the references scored against t
 | `style.py`                  | Tempo, the drum grid per sixteenth in three bands, bass and melody note facts         |
 | `sections.py`               | Maps a recording into sections with facts; weighs a rhythm's songs the same; pulse    |
 | `cell.py`                   | Where a listener's pulse falls: the beat with no tracker, each band's repeat at it    |
+| `mix.py`                    | A recording's production facts with no model, and a render against its references     |
 | `full-spans.json`           | The spans that are music in a recording that holds several songs, or some talk        |
 | `reference-sections.txt`    | `sections.py rhythm` over every counted full recording, as measured on 2026-11-28     |
 | `reference-pulse.txt`       | `sections.py pulse` over every counted full recording, as measured on 2026-11-28      |
