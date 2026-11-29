@@ -289,6 +289,58 @@ test('under the wheel the background keeps the wheel colours at 3:1 or more', ()
   assert.ok(innermostRing > RADIUS, 'the gold and leather rings are born outside the wheel');
 });
 
+// #77: the lata throws four rays from the wheel, and one thrown up or down ran through the title
+// and through the card under the wheel, between its rows. Every ray is drawn inside the band of
+// the wheel, between the title and the readout.
+test('the lata\u2019s rays are drawn only in the band of the wheel, clear of the title and the readout', () => {
+  const FPS = 30,
+    RADIUS = 150,
+    geometry = { width: 400, height: 800, centreX: 200, centreY: 330, scopeRadius: RADIUS, dpr: 1, shapes: [] };
+  let band = null, // the clip in force, as [top, bottom]
+    pending = null,
+    rays = 0;
+  const unclipped = [];
+  const record = {
+    canvas: { width: geometry.width, height: geometry.height },
+    createRadialGradient: () => ({ addColorStop: () => {} }),
+    rect: (_x, y, _width, height) => {
+      pending = [y, y + height];
+    },
+    clip: () => {
+      band = pending;
+    },
+    restore: () => {
+      band = null;
+    },
+    lineTo: (_x, y) => {
+      rays++;
+      if (!band || band[0] < geometry.centreY - RADIUS * 1.3 || band[1] > geometry.centreY + RADIUS * 1.3) unclipped.push(y);
+    },
+  };
+  const ctx = new Proxy({}, { get: (_target, key) => record[key] ?? (() => {}), set: () => true });
+  const layer = createBregafunkBackground(),
+    { barSeconds } = meterOf(BREGAFUNK),
+    scene = show.sceneById('palmas');
+  for (let frame = 0; frame < scene.bars * barSeconds * FPS; frame++) {
+    const time = scene.start * barSeconds + frame / FPS,
+      position = time / barSeconds,
+      recent = show.recentHits(position, 1.2);
+    layer.draw(ctx, {
+      ...geometry,
+      position,
+      params: { sceneId: scene.id },
+      recent,
+      time,
+      step: 1 / FPS,
+      fresh: frame === 0,
+      energy: show.energyOf(recent),
+      flow: show.flowAt(position),
+    });
+  }
+  assert.ok(rays > 0, 'the scene throws rays');
+  assert.deepEqual(unclipped, [], 'a ray drawn with no clip to the band of the wheel');
+});
+
 test('the wheel leans on alternate beats and swells on the bumbo, by position alone', () => {
   const still = BREGAFUNK.wheelMotion(0, []);
   assert.deepEqual(still, { rotate: 0, scale: 1 });

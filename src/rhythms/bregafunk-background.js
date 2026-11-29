@@ -31,7 +31,9 @@ const TRAIL_SECONDS = 0.14; // how fast the frame before fades into the night
 // reach in wheel radii; under the wheel the bloom keeps only `under` of its strength, so the bumbo's
 // purple keeps 3:1 against it (WCAG 1.4.11)
 const BLOOM = { decay: 0.4, reach: 3.4, alpha: 0.5, under: 0.3, inner: '#4a0a5c' };
-const RAYS = { count: 4, life: 0.45, from: 1.15, length: 0.9, travel: 2.6, width: 3 }; // in wheel radii and CSS px
+// `band`: the rays are drawn only this far over and under the wheel's centre, the band between the
+// title and the readout: a ray thrown up or down ran through both (#77)
+const RAYS = { count: 4, life: 0.45, from: 1.15, length: 0.9, travel: 2.6, width: 3, band: 1.2 }; // in wheel radii and CSS px
 // The rings lean `sway` of their radius with reduced motion; with motion, from `calm` of it in
 // silence to `full` of it at full energy, and each turns `turn` turns in a second of the energy
 // clock, the outer ones slower (`lag` less for each ring out). `more`: the rings between them that
@@ -185,6 +187,10 @@ export function createBregafunkBackground() {
         ctx.strokeStyle = alphaOf(PALETTE.lime, life);
         ctx.lineWidth = RAYS.width * dpr;
         const from = r * (RAYS.from + (1 - life) * RAYS.travel * calm);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, cy - r * RAYS.band, ctx.canvas.width, 2 * r * RAYS.band);
+        ctx.clip();
         for (let k = 0; k < RAYS.count; k++) {
           const a = e.angle + (k / RAYS.count) * TAU;
           ctx.beginPath();
@@ -192,6 +198,7 @@ export function createBregafunkBackground() {
           ctx.lineTo(cx + Math.cos(a) * (from + r * RAYS.length), cy + Math.sin(a) * (from + r * RAYS.length));
           ctx.stroke();
         }
+        ctx.restore();
       } else if (e.kind === 'gold' || e.kind === 'leather') {
         const life = 1 - age / GOLD_RING.life;
         if (life <= 0) continue;

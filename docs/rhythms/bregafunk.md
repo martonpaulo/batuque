@@ -190,6 +190,8 @@ colour ([#68](https://github.com/martonpaulo/batuque/issues/68), D48).
 - The pulse is carried by the wheel itself: it leans 2.5° to one side over beats 1 and 2 and to the
   other over 3 and 4, like hips in the passinho (a lean on every beat would last only 0.35 s at 170),
   and swells 3 % on each bumbo. It depends on the position only.
+- The rays are drawn only in the band of the wheel, between the title and the readout: one thrown up
+  or down ran through both ([#77](https://github.com/martonpaulo/batuque/issues/77)).
 - Reduced motion: the wheel stays still, and the rays and rings travel half as far.
 
 ## Widgets
