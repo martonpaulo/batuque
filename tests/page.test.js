@@ -869,14 +869,11 @@ test('no scene of any show says its title again in the largest type of its reado
 // of one long word («SAMPLER», «GUITARRA») ran off the stage, which no check saw: an element's box is
 // as wide as its container while its text runs past it. Every bar of every scene of every show is
 // measured at a phone's, a tablet's and two desktops' windows, each text by its own ink
-// (tests/support/spacing.js), and judged by the scale's steps. The maracatu's readout keeps the room
-// the owner approved: there only a cut text counts.
+// (tests/support/spacing.js), and judged by the scale's steps, the maracatu's readout too (Inbox D14).
 test('every show keeps the scale’s room between groups, rows, legends and labels, and cuts no text, at a phone’s, a tablet’s and a desktop’s size', async () => {
   everyStage ??= measureEveryStage();
   const results = (await everyStage).map(({ where, found }) => ({ where, show: where.split(' ')[0], ...found.spacing }));
-  const problems = results.flatMap(({ where, show, facts }) =>
-    spacingProblems(facts, STEPS, { approved: RHYTHMS.find(rhythm => rhythm.id === show).approvedLook === true }).map(problem => `${where} ${problem}`),
-  );
+  const problems = results.flatMap(({ where, facts }) => spacingProblems(facts, STEPS).map(problem => `${where} ${problem}`));
   assert.deepEqual(problems, []);
   assert.deepEqual(
     STAGE_SIZES.slice(0, 3).map(({ width }) => width),

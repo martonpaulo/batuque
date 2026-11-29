@@ -112,8 +112,8 @@ test('the stage’s steps of room are in :root, grow from step to step, and equa
 });
 
 // #77: every gap, margin and padding of the stage takes a step of the scale. The numbers below were
-// there before the scale and stay as they are: the maracatu's rows, table and waves are its approved
-// look and move onto the scale only after the owner's look; the tall stage shares out its room in
+// there before the scale and stay as they are: the insides of the maracatu's rows, table and waves are
+// its approved look (its readout's blocks stand on the scale); the tall stage shares out its room in
 // parts of --room; the Play button keeps its size in px on a 393 px stage. The list only gets shorter.
 const BARE_ROOM = [
   '.inner { padding: var(--gap-edge) var(--gap-edge) 4.5cqw }',
@@ -133,7 +133,6 @@ const BARE_ROOM = [
   'html:not(.video-export) .notation.tight { row-gap: calc(0.1cqw + min(1.2cqw, var(--room) * 0.03)) }',
   'html:not(.video-export) .notation.swing { gap: var(--swing-row-gap) 4cqw }',
   'html:not(.video-export) .read:has(> .score:not(.roll)) { gap: calc(0.4cqw + min(2.6cqw, var(--room) * 0.08)) }',
-  'html:not(.video-export) .stage:not(.grouped) .read > .stats { margin-bottom: min(3cqw, var(--room) * 0.08) }',
   '.inner { padding-bottom: max(calc(4.5cqw + min(3.5cqw, var(--room) * 0.1)), calc(env(safe-area-inset-bottom, 0px) + var(--gap-groups))) }',
   '.has-graphic .graphic { margin-block: -1cqw }',
   'html:not(.video-export) .has-graphic .graphic { margin-top: calc(-1cqw + min(12cqw, var(--room) * 0.25)) }',

@@ -517,7 +517,7 @@ body {
 }
 
 /* ---------- groups: what belongs together stands closer than what does not (#77) ----------
-   Every show but the maracatu, whose readout keeps its approved room (.grouped, src/main.js). The
+   Every show (.grouped, src/main.js; the maracatu since the owner's answer to Inbox D14). The
    readout's blocks are groups, a group's step apart: a block of rows with its legend, the big
    numbers with their labels, a card of what enters, a melody strip. The rows of a list of facts are
    one group, a list's step apart. */
@@ -527,6 +527,15 @@ body {
 }
 .grouped .read > :nth-child(n + 2) {
   margin-top: var(--gap-groups);
+}
+/* the maracatu's swing table: the line of what plays now is the table's heading, a list's step over
+   it, and the ms legend is its caption, a pair's step under its rows (the legend is no child of the
+   readout: its row is `display: contents`) */
+.grouped .notation.swing {
+  margin-top: var(--gap-list);
+}
+.grouped .read .swing-head > :last-child {
+  margin-top: var(--gap-pair);
 }
 /* the card's count stands with its hand's name, under the name of what enters, never alone at the far edge */
 .grouped [data-entry] > .row {
@@ -1216,14 +1225,6 @@ html:not(.video-export) .read {
 }
 html:not(.video-export) .read:has(> .score:not(.roll)) {
   gap: calc(0.4cqw + min(2.6cqw, var(--room) * 0.08));
-}
-/* the big numbers stand apart from the rows under them */
-html:not(.video-export) .stage:not(.grouped) .read > .stats {
-  margin-bottom: min(3cqw, var(--room) * 0.08); /* the maracatu's; the other shows keep a group's step under their numbers */
-}
-/* a baque scene: the score sits a little closer under its numbers, and the numbers are larger */
-html:not(.video-export) .stage:not(.grouped) .read:has(> .score:not(.roll)) > .stats {
-  margin-bottom: 0;
 }
 html:not(.video-export) .read > .score {
   width: calc(62% + min(6%, var(--room) * 0.05)); /* fits the score under the larger labels */

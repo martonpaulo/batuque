@@ -57,7 +57,7 @@ const lanes = createLanes(lanesCanvas, volume);
 const labelPixels = () => parseFloat(getComputedStyle($('hBar').parentElement.parentElement).fontSize); // the HUD's: the stage's label size
 const graphic = RHYTHM.graphics ? RHYTHM.graphics.create($('graphic'), { voices: VOICES, copy: COPY, volume, labelPixels, hitsInBar }) : null;
 stage.classList.toggle('has-graphic', graphic !== null);
-stage.classList.toggle('grouped', !RHYTHM.approvedLook); // the readout's blocks stand apart as groups (styles.css, #77)
+stage.classList.add('grouped'); // the readout's blocks stand apart as groups, in every show (styles.css, #77)
 const mainSquare = graphic ? $('graphic') : $('scopeBox'); // what the background is centred on
 const key = createKey($('key'), volume);
 
