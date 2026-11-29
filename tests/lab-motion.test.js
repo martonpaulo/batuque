@@ -1,7 +1,7 @@
 // The motion lab's arithmetic: what it reports for frames whose motion and flashes are known.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { correlation, flashingField, parseArguments, summarise } from '../lab/motion.mjs';
+import { correlation, flashingField, parseArguments, spanOf, summarise } from '../lab/motion.mjs';
 
 const FPS = 30;
 const CELLS = 4;
@@ -10,8 +10,10 @@ const framesOf = cellAt => [...Array(FPS * 1.5).keys()].map(frame => [cellAt(fra
 
 test('the motion lab reads its rhythms and options, and refuses anything else', () => {
   const viewport = { width: 393, height: 852 }; // a phone
-  assert.deepEqual(parseArguments(['coco', 'frevo']), { ids: ['coco', 'frevo'], seconds: 3, shots: null, viewport });
-  assert.deepEqual(parseArguments(['coco', '--seconds', '1.5', '--shots', 'out']), { ids: ['coco'], seconds: 1.5, shots: 'out', viewport });
+  assert.deepEqual(parseArguments(['coco', 'frevo']), { ids: ['coco', 'frevo'], seconds: 3, scenes: null, shots: null, viewport });
+  assert.deepEqual(parseArguments(['coco', '--seconds', '1.5', '--shots', 'out']), { ids: ['coco'], seconds: 1.5, scenes: null, shots: 'out', viewport });
+  assert.deepEqual(parseArguments(['coco', '--scenes', 'intro,fim']).scenes, ['intro', 'fim']);
+  assert.equal(parseArguments(['coco', '--scenes']), null);
   assert.deepEqual(parseArguments(['coco', '--window', '1440x900']).viewport, { width: 1440, height: 900 });
   assert.equal(parseArguments(['coco', '--window', '1440']), null); // a width alone
   assert.equal(parseArguments(['coco', '--window', '0x900']), null);
@@ -20,6 +22,15 @@ test('the motion lab reads its rhythms and options, and refuses anything else', 
   assert.equal(parseArguments(['--seconds', '2']), null); // no rhythm
   assert.equal(parseArguments(['coco', '--seconds']), null); // an option with no value
   assert.equal(parseArguments(['coco', '--frames', '9']), null); // an unknown option
+});
+
+// #76: a whole scene is measured from its first frame to a second into the next one, so no second of the show is left out
+test('a scene asked for whole is measured to one second into the next scene, and the last one to the show’s end', () => {
+  const scene = { start: 10, length: 8 };
+  assert.deepEqual(spanOf(scene, 3, 40), { from: 12.5, span: 3 }, 'a shorter window sits in the scene’s middle');
+  assert.deepEqual(spanOf(scene, 8, 40), { from: 10, span: 9 });
+  assert.deepEqual(spanOf(scene, 600, 40), { from: 10, span: 9 });
+  assert.deepEqual(spanOf(scene, 600, 18), { from: 10, span: 8 }, 'the show ends with the scene');
 });
 
 test('a still picture has no motion and no flash', () => {

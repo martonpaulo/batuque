@@ -114,14 +114,18 @@ more cells at once. So each scene's line ends with that area
 ([#67](https://github.com/martonpaulo/batuque/issues/67)): the largest share of a 10° field (341 by
 256 CSS px, upright or on its side) whose cells make more than three flashes in the same second,
 and when; the show's last line says whether any scene passes a quarter. A flash to or from a
-saturated red is not told apart from any other, and each scene is measured alone: the 0.2 s at a
-scene's ends and a second that crosses a scene change are in no measurement.
+saturated red is not told apart from any other. A scene asked for whole (`--seconds` as long as the
+scene or longer) is measured from its first frame to one second into the next scene, so every
+second of the show, a second that crosses a scene change too, is in a measurement
+([#76](https://github.com/martonpaulo/batuque/issues/76)); `--scenes` measures only the scenes it
+names.
 
 ```sh
 node lab/motion.mjs coco                       # one show: about a minute
 node lab/motion.mjs coco frevo --seconds 2     # several, a shorter window
 node lab/motion.mjs brega --shots out/brega    # also one picture of the stage per scene
-node lab/motion.mjs maracatu --seconds 600     # each scene but 0.2 s at its ends, for the flash limit
+node lab/motion.mjs maracatu --seconds 600     # each scene whole and across its change of scene, for the flash limit
+node lab/motion.mjs maracatu --seconds 600 --scenes martelo,finale  # only these scenes
 node lab/motion.mjs maracatu --window 1440x900 # at a desktop's window, where the stage is larger
 ```
 
