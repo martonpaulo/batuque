@@ -7,6 +7,9 @@ export const row = (left, right, id) => `<div class="row"${inst(id)}>${left}<spa
 export const stat = (value, text, color) => `<div><b style="color:${color}">${value}</b>${label(text)}</div>`;
 export const stats = (modifier, ...cells) => `<div class="stats ${modifier}">${cells.join('')}</div>`;
 
+/** Between the items of a value (chords, counts): a line of a wrapped value never starts with the dot (#77). */
+export const BETWEEN = '\u00a0· ';
+
 // ---------- rows of strokes (#73) ----------
 // One builder and one layout for every show (styles.css `.strokes`); the maracatu keeps its own
 // approved rows. A mark is a kind below; the glyphs and their order in the legend live here, and the
