@@ -747,7 +747,7 @@ const READ = {
   mainHand: 'mão principal',
   answerHand: 'resposta',
   pickUp: 'resposta antes dos tempos 1 e 3',
-  repeat: 'repetição do eco',
+  repeat: 'repetição', // the row under it names the echo: a label keeps one line (#77)
   withAlfaia: 'acentos',
   withAlfaiaValue: 'os da alfaia; os mais fortes fora do tempo',
   notes: 'notas',

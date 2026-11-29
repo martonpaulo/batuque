@@ -163,6 +163,17 @@ The rules every rhythm package in `src/rhythms/` follows.
 - **Coco.** The pandeiro and the palmas are viewer options, like the maracatu caixa options, with
   `couro` and `roda` as defaults. The atabaques are a trio: rum, rumpi and lê. Rufadas open the
   show.
+- **Room.** The stage has one scale of room, beside its type scale: six steps in `styles.css`
+  (`--gap-rows` to `--gap-edge`), each named for what stands on its two sides, which a graphic takes
+  from `src/graphics.js` (`STEPS`). What belongs together stands closer than what does not: the rows
+  of a block, then a caption and what it names, the rows of a list, a label beside its value, two
+  groups. A block of rows and its legend are one group, and the legend stands farther under the
+  rows than two rows stand apart; a label keeps one line beside its value; a group's label stands
+  nearer its group than the group before it; a name wider than the readout is drawn smaller, never
+  under the stage's label size. The page test measures each text by its own ink at a phone's, a
+  tablet's and a desktop's window (`tests/support/spacing.js`). The maracatu's readout keeps the
+  room the owner approved until he looks at a change
+  ([#77](https://github.com/martonpaulo/batuque/issues/77)).
 - **Video export.** A development tool, as «What it does» says: every rhythm exports from the
   development page on desktop and from `pnpm export`; no page of the published site shows it
   ([#72](https://github.com/martonpaulo/batuque/issues/72)).

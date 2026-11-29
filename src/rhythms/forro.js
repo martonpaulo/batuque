@@ -626,8 +626,8 @@ const READ = {
   sixth: 'sexta maior',
   phrase: 'frase',
   phraseValue: `${PHRASE_BARS} compassos, pergunta e resposta`,
-  secondPart: 'segunda parte',
-  secondPartValue: `ré mixolídio, com sétima menor (${SOLFEGE[FLAT_SEVENTH]})`,
+  secondPart: 'modo', // the eyebrow says «a segunda parte»: one line beside its value (#77)
+  secondPartValue: `ré mixolídio, 7ª menor (${SOLFEGE[FLAT_SEVENTH]})`,
   baixo: 'baixo',
   baixoValue: 'puxa o acorde seguinte', // one line: the scene's readout is the show's tallest
   cavaquinho: 'cavaquinho',

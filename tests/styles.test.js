@@ -95,3 +95,64 @@ test('the breakpoint and the phone stage size agree in styles.css, index.html an
   assert.match(html, new RegExp(`matchMedia\\('\\(min-width: ${desktop}px\\)'\\)`));
   assert.match(html, new RegExp(`clientWidth / ${width}\\)`));
 });
+
+// #77: the stage has one scale of room, beside its type scale; a graphic takes the same steps
+// (src/graphics.js STEPS), so the centre and the readout keep one rule.
+test('the stage’s steps of room are in :root, grow from step to step, and equal the graphics’ steps', async () => {
+  const { STEPS } = await import('../src/graphics.js');
+  const steps = Object.fromEntries([...rule(':root').matchAll(/--gap-([a-z]+): ([\d.]+)cqw;/g)].map(([, name, value]) => [name, Number(value)]));
+  assert.deepEqual(steps, STEPS);
+  const sizes = Object.values(steps);
+  assert.ok(sizes.length >= 5 && sizes.length <= 6, `${sizes.length} steps`);
+  assert.deepEqual(
+    sizes,
+    [...sizes].sort((a, b) => a - b),
+    'each step is larger than the one before',
+  );
+});
+
+// #77: every gap, margin and padding of the stage takes a step of the scale. The numbers below were
+// there before the scale and stay as they are: the maracatu's rows, table and waves are its approved
+// look and move onto the scale only after the owner's look; the tall stage shares out its room in
+// parts of --room; the Play button keeps its size in px on a 393 px stage. The list only gets shorter.
+const BARE_ROOM = [
+  '.inner { padding: var(--gap-edge) var(--gap-edge) 4.5cqw }',
+  '.head { gap: 0.6cqw }',
+  '.scope { margin-block: -1cqw }',
+  '.notation.swing { gap: 0.2cqw 1.6cqw }',
+  '.meter { margin: 0.3cqw 0 }',
+  '.notation.tight { gap: 0.1cqw var(--gap-pair) }',
+  '.wave { gap: 0.6cqw 3cqw }',
+  '.read > .wave { margin-top: 2.5cqw }',
+  '.score .scur { margin-left: -0.2cqw }',
+  '.tap { gap: max(var(--space-5), 2.54cqw) }',
+  '.tap-label { padding: max(var(--space-8), 4.07cqw) max(var(--space-11), 10.18cqw) }',
+  'html:not(.video-export) .inner { padding-bottom: calc(4.5cqw + min(3.5cqw, var(--room) * 0.1)) }',
+  'html:not(.video-export) .scope { margin-top: calc(-1cqw + min(12cqw, var(--room) * 0.25)) }',
+  'html:not(.video-export) .lanes { margin-top: min(6cqw, var(--room) * 0.15) }',
+  'html:not(.video-export) .notation.tight { row-gap: calc(0.1cqw + min(1.2cqw, var(--room) * 0.03)) }',
+  'html:not(.video-export) .notation.swing { gap: var(--swing-row-gap) 4cqw }',
+  'html:not(.video-export) .read:has(> .score:not(.roll)) { gap: calc(0.4cqw + min(2.6cqw, var(--room) * 0.08)) }',
+  'html:not(.video-export) .stage:not(.grouped) .read > .stats { margin-bottom: min(3cqw, var(--room) * 0.08) }',
+  '.inner { padding-bottom: max(calc(4.5cqw + min(3.5cqw, var(--room) * 0.1)), calc(env(safe-area-inset-bottom, 0px) + var(--gap-groups))) }',
+  '.has-graphic .graphic { margin-block: -1cqw }',
+  'html:not(.video-export) .has-graphic .graphic { margin-top: calc(-1cqw + min(12cqw, var(--room) * 0.25)) }',
+];
+test('no gap, margin or padding of the stage is a bare cqw number outside the scale', () => {
+  const bare = [];
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, selector, body] of rules.matchAll(/(?<=^|[;{}])\s*([^;{}@]+?)\s*\{([^{}]*)\}/g))
+    for (const [, property, value] of body.matchAll(/(?<=^|;)\s*((?:row-|column-)?gap|margin[a-z-]*|padding[a-z-]*): ([^;]+);/g))
+      if (/\d(\.\d+)?cqw/.test(value)) bare.push(`${selector.replace(/\s+/g, ' ')} { ${property}: ${value} }`);
+  assert.ok(bare.length > 0 || BARE_ROOM.length === 0, 'the stylesheet was read');
+  assert.deepEqual(
+    bare.filter(declaration => !BARE_ROOM.includes(declaration)),
+    [],
+    'a gap, a margin or a padding with a number of its own: take a step of the scale (--gap-*)',
+  );
+  assert.deepEqual(
+    BARE_ROOM.filter(declaration => !bare.includes(declaration)),
+    [],
+    'a number that left the stylesheet: take it off the list',
+  );
+});

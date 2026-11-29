@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { lightOf } from '../src/graphics.js';
+import { CAP_HEIGHT, lightOf, room } from '../src/graphics.js';
 import { meterOf } from '../src/music.js';
 import { ACCENT_BARS, BEAT, BREGA, BREGA_LINES, COMP, chordSymbolAt, HEARTBEAT, parseBar, THEME, thirdBelow } from '../src/rhythms/brega.js';
 import { BREGA_PALETTE, createBregaPainter } from '../src/rhythms/brega-background.js';
-import { BREGA_GRAPHICS, cellPlaces, KIT_PIECES, pieceOf } from '../src/rhythms/brega-graphics.js';
+import { BREGA_GRAPHICS, CELL, cellPlaces, KIT_LABEL_Y, KIT_PIECES, pieceOf, SWELL } from '../src/rhythms/brega-graphics.js';
 import { midiOf } from '../src/rhythms/studio-kit.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
@@ -384,7 +384,6 @@ test('the chart shows the chord that sounds in each bar: a rest where there is n
 });
 
 test('every cell of the chart and every piece of the kit sits inside the main circle, and no two overlap', () => {
-  const CELL = { width: 15.5, height: 11 };
   for (const count of [1, 2, 4, 8]) {
     const places = cellPlaces(count);
     assert.equal(places.length, count);
@@ -405,11 +404,21 @@ test('every cell of the chart and every piece of the kit sits inside the main ci
   for (const piece of KIT_PIECES) {
     assert.ok(Math.hypot(piece.x - MAIN_SQUARE / 2, piece.y - MAIN_SQUARE / 2) + piece.radius <= MAIN_SQUARE / 2, `${piece.id} is inside the circle`);
     assert.ok(piece.y - piece.radius > chartBottom, `${piece.id} is under the chart`);
-    // clear ground between two pieces even when both are lit and grown by 7 %
+    // #77: a caption's step of ground between two pieces even when both are lit and grown (0.3 units were left)
     for (const other of KIT_PIECES)
       if (other !== piece)
-        assert.ok(Math.hypot(piece.x - other.x, piece.y - other.y) > (piece.radius + other.radius) * 1.07 + 0.25, `${piece.id} and ${other.id} touch`);
+        assert.ok(
+          Math.hypot(piece.x - other.x, piece.y - other.y) >= (piece.radius + other.radius) * (1 + SWELL) + room('caption'),
+          `${piece.id} and ${other.id} stand closer than a caption's step when lit`,
+        );
   }
+  // #77: the kit's label belongs to the kit: a group's step under the tallest chart, and nearer the kit than that
+  const kitTop = Math.min(...KIT_PIECES.map(piece => piece.y - piece.radius));
+  assert.ok(
+    KIT_LABEL_Y - CAP_HEIGHT - chartBottom >= room('groups'),
+    `the kit's label stands ${(KIT_LABEL_Y - CAP_HEIGHT - chartBottom).toFixed(2)} units under the chart`,
+  );
+  assert.ok(kitTop - KIT_LABEL_Y < room('groups') && kitTop > KIT_LABEL_Y, 'the label is nearer the kit than the chart');
 });
 
 test('a stroke lights its own piece of the kit for as long as it rings, and no longer', () => {

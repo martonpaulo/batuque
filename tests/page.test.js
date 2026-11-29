@@ -8,12 +8,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { COPY } from '../src/copy.js';
+import { STEPS } from '../src/graphics.js';
 import { RHYTHMS, redirectFor } from '../src/rhythms/index.js';
 import { createShow, SCENES } from '../src/show.js';
 import { REDUCED_MOTION_QUERY } from '../src/theme.js';
 import { buildSite } from '../tools/build-site.mjs';
 import { startStaticServer } from '../tools/static-server.mjs';
 import { openBrowser } from './support/browser.js';
+import { spacingInPage, spacingProblems } from './support/spacing.js';
 
 // The shipped rhythm registry with its list replaced, served in its place: maracatu and the
 // tests-only 2/4 fixture, or maracatu alone.
@@ -406,7 +408,8 @@ test('the colour key fits on one line and the lanes name the alfaia hands', asyn
 });
 
 // ---------- every show, at a phone's, a desktop's and a large desktop's size (#59, #61, #62) ----------
-const STAGE_SIZES = [PHONES[0], DESKTOP, { width: 1920, height: 1200 }];
+const TABLET = { width: 820, height: 1180 }; // under the desktop breakpoint: the stage alone, in a column as wide as its height allows (#77)
+const STAGE_SIZES = [PHONES[0], TABLET, DESKTOP, { width: 1920, height: 1200 }];
 
 /** In the page: every key of the show, each measured once. */
 function keyInPage(scenes) {
@@ -644,7 +647,14 @@ function saidTwiceInPage(scenes) {
 // One pass serves every test under it that measures each show, on one page a show: opening a page is
 // what takes the time, and a window that changes size lays the stage out as a fresh load does (the
 // test of the desktop breakpoint, below). Each page is still (openPage): a test asks for the positions it measures.
-const STAGE_CHECKS = { key: keyInPage, laneTexts: laneTextsInPage, notation: notationInPage, saidTwice: saidTwiceInPage, readoutFits: readoutFitsInPage };
+const STAGE_CHECKS = {
+  key: keyInPage,
+  laneTexts: laneTextsInPage,
+  notation: notationInPage,
+  saidTwice: saidTwiceInPage,
+  readoutFits: readoutFitsInPage,
+  spacing: spacingInPage,
+};
 let everyStage;
 /** What each check of STAGE_CHECKS found in every show's page at every size of STAGE_SIZES, as `{ where, found }`. */
 async function measureEveryStage() {
@@ -851,6 +861,71 @@ test('no scene of any show says its title again in the largest type of its reado
   // the shows with a card of what enters were measured: the maracatu, the coco, the manguebeat and the bregafunk
   const withCards = new Set(results.filter(({ cards }) => cards > 0).map(({ where }) => where.split(' ')[0]));
   assert.deepEqual([...withCards].sort(), ['bregafunk', 'coco', 'manguebeat', 'maracatu']);
+});
+
+// #77: the stage had no scale of room and no rule for a group, so a legend stood as near its rows as
+// one more row, a card's count touched its row, a graphic's label hung on the group before it, the
+// small wheel stood against the readout, a label took two lines beside its value, and a card's name
+// of one long word («SAMPLER», «GUITARRA») ran off the stage, which no check saw: an element's box is
+// as wide as its container while its text runs past it. Every bar of every scene of every show is
+// measured at a phone's, a tablet's and two desktops' windows, each text by its own ink
+// (tests/support/spacing.js), and judged by the scale's steps. The maracatu's readout keeps the room
+// the owner approved: there only a cut text counts.
+test('every show keeps the scale’s room between groups, rows, legends and labels, and cuts no text, at a phone’s, a tablet’s and a desktop’s size', async () => {
+  everyStage ??= measureEveryStage();
+  const results = (await everyStage).map(({ where, found }) => ({ where, show: where.split(' ')[0], ...found.spacing }));
+  const problems = results.flatMap(({ where, show, facts }) =>
+    spacingProblems(facts, STEPS, { approved: RHYTHMS.find(rhythm => rhythm.id === show).approvedLook === true }).map(problem => `${where} ${problem}`),
+  );
+  assert.deepEqual(problems, []);
+  assert.deepEqual(
+    STAGE_SIZES.slice(0, 3).map(({ width }) => width),
+    [375, 820, 1440],
+  );
+  for (const { where, show, facts } of results) {
+    const bars = createShow(RHYTHMS.find(rhythm => rhythm.id === show)).SCENES.reduce((sum, scene) => sum + scene.bars, 0);
+    assert.equal(facts.length, bars, `${where}: every bar of every scene was measured`);
+    assert.ok(
+      facts.every(fact => fact.texts.some(text => text.part === 'head')),
+      `${where}: every title was measured`,
+    );
+    assert.ok(
+      facts.some(fact => fact.gaps.length),
+      `${where}: no two blocks of a readout were measured`,
+    );
+  }
+  // what the check must have seen: each name a card can show, the blocks of rows, the small wheel and the graphics' groups
+  const seen = (show, find) => results.filter(result => result.show === show).every(({ facts }) => facts.some(find));
+  for (const name of ['sampler', 'guitarra'])
+    assert.ok(
+      seen('manguebeat', fact => fact.texts.some(text => text.kind === 'big' && text.text === name)),
+      name,
+    );
+  for (const title of ['MANGUEBEAT', 'ORQUESTRA'])
+    assert.ok(
+      results.some(({ facts }) => facts.some(fact => fact.texts.some(text => text.part === 'head' && text.text === title))),
+      title,
+    );
+  for (const show of ['coco', 'frevo', 'forro', 'manguebeat', 'brega', 'bregafunk'])
+    assert.ok(
+      seen(show, fact => fact.strokes.some(block => block.legend !== null)),
+      `${show}: a legend`,
+    );
+  for (const show of ['coco', 'bregafunk', 'manguebeat'])
+    assert.ok(
+      seen(show, fact => fact.card.length),
+      `${show}: a card`,
+    );
+  for (const show of ['frevo', 'forro', 'manguebeat', 'brega']) {
+    assert.ok(
+      seen(show, fact => fact.wheel !== null),
+      `${show}: the small wheel`,
+    );
+    assert.ok(
+      seen(show, fact => fact.graphic.some(group => group.fromBefore !== null && group.toLabel !== null)),
+      `${show}: a graphic's second group under its label`,
+    );
+  }
 });
 
 // #61: the key's height follows its text, so the lanes canvas can change height with no stage resize

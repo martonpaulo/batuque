@@ -51,6 +51,21 @@ function waveMarkup(option) {
   );
 }
 
+const LEAST_FIT = 0.2; // of a large name's own size: it is never drawn under the stage's label size
+
+/**
+ * Draw each large name of the readout smaller until it fits the readout's width (#77): a name of one
+ * long word («SAMPLER», «GUITARRA») ran off the stage. The size is the stylesheet's, times `--fit`.
+ */
+function fitNames(element) {
+  for (const name of element.querySelectorAll('.big')) {
+    name.style.removeProperty('--fit');
+    const room = name.clientWidth,
+      needs = name.scrollWidth;
+    if (needs > room && room > 0) name.style.setProperty('--fit', Math.max(LEAST_FIT, Math.floor((room / needs) * PERCENT) / PERCENT).toFixed(2));
+  }
+}
+
 /** True when a scene's title already says `name`, whatever the case. */
 const named = (title, name) => title.toLocaleLowerCase().includes(name.toLocaleLowerCase());
 
@@ -75,6 +90,8 @@ export function createReadout(element, volume = {}) {
   };
   return {
     showVolume,
+    /** Fit the large names again: the stage changed size, or its font arrived. */
+    fit: () => fitNames(element),
     /** The option in use of the sound the waves show: its waves show from the next bar on. */
     setWaveSound(option) {
       waveSound = option;
@@ -91,6 +108,7 @@ export function createReadout(element, volume = {}) {
       showVolume();
       score = layout.score;
       scene = current;
+      fitNames(element);
       replayFade(element);
     },
     /** Parts that change once per bar. */
@@ -146,6 +164,7 @@ export function createReadout(element, volume = {}) {
             row(label(hand, color), `${played[voice].length}/${STEPS_PER_BAR}`);
         }
         fillLegends(entry, COPY.marks);
+        fitNames(entry);
         replayFade(entry);
       }
       const listening = element.querySelector('[data-listening]');

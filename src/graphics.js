@@ -7,6 +7,14 @@ export const VIEW = 100; // the main square, in SVG units; everything sits insid
 export const LABEL_SIZE = 3; // the stage's label size in the video export (2.2cqw of a 74cqw square); the page's is larger
 const LABEL_MAX = 3.9; // the largest label every graphic's names still fit their places at
 const LABEL_SPACING = 0.3;
+// The stage's steps of room (styles.css `--gap-*`, which tests/styles.test.js keeps equal), in cqw,
+// and in the square's units where the square is drawn smallest, 74cqw wide: a graphic takes its
+// distances between groups from these, as the readout does (#77).
+export const STEPS = { rows: 0.4, caption: 0.8, list: 1.4, pair: 2, groups: 3, edge: 5 };
+const SQUARE_CQW = 74;
+/** A step of room in the square's units, never less than the step on the page. */
+export const room = step => (STEPS[step] * VIEW) / SQUARE_CQW;
+export const CAP_HEIGHT = 0.73 * LABEL_MAX; // how far a label's capitals reach over its baseline, at its largest
 export const DECIMALS = 3; // of an opacity or a scale written into the SVG
 export const OUTLINE = 0.55; // a label, and a part at rest in the foreground's colour
 export const REST_LINE = 0.7; // a line or an outline at rest in an instrument's colour: 3:1 on the ground
