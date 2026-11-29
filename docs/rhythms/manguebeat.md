@@ -92,9 +92,19 @@ main reference.
   of the bar, where the riff rests, with one bar of silence in four for the echo to ring. It
   leads in the Dub and answers from Conversa to the end.
 - **Dub.** The band stops. One stroke of the alfaia a bar, thrown into the echo, whose repeats play
-  the cell (each is three sixteenths after the one before); a bass line with long notes and long
-  rests; two caixa throws; the clean guitar's phrases. The bass drops out in the last bar, where
+  the cell (each is three sixteenths after the one before); a bass line with long notes; a
+  caixa throw in every bar; the clean guitar's phrases. The bass drops out in the last bar, where
   the answer hand picks the band up.
+  It is entered over the echo ([#79](https://github.com/martonpaulo/batuque/issues/79)): the
+  Guitarra scene's last bar throws its two loudest caixa strokes and its guitar chords into the
+  echo, whose repeats cross the bar line (`leadIn: 'ringOver'`). In the Dub the bass holds its
+  notes longer, the caixa throws one accent in every bar, and the clean guitar answers in the
+  second bar, which was empty. Read as the reference's drop was (the level of 250 ms windows in
+  the 5 s after the line, against the 4 s that end 1 s before it, 2026-11-29): the deepest window
+  was 29.5 dB under the body and is 10.1 dB under it; «Coco Dub» reads 7.6 dB. The deepest 50 ms
+  window was 36.4 dB under and is 16.4 dB; the reference reads 13.8 dB. Over 2.5 kHz the Dub is
+  still 8 to 24 dB under its body in most windows, where the reference stays 2 to 7 dB under:
+  the ganzá stops with the band, as the script wants.
 - **Echo.** A dotted eighth: three sixteenths, 429 ms at 105 BPM. It is a real delay in the studio
   (feedback 0.55, each repeat darker and thinner, a little to the left, into the room), fed by
   throws: single strokes sent into it (the first stroke of the show, the alfaia and the caixa in

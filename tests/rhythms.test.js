@@ -110,7 +110,7 @@ const COLD_BOUNDARIES = {
   coco: ['toque>rufo'],
   frevo: ['introducao>surdo', 'surdo>caixa', 'caixa>pandeiro', 'palhetas>metais', 'metais>la-e-ca', 'fotografia>final'],
   forro: ['triangulo>zabumba', 'zabumba>bacalhau', 'sanfona>baixo', 'rabeca>fole', 'fole>baiao'],
-  manguebeat: ['introducao>celula', 'guitarra>dub', 'dub>retorno', 'conversa>corte', 'corte>segunda'],
+  manguebeat: ['introducao>celula', 'dub>retorno', 'conversa>corte', 'corte>segunda'],
   brega: ['introducao>base', 'base>baixo', 'guitarra>virada', 'virada>refrao'],
   bregafunk: [], // its round-two script declares every lead-in
 };
