@@ -314,7 +314,7 @@ const SCENE_LIST = [
   },
   { id: 'batida', bars: 4, leadIn: 'pickup', voices: always(DRUMS), lanes: ['bumbo', 'lata', 'palma', 'chimbal'] },
   { id: 'juntos', bars: 8, leadIn: 'fill', voices: always([...DRUMS, 'flauta']), mode: lastBarIs(8, 'stop'), lanes: ['bumbo', 'lata', 'palma', 'flauta'] },
-  { id: 'grave', bars: 8, leadIn: 'dropOut', voices: always([...BEAT_VOICES, 'flauta']), lanes: ['bumbo', 'grave', 'lata', 'flauta'] },
+  { id: 'grave', bars: 8, leadIn: 'dropOut', voices: always([...DRUMS, 'flauta', 'grave']), lanes: ['bumbo', 'grave', 'lata', 'flauta'] },
   {
     id: 'parada',
     bars: PARADA_BARS,
@@ -599,7 +599,7 @@ const SCENE_COPY = {
   batida: { chip: 'Batida', eyebrow: READ.groupingValue, title: 'Batida' },
   juntos: { chip: 'Tema e batida', eyebrow: 'flauta, bumbo e lata', title: 'Tema e batida' },
   grave: { chip: 'Grave', eyebrow: 'grave 808', title: 'Grave' },
-  parada: { chip: 'Parada', eyebrow: `1 ${READ.silentBeat}`, title: 'Parada' },
+  parada: { chip: 'Parada', eyebrow: 'a bateria some', title: 'Parada' },
   drop: { chip: 'Pancadão', eyebrow: 'com metais', title: 'Pancadão' },
   respiro: { chip: 'Respiro', eyebrow: READ.breath, title: 'Respiro' },
   passinho: { chip: 'Passinho', eyebrow: READ.doubled, title: 'Passinho' },

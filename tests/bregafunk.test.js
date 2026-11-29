@@ -65,7 +65,7 @@ test('one 3 + 3 + 2 cell takes four beats of the references, 351 ms each: the sh
   assert.equal(BREGAFUNK.beatsPerBar, CELL_BEATS, 'the cell is one bar of four beats');
   assert.ok(Math.abs(cellMs / (CELL_BEATS * REFERENCE_BEAT_MS) - 1) < CELL_TOLERANCE, `one cell takes ${cellMs.toFixed(0)} ms`);
   // the cell is whole in one bar: the bumbo, then the lata twice, three, three and two eighths apart
-  const lata = show.sceneById('lata');
+  const lata = show.sceneById('batida');
   assert.deepEqual([stepsOf(lata.start, 'bumbo')[0], ...stepsOf(lata.start, 'lata')], [0, 6, 12]);
 });
 
@@ -237,6 +237,12 @@ test('the riff is written for a flute: high, monophonic, with a slide into each 
 
 // In the references the bass holds the riff's own pitch classes, in notes of one to two sixteenths,
 // four to nine a bar (docs/rhythms/bregafunk.md, The full recordings).
+test('the grave scene ends its voices on the grave, so its entry card names the grave and the parada names no stat twice', () => {
+  const grave = show.SCENES.find(scene => scene.id === 'grave');
+  assert.equal(grave.voices(0).at(-1), 'grave'); // the entry card shows the last voice
+  assert.notEqual(BREGAFUNK.copy.scenes.parada.eyebrow, '1 tempo em silêncio'); // the stat below it says so
+});
+
 test('the grave plays the notes of the riff, short, with the drums, and slides into the next phrase', () => {
   const grave = show.sceneById('grave');
   const riff = new Set(HOOK.flat().map(([, note]) => note.slice(0, -1)));
