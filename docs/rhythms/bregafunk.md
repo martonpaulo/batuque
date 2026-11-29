@@ -61,8 +61,8 @@ and it is the largest single change in this page.
 | :-------- | :----------------------------------- | :----------------------------------------------------------------------------------- |
 | bumbo     | 1, 9; a pick-up on 15 at phrase ends | Beats 1 and 3, hard and clear (rules 6 and 7)                                        |
 | lata      | 7, 13; a second stroke on 14 at ends | With the first bumbo it groups the bar as 3 + 3 + 2 eighths, the dembow-like bounce  |
-| palma     | 9                                    | A clap on the second bumbo, the backbeat of the «pancadão»                           |
-| chimbal   | 3, 5, 11, 15                         | Few and dry; the last one open every other bar; a 32nd-note roll at phrase ends      |
+| palma     | 1, 5, 9, 13; soft on 3, 11 and 15    | A clap on every beat, strong on 5 and 13 (#75); soft where no lata marks a half beat |
+| chimbal   | 3, 7, 11, 15                         | Dry, on each half beat between two beats; the last one open every other bar (#75)    |
 | grave     | 1 (held), 9, and 13 sliding          | The 808 follows the bumbo; every other bar a note slides into the next bar's root    |
 | teclado   | 7, 13                                | The synth stab plays with the lata, as in the reference; a pick-up at phrase ends    |
 | tamborzão | 1, 4, 7, 11, 14 (3 3 4 3 3)          | The Rio atabaque line, played alone for 4 bars to show why bregafunk is not Rio funk |
@@ -363,3 +363,57 @@ What follows: `main` keeps its script until the rewrite replaces it whole. On `w
 palma strikes on every beat, strong on 5 and 13 and soft with the bumbo on 1 and 9, and the owner
 hears that render before it lands. How exactly the bar repeats is the rewrite's form and riff
 ([#47](https://github.com/martonpaulo/batuque/issues/47)).
+
+### The rewrite (2026-11-28, branch `wip/bregafunk`)
+
+Written from the accepted elements and form above; it is heard by the owner before it reaches
+`main`. What the script is now (`src/rhythms/bregafunk.js`):
+
+- **171 BPM**, 64 bars, 1:30.
+- **The riff**: three notes (lá, mi, si bemol: A Phrygian's tonic, fifth and flat second), two bars
+  long, on the flute. Its second bar leaves its last beat empty, where the lata and, on the drop,
+  the horns answer. The eight-bar tune of the first round is gone; the drop keeps one stuttered bar.
+- **The grave** plays the riff's notes two octaves down: five or six notes a bar, each one or two
+  sixteenths, with the bumbo on 1 and 9, and its last note slides back to the tonic.
+- **The palma** strikes on every beat, strong on 5 and 13 and soft with the bumbo on 1 and 9
+  ([#75](https://github.com/martonpaulo/batuque/issues/75)). The owner heard this rewrite with one
+  palma a bar, on 9, and said it still felt slow. Measured with the lab's `cell.py` (on `main`,
+  «The pulse a listener counts» of this document there): the references' mid band repeats at the
+  beat at 0.47 to 0.60, and the rewrite's read 0.22, so its only regular pulse was every second
+  beat. With the palma on every beat the render reads 0.57, and `lab/sections.py pulse` finds the
+  beat, 348 ms, at 0.60. The stops, the breath and the tease keep their one palma. How exactly the
+  bar repeats is unchanged (0.84 over all bands; the references read 0.44 to 0.61): that is the
+  form's and the riff's to vary.
+- **The half beat** ([#75](https://github.com/martonpaulo/batuque/issues/75), second pass). The
+  owner heard the palma on every beat and said the show is better and still slow. The tempo is at the
+  top of the references (151 to 171 beats a minute). What they have and the rewrite lacked: three of
+  the four repeat at half the beat too (0.30 to 0.44 over all bands; the rewrite read 0.09), and they
+  strike the mid band 295 to 390 times a minute (the rewrite: 220). So the chimbal's four strokes
+  stand on the half beats between two beats (3, 7, 11 and 15) at a level that is heard as a pulse,
+  and a soft palma stands on 3, 11 and 15, where the lata is not. Every eighth of a plain bar has a
+  stroke, and no sixteenth is added. The render reads 0.43 at half the beat over all bands, 318
+  strokes a minute in the mid band (0.47 at half the beat there), and `lab/sections.py pulse` finds
+  174 ms as its first period, at 0.53, as in two of the references. The owner hears it beside the
+  same render at 180 beats a minute, a tempo over every reference, which only he can choose.
+- **The harmony** is the riff's: the stab is the tonic's root, fifth and octave in the first bar and
+  the flat second's bare octave in the second. No chord adds a fourth note to the riff's three but
+  the horns' third.
+- **The form**, nine scenes, each entered as it declares (`leadIn`):
+
+  | Scene         | Bars | What plays                                                                 | How it is entered            |
+  | :------------ | :--- | :------------------------------------------------------------------------- | :--------------------------- |
+  | Tema          | 4    | the riff alone twice, then teased by a palma and the lata                  | the show's first bar         |
+  | Batida        | 4    | the beat whole, without the riff                                           | a pick-up: lata and bumbo    |
+  | Tema e batida | 8    | riff and beat; its last bar is a stop                                      | the beat's fill              |
+  | Grave         | 8    | the grave enters under riff and beat                                       | the drums drop out for a bar |
+  | Parada        | 4    | no bumbo, no grave: palmas, the stab, the rise, a stutter, one silent beat | the beat's fill              |
+  | Pancadão      | 16   | everything, with the horns; a stop in its eighth and its last bar          | the silent beat              |
+  | Respiro       | 4    | the riff and the grave, with one palma a bar                               | the drums drop out           |
+  | Passinho      | 12   | everything, the bumbo doubled; its last bar is a stop                      | a pick-up: lata and bumbo    |
+  | Final         | 4    | the riff alone, then everyone on 1                                         | the drums drop out           |
+
+- **Left out**: the Rio tamborzão scene and the one-instrument-at-a-time opening. The tamborzão's
+  voice, takes and pattern are still in the package, unused, until the owner approves the form.
+- **Not done on this branch**: the show's own graphics
+  ([#57](https://github.com/martonpaulo/batuque/issues/57)), and the mix: the first round measured
+  the flute about 13 dB under the bumbo, and no level was changed here.

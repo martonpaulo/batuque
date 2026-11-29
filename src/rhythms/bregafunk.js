@@ -1,8 +1,11 @@
 // Bregafunk: everything the engine plays and shows that belongs to this rhythm (Recife, since about
-// 2009). 170 BPM: one 16-sixteenth bar per turn of the wheel (1.41 s). Sparse and hard, as the
+// 2009). 171 BPM: one 16-sixteenth bar per turn of the wheel (1.40 s). Sparse and hard, as the
 // reference recordings are: the bumbo on 1 and 9, the metallic «lata» on 7 and 13 (bumbo and lata
-// group the bar as 3 + 3 + 2 eighths), a palma with the second bumbo, a few dry chimbais, the sliding
-// 808 «grave», a keyboard stab with the lata, and a flute hook in A Phrygian. Hard-quantized: no swing.
+// group the bar as 3 + 3 + 2 eighths), a palma on every beat, a few dry chimbais, a flute
+// riff of three notes two bars long (A Phrygian: lá, si bemol, mi), the short 808 «grave» that plays
+// the riff's notes, and a keyboard stab with the lata. Round two (#47): the riff opens the show, the
+// beat drops whole, and the drums stop for a bar and come back, as the four references do.
+// Hard-quantized: no swing.
 // Research and choices: docs/research/brega-forro.md, docs/rhythms/bregafunk.md.
 import { label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
 import { BEATS_PER_LEAN, createBregafunkBackground, PALETTE } from './bregafunk-background.js';
@@ -10,9 +13,9 @@ import { SYNTH_TAKES, synthOf } from './bregafunk-synth.js';
 import { straightMeter } from './meter.js';
 import { midiOf, recordedChoices, studioSounds, takes } from './studio-kit.js';
 
-// The reference («Viciou na Flauta») measures 170.0; the research range is 160 to 180
-// (docs/research/brega-forro.md, Tempo; D26 in docs/decisions.md).
-const BPM = 170;
+// Three of the four references sit at 164 to 170 BPM felt, the fourth at 150; the owner accepted 171
+// for round two (docs/rhythms/bregafunk.md, Round two). The research range is 160 to 180.
+const BPM = 171;
 const BEATS_PER_BAR = 4;
 const STEPS_PER_BEAT = 4;
 const STEPS_PER_BAR = BEATS_PER_BAR * STEPS_PER_BEAT;
@@ -42,13 +45,18 @@ const VOICE_ORDER = Object.keys(VOICES);
 const hit = (step, velocity, tone) => (tone ? { step, velocity, tone } : { step, velocity });
 const at = part => part.steps.map((step, i) => hit(step, part.velocity[i % part.velocity.length]));
 
-// What the reference's drums play, per sixteenth of 170 (docs/rhythms/bregafunk.md, The beat): the
-// bumbo on 1 and 9, the lata on 7 and 13, a palma with the second bumbo. A phrase's last bar («turn»)
-// adds a pick-up bumbo and a second lata stroke.
+// What the references' drums play, per sixteenth (docs/rhythms/bregafunk.md, The beat): the bumbo on
+// 1 and 9, the lata on 7 and 13, and a palma on every beat, strong on 5 and 13, between the bumbos,
+// and soft with them on 1 and 9. The references strike on every beat in the mid band; with one palma
+// a bar, on 9, the show's only regular pulse was every second beat, and it felt slow (#75). With a
+// palma on every beat the owner still heard it slow: three of the four references also repeat at
+// half the beat, and strike the mid band 295 to 390 times a minute. So a soft palma stands between
+// two beats on 3, 11 and 15 (7 is the lata's), and the chimbal marks every half beat (HATS).
+// A phrase's last bar («turn») adds a pick-up bumbo and a second lata stroke.
 export const BEAT = {
   bumbo: { steps: [0, 8], velocity: [1, 0.92] },
   lata: { steps: [6, 12], velocity: [1, 0.9] },
-  palma: { steps: [8], velocity: [0.9] },
+  palma: { steps: [0, 2, 4, 8, 10, 12, 14], velocity: [0.45, 0.35, 0.9, 0.45, 0.4, 0.9, 0.45] },
 };
 const TURN = {
   bumbo: { steps: [0, 8, 14], velocity: [1, 0.92, 0.7] },
@@ -66,120 +74,65 @@ export const TAMBORZAO = {
   bumbo: { steps: [0, 3, 10, 13], velocity: [1, 0.7, 0.95, 0.7] },
   drum: { steps: [0, 3, 6, 10, 13], tones: ['grave', 'agudo', 'agudo', 'grave', 'agudo'] },
 };
-// The chimbal: four dry strokes between the drums, the last one open every other bar, a short roll
-// at the end of a phrase. [step, velocity, tone]
-const HATS = {
+// The chimbal: four dry strokes, one on each half beat between two beats (3, 7, 11 and 15), so that
+// every eighth of the bar has a stroke and the ear counts the beat in two (#75); the last one open
+// every other bar, a short roll at the end of a phrase. [step, velocity, tone]
+export const HATS = {
   plain: [
-    [2, 0.5, 'closed'],
-    [4, 0.7, 'closed'],
-    [10, 0.5, 'closed'],
-    [14, 0.62, 'closed'],
+    [2, 0.7, 'closed'],
+    [6, 0.75, 'closed'],
+    [10, 0.7, 'closed'],
+    [14, 0.8, 'closed'],
   ],
   open: [
-    [2, 0.5, 'closed'],
-    [4, 0.7, 'closed'],
-    [10, 0.5, 'closed'],
-    [14, 0.7, 'open'],
+    [2, 0.7, 'closed'],
+    [6, 0.75, 'closed'],
+    [10, 0.7, 'closed'],
+    [14, 0.8, 'open'],
   ],
   turn: [
-    [2, 0.5, 'closed'],
-    [4, 0.7, 'closed'],
-    [10, 0.5, 'closed'],
-    [14, 0.6, 'double'],
-    [15, 0.75, 'double'],
+    [2, 0.7, 'closed'],
+    [6, 0.75, 'closed'],
+    [10, 0.7, 'closed'],
+    [14, 0.7, 'double'],
+    [15, 0.8, 'double'],
   ],
 };
 const PHRASE_BARS = 4; // drums and keys turn every four bars
-const SILENT_FROM = 12; // the quebra's last beat is silent
+const SILENT_FROM = 12; // the parada's last beat is silent
 const DROP_OPEN_HAT = 0.9;
-const BUILD_CLAPS = { steps: [0, 4, 8, 12], velocity: [0.7, 0.75, 0.8, 0.9] }; // the quebra: palmas on every beat
+const BUILD_CLAPS = { steps: [0, 4, 8, 12], velocity: [0.7, 0.75, 0.8, 0.9] }; // the parada: palmas on every beat
 const BREAK_ROLL = { steps: [8, 9, 10, 11], velocity: [0.55, 0.7, 0.85, 1] }; // and a lata roll into the silence
 
-// ---------- harmony, hook and bass ----------
-// A Phrygian (lá, si bemol, dó, ré, mi, fá, sol), the dark mode of the reference: eight bars of
-// harmony, the last on the dominant so the phrase falls back to the tonic.
-const PROGRESSION = ['Am', 'Bb', 'Gm', 'Am', 'Am', 'Bb', 'Gm', 'E'];
-export const ROOTS = { Am: 'A1', Bb: 'Bb1', Gm: 'G1', E: 'E2' };
-const FIFTHS = { Am: 'E2', Bb: 'F2', Gm: 'D2', E: 'E2' }; // the bass's second note of the bar
-// The stab: root, fifth and octave (no third: the lata's own pitch sits there).
-const STAB_CHORDS = { Am: ['A4', 'E5', 'A5'], Bb: ['Bb4', 'F5', 'Bb5'], Gm: ['G4', 'D5', 'G5'], E: ['E4', 'B4', 'E5'] };
-const HORN_CHORDS = { Am: ['E4', 'A4', 'C5'], Bb: ['F4', 'Bb4', 'D5'], Gm: ['D4', 'G4', 'Bb4'], E: ['E4', 'G#4', 'B4'] };
-// The hook, original to this show: an eight-bar flute tune, [step, note, length in sixteenths, slide?].
-// Short tongued notes, fast repeated notes, a slide into the long ones, and room after each call.
+// ---------- the riff, the grave and the harmony ----------
+// A Phrygian, the dark mode of the references. The riff has three notes (lá, mi, si bemol) and is two
+// bars long: bar 1 on the tonic, bar 2 leaning on the flat second. Nothing else is harmony.
+const PROGRESSION = ['Am', 'Bb'];
+const TONIC = 'Am';
+export const ROOTS = { Am: 'A1', Bb: 'Bb1' };
+// The stab: root, fifth and octave on the tonic, the bare octave on the flat second, so the keys add
+// no fourth note to the riff's three.
+const STAB_CHORDS = { Am: ['A4', 'E5', 'A5'], Bb: ['Bb4', 'Bb5'] };
+const HORN_CHORDS = { Am: ['E4', 'A4', 'C5'] };
+// The riff, original to this show: [step, note, length in sixteenths, slide?]. Short tongued notes,
+// one repeated, a slide into the long one, and room at the end of its second bar, where the lata and
+// the horns answer.
 const SLIDE = 'g';
 export const HOOK = [
   [
     [0, 'A4', 2],
-    [2, 'E5', 1],
-    [3, 'E5', 1],
-    [4, 'D5', 2],
-    [6, 'E5', 4, SLIDE],
-    [12, 'C5', 2],
-    [14, 'A4', 2],
-  ],
-  [
-    [0, 'Bb4', 2],
-    [2, 'F5', 1],
-    [3, 'F5', 1],
+    [3, 'A4', 1],
     [4, 'E5', 2],
-    [6, 'F5', 4, SLIDE],
-    [12, 'D5', 1],
-    [13, 'C5', 1],
-    [14, 'Bb4', 2],
-  ],
-  [
-    [0, 'D5', 1],
-    [1, 'D5', 1],
-    [2, 'C5', 2],
-    [4, 'Bb4', 2],
-    [6, 'G4', 3],
+    [6, 'E5', 3, SLIDE],
     [10, 'Bb4', 2],
-    [12, 'C5', 2],
-    [14, 'D5', 2],
-  ],
-  [
-    [0, 'E5', 5, SLIDE],
-    [6, 'C5', 1],
-    [7, 'C5', 1],
-    [8, 'A4', 4],
+    [12, 'A4', 3],
   ],
   [
     [0, 'A4', 2],
-    [2, 'E5', 1],
-    [3, 'E5', 1],
-    [4, 'D5', 2],
-    [6, 'E5', 4, SLIDE],
-    [12, 'C5', 2],
-    [14, 'A4', 2],
-  ],
-  [
-    [0, 'Bb4', 2],
-    [2, 'F5', 1],
-    [3, 'F5', 1],
+    [3, 'A4', 1],
     [4, 'E5', 2],
-    [6, 'F5', 4, SLIDE],
-    [12, 'F5', 1],
-    [13, 'E5', 1],
-    [14, 'D5', 2],
-  ],
-  [
-    [0, 'G4', 2],
-    [2, 'Bb4', 2],
-    [4, 'D5', 2],
-    [6, 'G5', 4, SLIDE],
-    [11, 'F5', 1],
-    [12, 'D5', 2],
-    [14, 'Bb4', 2],
-  ],
-  [
-    [0, 'E5', 1],
-    [1, 'E5', 1],
-    [2, 'F5', 2],
-    [4, 'E5', 2],
-    [6, 'D5', 2],
-    [8, 'C5', 2],
-    [10, 'B4', 2],
-    [12, 'G#4', 3],
+    [6, 'Bb4', 3, SLIDE],
+    [10, 'A4', 2],
   ],
 ];
 // Its one variation, on the drop: the fourth bar stutters its high note, as the genre's edits do.
@@ -189,26 +142,36 @@ export const HOOK_VARIED_BAR = [
   [1, 'E5', 1],
   [2, 'E5', 1],
   [3, 'E5', 1],
-  [4, 'D5', 2],
-  [6, 'C5', 1],
-  [7, 'C5', 1],
-  [8, 'A4', 4],
+  [4, 'E5', 2],
+  [6, 'Bb4', 3, SLIDE],
+  [10, 'A4', 2],
 ];
-// The quebra's last bar: the hook's high note stuttered in sixteenths, then twice as fast, then silence.
+// The parada's last bar: the riff's high note stuttered in sixteenths, then twice as fast, then silence.
 const STUTTER = { note: 'E5', single: [0, 2, 4, 5, 6, 7], rolled: [8, 9, 10, 11] };
 const ROLLED = 'r';
 const FINAL_NOTE = ['A4', STEPS_PER_BAR / 2]; // the cut: one held tonic
-const LONG_STEPS = 3; // a hook note this long or longer is held, with vibrato; shorter ones are tongued
+const LONG_STEPS = 3; // a riff note this long or longer is held, with vibrato; shorter ones are tongued
 const HOOK_VELOCITY = { long: 0.95, onBeat: 0.9, between: 0.74 };
-// The grave follows the bumbo: the root under the first, the fifth under the second and, every other
-// bar, a note that slides into the next bar's root. [step, length, velocity]
-const GRAVE_AT = { root: [0, 5, 1], fifth: [8, 3, 0.9], slide: [12, 4, 0.85] };
-const PASSINHO_GRAVE = [
-  [0, 3, 1],
-  [3, 3, 0.8],
-  [8, 3, 0.92],
-  [11, 4, 0.8],
-]; // root, its octave, root, and a slide from the fifth
+// The grave plays the riff's own notes two octaves down, in short strokes with the drums: in the
+// references the bass holds the riff's pitch classes in notes of one to two sixteenths, four to nine
+// a bar. The last one slides into the next bar's tonic. [step, note, length, velocity, slide to]
+export const GRAVE_RIFF = [
+  [
+    [0, 'A1', 2, 1],
+    [3, 'A1', 1, 0.8],
+    [6, 'E2', 2, 0.9],
+    [8, 'A1', 2, 0.92],
+    [11, 'Bb1', 1, 0.8],
+    [12, 'A1', 2, 0.85],
+  ],
+  [
+    [0, 'A1', 2, 1],
+    [3, 'A1', 1, 0.8],
+    [6, 'Bb1', 2, 0.9],
+    [8, 'A1', 2, 0.92],
+    [12, 'E2', 2, 0.85, 'A1'],
+  ],
+];
 // The stab plays with the lata; a phrase's last bar adds a two-note pick-up. [step, length, velocity]
 const STAB_AT = [
   [6, 2, 0.9],
@@ -218,24 +181,23 @@ const STAB_TURN = [
   [14, 1, 0.6],
   [15, 1, 0.75],
 ];
-// The horns answer the flute where it rests, per bar of the hook. [step, length]
+// The horns answer the riff in the room its second bar leaves. [step, length]
 const HORNS_AT = [
-  [[10, 2]],
-  [[10, 2]],
   [],
   [
-    [12, 1],
     [13, 1],
     [14, 2],
   ],
-  [[10, 2]],
-  [[10, 2]],
-  [],
-  [],
 ];
 const HORN_VELOCITY = 0.9;
-// The riser: noise climbing over the quebra's last two bars, up to its silent beat.
+// The riser: noise climbing over the parada's last two bars, up to its silent beat.
 const RISER = { fromBar: 2, steps: STEPS_PER_BAR + SILENT_FROM, velocity: 0.8, tone: 'subida' };
+// The strokes that tease the beat before it drops: a palma and the lata; a pick-up adds a second
+// lata stroke and the bumbo that pulls the next bar. A stop leaves the riff alone, with one palma.
+const TEASE = { palma: { steps: [8], velocity: [0.8] }, lata: { steps: [12], velocity: [0.85] } };
+const PICKUP = { palma: TEASE.palma, lata: { steps: [12, 13], velocity: [0.9, 0.7] }, bumbo: { steps: [14], velocity: [0.8] } };
+const STOP = { palma: { steps: [12], velocity: [0.8] } };
+const SPARSE = { tease: TEASE, pickup: PICKUP, stop: STOP };
 
 const chordOf = barInScene => PROGRESSION[barInScene % PROGRESSION.length];
 const nextChordOf = barInScene => PROGRESSION[(barInScene + 1) % PROGRESSION.length];
@@ -250,41 +212,20 @@ function hookBar(scene, barInScene) {
   return hookHits(scene.hookVaried && barInScene === VARIED_BAR ? HOOK_VARIED_BAR : HOOK[index]);
 }
 const graveTone = (from, to, length) => `${from}>${to}:${length}`;
-const octaveUp = note => `${note.slice(0, -1)}${Number(note.slice(-1)) + 1}`;
-function graveBar(scene, barInScene) {
-  const chord = chordOf(barInScene),
-    root = ROOTS[chord],
-    next = ROOTS[nextChordOf(barInScene)];
-  if (scene.pattern === 'passinho') {
-    const notes = [
-      [root, root],
-      [octaveUp(root), octaveUp(root)],
-      [root, root],
-      [FIFTHS[chord], next],
-    ];
-    return PASSINHO_GRAVE.map(([step, length, velocity], i) => hit(step, velocity, graveTone(...notes[i], length)));
-  }
-  const [rootStep, rootLength, rootVelocity] = GRAVE_AT.root,
-    [fifthStep, fifthLength, fifthVelocity] = GRAVE_AT.fifth,
-    [slideStep, slideLength, slideVelocity] = GRAVE_AT.slide;
-  const bar = [
-    hit(rootStep, rootVelocity, graveTone(root, root, rootLength)),
-    hit(fifthStep, fifthVelocity, graveTone(FIFTHS[chord], FIFTHS[chord], fifthLength)),
-  ];
-  if (barInScene % 2) bar.push(hit(slideStep, slideVelocity, graveTone(octaveUp(root), next, slideLength)));
-  return bar;
-}
+const graveBar = barInScene =>
+  GRAVE_RIFF[barInScene % GRAVE_RIFF.length].map(([step, note, length, velocity, to = note]) => hit(step, velocity, graveTone(note, to, length)));
 const isTurn = barInScene => barInScene % PHRASE_BARS === PHRASE_BARS - 1;
 const stabBar = barInScene =>
   [...STAB_AT, ...(isTurn(barInScene) ? STAB_TURN : [])].map(([step, length, velocity]) =>
     hit(step, velocity, `${step >= STAB_TURN[0][0] ? nextChordOf(barInScene) : chordOf(barInScene)}:${length}`),
   );
-const hornsBar = barInScene => HORNS_AT[barInScene % HORNS_AT.length].map(([step, length]) => hit(step, HORN_VELOCITY, `${chordOf(barInScene)}:${length}`));
+const hornsBar = barInScene => HORNS_AT[barInScene % HORNS_AT.length].map(([step, length]) => hit(step, HORN_VELOCITY, `${TONIC}:${length}`));
 const hatsBar = barInScene => HATS[isTurn(barInScene) ? 'turn' : barInScene % 2 ? 'open' : 'plain'].map(([step, velocity, tone]) => hit(step, velocity, tone));
 
-// Bar modes: normal, break (the quebra's last bar: a stutter, a roll, then one silent beat), cut
-// (everyone on 1, then silence: the end). `scene.pattern` picks the beat: brega (the basic one),
-// passinho or tamborzao.
+// Bar modes: normal; tease and pickup (the riff with a few strokes of the beat to come); stop (the
+// drums and the grave vanish for the bar: the riff alone); break (the parada's last bar: a stutter,
+// a roll, then one silent beat); cut (everyone on 1, then silence: the end). `scene.pattern` picks
+// the beat: brega (the basic one) or passinho.
 export function barHits(scene, barInScene) {
   const hits = allHits(scene, barInScene),
     playing = new Set(scene.voices(barInScene));
@@ -299,10 +240,10 @@ function cutBar() {
     lata: [hit(0, 1)],
     palma: [hit(0, 1)],
     chimbal: [hit(0, DROP_OPEN_HAT, 'open')],
-    grave: [hit(0, 1, graveTone(ROOTS.Am, ROOTS.Am, length))],
-    teclado: [hit(0, 1, `Am:${length}`)],
+    grave: [hit(0, 1, graveTone(ROOTS[TONIC], ROOTS[TONIC], length))],
+    teclado: [hit(0, 1, `${TONIC}:${length}`)],
     flauta: [hit(0, HOOK_VELOCITY.long, `${note}:${length}`)],
-    metais: [hit(0, HORN_VELOCITY, `Am:${length}`)],
+    metais: [hit(0, HORN_VELOCITY, `${TONIC}:${length}`)],
   };
 }
 function breakBar() {
@@ -320,11 +261,12 @@ function allHits(scene, barInScene) {
   const mode = scene.mode(barInScene);
   if (mode === 'cut') return cutBar();
   if (mode === 'break') return breakBar();
-  if (scene.pattern === 'tamborzao')
+  if (SPARSE[mode])
     return {
       ...silentBar(),
-      bumbo: at(TAMBORZAO.bumbo),
-      tamborzao: TAMBORZAO.drum.steps.map((step, i) => hit(step, 1, TAMBORZAO.drum.tones[i])),
+      flauta: hookBar(scene, barInScene),
+      grave: mode === 'stop' ? [] : graveBar(barInScene),
+      ...Object.fromEntries(Object.entries(SPARSE[mode]).map(([voice, part]) => [voice, at(part)])),
     };
   const drums = scene.pattern === 'passinho' ? PASSINHO : isTurn(barInScene) ? TURN : BEAT;
   const hats = hatsBar(barInScene);
@@ -337,7 +279,7 @@ function allHits(scene, barInScene) {
     lata: at(drums.lata),
     palma: at(scene.build && barInScene > 0 ? BUILD_CLAPS : drums.palma),
     chimbal: hats,
-    grave: graveBar(scene, barInScene),
+    grave: graveBar(barInScene),
     teclado: stabs,
     flauta: hookBar(scene, barInScene),
     metais: hornsBar(barInScene),
@@ -345,40 +287,77 @@ function allHits(scene, barInScene) {
 }
 
 // ---------- the show script, one tempo throughout ----------
-// Parts enter one at a time, then play together; the drums drop out in the quebra and come back in
-// the drop. A scene's mode reads its last bar from its own length.
+// The form the owner accepted for round two (docs/rhythms/bregafunk.md): the riff alone, teased by a
+// few strokes; the beat drops whole; riff and beat, then a stop; the grave enters; a longer stop with
+// a rise; the drop with everything, stopped once in its middle; a breath on the riff and the grave;
+// the beat again with the bumbo doubled; a last stop, and the end on the riff. 64 bars: 1:30.
+// Each scene declares how it is entered, and the bar before it is written to lead in.
 const always = value => () => value;
 const DRUMS = ['bumbo', 'lata', 'palma', 'chimbal'];
 const BEAT_VOICES = [...DRUMS, 'grave'];
 const FULL = [...BEAT_VOICES, 'teclado', 'flauta'];
+const TEASED = ['flauta', 'palma', 'lata', 'bumbo'];
 const lastBarIs = (bars, mode) => bar => (bar === bars - 1 ? mode : 'normal');
-const QUEBRA_BARS = 4;
-const FINAL_BARS = 5;
+const TEMA_BARS = 4;
+const PARADA_BARS = 4;
+const DROP_BARS = 16;
+const RESPIRO_BARS = 4;
+const PASSINHO_BARS = 12;
+const FINAL_BARS = 4;
 const SCENE_LIST = [
-  { id: 'tema', bars: 4, voices: always(['flauta']), lanes: ['flauta'] },
-  { id: 'bumbo', bars: 4, voices: always(['bumbo']), lanes: ['bumbo'] },
-  { id: 'lata', bars: 4, voices: always(['bumbo', 'lata']), lanes: ['bumbo', 'lata'] },
-  { id: 'palmas', bars: 4, voices: always(['bumbo', 'lata', 'chimbal', 'palma']), lanes: ['bumbo', 'lata', 'palma', 'chimbal'] },
-  { id: 'grave', bars: 8, voices: always(BEAT_VOICES), lanes: ['bumbo', 'grave', 'lata', 'palma'] },
-  { id: 'teclado', bars: 4, voices: always([...BEAT_VOICES, 'teclado']), lanes: ['bumbo', 'grave', 'lata', 'teclado'] },
-  { id: 'batida', bars: 8, voices: always(FULL), lanes: ['bumbo', 'grave', 'lata', 'teclado', 'flauta'] },
-  { id: 'tamborzao', bars: 4, pattern: 'tamborzao', voices: always(['bumbo', 'tamborzao']), lanes: ['bumbo', 'tamborzao', 'lata'] },
   {
-    id: 'quebra',
-    bars: QUEBRA_BARS,
+    id: 'tema',
+    bars: TEMA_BARS,
+    voices: bar => (bar < TEMA_BARS / 2 ? ['flauta'] : TEASED), // twice alone, then teased
+    mode: bar => ['normal', 'normal', 'tease', 'pickup'][bar],
+    lanes: ['flauta', 'lata', 'bumbo'],
+  },
+  { id: 'batida', bars: 4, leadIn: 'pickup', voices: always(DRUMS), lanes: ['bumbo', 'lata', 'palma', 'chimbal'] },
+  { id: 'juntos', bars: 8, leadIn: 'fill', voices: always([...DRUMS, 'flauta']), mode: lastBarIs(8, 'stop'), lanes: ['bumbo', 'lata', 'palma', 'flauta'] },
+  { id: 'grave', bars: 8, leadIn: 'dropOut', voices: always([...BEAT_VOICES, 'flauta']), lanes: ['bumbo', 'grave', 'lata', 'flauta'] },
+  {
+    id: 'parada',
+    bars: PARADA_BARS,
+    leadIn: 'fill',
     build: true,
-    voices: bar => (bar === QUEBRA_BARS - 1 ? ['lata', 'palma', 'flauta'] : ['palma', 'chimbal', 'teclado', 'flauta']), // the drums drop out
-    mode: lastBarIs(QUEBRA_BARS, 'break'),
+    voices: bar => (bar === PARADA_BARS - 1 ? ['lata', 'palma', 'flauta'] : ['palma', 'chimbal', 'teclado', 'flauta']), // the drums drop out
+    mode: lastBarIs(PARADA_BARS, 'break'),
     lanes: ['flauta', 'teclado', 'palma', 'lata'],
   },
-  { id: 'drop', bars: 8, voices: always([...FULL, 'metais']), openHat: true, hookVaried: true, lanes: ['bumbo', 'lata', 'grave', 'flauta', 'metais'] },
-  { id: 'passinho', bars: 8, pattern: 'passinho', voices: always(FULL), lanes: ['bumbo', 'lata', 'grave', 'flauta'] },
+  {
+    id: 'drop',
+    bars: DROP_BARS,
+    leadIn: 'dropOut',
+    voices: always([...FULL, 'metais']),
+    openHat: true,
+    hookVaried: true,
+    mode: bar => (bar % (DROP_BARS / 2) === DROP_BARS / 2 - 1 ? 'stop' : 'normal'), // a stop every eight bars
+    lanes: ['bumbo', 'lata', 'grave', 'flauta', 'metais'],
+  },
+  {
+    id: 'respiro',
+    bars: RESPIRO_BARS,
+    leadIn: 'dropOut',
+    voices: bar => (bar === RESPIRO_BARS - 1 ? ['grave', ...TEASED] : ['grave', 'flauta', 'palma']),
+    mode: bar => (bar === RESPIRO_BARS - 1 ? 'pickup' : 'tease'),
+    lanes: ['flauta', 'grave', 'palma'],
+  },
+  {
+    id: 'passinho',
+    bars: PASSINHO_BARS,
+    leadIn: 'pickup',
+    pattern: 'passinho',
+    voices: always(FULL),
+    mode: lastBarIs(PASSINHO_BARS, 'stop'),
+    lanes: ['bumbo', 'lata', 'grave', 'flauta'],
+  },
   {
     id: 'final',
     bars: FINAL_BARS,
-    voices: bar => (bar === FINAL_BARS - 1 ? [...FULL, 'metais'] : FULL),
+    leadIn: 'dropOut',
+    voices: bar => (bar === FINAL_BARS - 1 ? [...FULL, 'metais'] : ['flauta']), // the riff alone, then everyone on 1
     mode: lastBarIs(FINAL_BARS, 'cut'),
-    lanes: ['bumbo', 'lata', 'grave', 'flauta'],
+    lanes: ['flauta', 'bumbo', 'grave'],
     isEnd: true,
   },
 ];
@@ -458,7 +437,7 @@ const STUDIO = {
     chimbal: {
       seed: 34,
       role: 'grid',
-      gain: 0.18,
+      gain: 0.3,
       pan: 0.3,
       send: 0.06,
       bright: [5000, 18000],
@@ -568,9 +547,9 @@ const intervals = steps => steps.map((step, i) => (steps[(i + 1) % steps.length]
 // The 3 + 3 + 2: the first bumbo and the two latas, counted in eighths.
 const TRESILLO = [BEAT.bumbo.steps[0], ...BEAT.lata.steps];
 const GROUPING = intervals(TRESILLO).map(sixteenths => sixteenths / STEPS_PER_EIGHTH);
-const RIO_GROUPING = intervals(TAMBORZAO.drum.steps);
 const DRUMMING = new Set(SCENE_LIST.flatMap(scene => [...Array(scene.bars).keys()].flatMap(scene.voices)));
 const sceneOf = id => SCENE_LIST.find(scene => scene.id === id);
+const RIFF_NOTES = [...new Set(HOOK.flat().map(([, note]) => note.slice(0, -1)))]; // the riff's three notes, in the order it plays them
 const READ = {
   tempo: 'andamento',
   tempoValue: `${BPM} BPM`,
@@ -579,28 +558,33 @@ const READ = {
   key: 'modo',
   keyValue: 'lá frígio',
   hook: 'tema',
-  hookValue: `${HOOK.length} compassos, na flauta`,
+  hookValue: `${RIFF_NOTES.length} notas em ${HOOK.length} compassos, na flauta`,
   enters: 'entra',
   entersMuted: 'sem som',
   heads: 'no tempo',
   grouping: 'agrupamento',
   groupingValue: GROUPING.join(' + '),
   groupingUnit: 'colcheias',
-  withKick: 'com o bumbo',
+  everyBeat: 'palma, em cada tempo',
   few: 'chimbais',
   fewValue: `${HATS.plain.length} por compasso, secos`,
   notes: 'notas',
-  notesValue: [...new Set(PROGRESSION)].map(chord => noteName(ROOTS[chord])).join(' · '),
-  glide: 'glissando',
-  glideValue: 'para a nota do compasso seguinte',
+  notesValue: RIFF_NOTES.map(noteName).join(' · '),
+  likeRiff: 'as notas do tema',
+  likeRiffValue: 'duas oitavas abaixo, curtas',
+  riff: 'tema',
+  stop: 'parada',
+  stopValue: 'a bateria some por 1 compasso',
+  breath: 'sem bateria',
+  breathValue: 'tema e grave',
+  ending: 'final',
+  endingValue: 'o tema sozinho',
   withLata: 'com a lata',
   stabNotes: 'acorde',
   stabNotesValue: 'tônica, quinta e oitava',
   low: 'grave',
   mid: 'médio',
   high: 'agudo',
-  rio: 'Rio',
-  recife: 'Recife',
   silentBeat: 'tempo em silêncio',
   voices: 'vozes',
   horns: 'metais',
@@ -612,21 +596,18 @@ const READ = {
 };
 const SCENE_COPY = {
   tema: { chip: 'Tema', eyebrow: 'bregafunk', title: 'Tema' },
-  bumbo: { chip: 'Bumbo', eyebrow: 'no 1 e no 3', title: 'Bumbo' },
-  lata: { chip: 'Lata', eyebrow: READ.groupingValue, title: 'Lata' },
-  palmas: { chip: 'Palma', eyebrow: 'palma e chimbal', title: 'Palma' },
+  batida: { chip: 'Batida', eyebrow: READ.groupingValue, title: 'Batida' },
+  juntos: { chip: 'Tema e batida', eyebrow: 'flauta, bumbo e lata', title: 'Tema e batida' },
   grave: { chip: 'Grave', eyebrow: 'grave 808', title: 'Grave' },
-  teclado: { chip: 'Teclado', eyebrow: READ.withLata, title: 'Teclado' },
-  batida: { chip: 'Batida', eyebrow: `${FULL.length} instrumentos`, title: 'Batida completa' },
-  tamborzao: { chip: 'Tamborzão', eyebrow: 'funk carioca', title: 'Tamborzão' },
-  quebra: { chip: 'Quebra', eyebrow: `1 ${READ.silentBeat}`, title: 'Quebra' },
+  parada: { chip: 'Parada', eyebrow: `1 ${READ.silentBeat}`, title: 'Parada' },
   drop: { chip: 'Pancadão', eyebrow: 'com metais', title: 'Pancadão' },
+  respiro: { chip: 'Respiro', eyebrow: READ.breath, title: 'Respiro' },
   passinho: { chip: 'Passinho', eyebrow: READ.doubled, title: 'Passinho' },
   final: { chip: 'Final', eyebrow: '', title: 'Fim' },
 };
 const COPY = {
   name: 'bregafunk',
-  description: 'Bregafunk do Recife a 170 BPM: bumbo, lata em 3 + 3 + 2, palma, grave e flauta, camada por camada, até a batida completa.', // the page's search and preview description
+  description: 'Bregafunk do Recife a 171 BPM: um tema de três notas na flauta, bumbo e lata em 3 + 3 + 2, o grave, as paradas e o pancadão.', // the page's search and preview description
   themeColor: PALETTE.ground, // the page's theme-color: the rhythm's own ground colour
   feminineInstruments: ['lata', 'palma', 'flauta'], // "som da lata", "som do bumbo"
   scenes: SCENE_COPY,
@@ -659,45 +640,35 @@ const notationRow = (text, steps, voice) => ({
 });
 const rows = (...list) => notation(STEPS_PER_BEAT, list);
 const entry = `<div data-entry></div>`;
-const registerRow = (band, text) =>
-  row(
-    label(text),
-    FULL.filter(voice => VOICES[voice].register === band)
-      .map(voice => COPY.voices[voice])
-      .join(', '),
-  );
 const LAYOUTS = {
   tema: () =>
     row(label(T.tempo), T.tempoValue) +
     row(label(T.cycle), T.cycleValue(BAR_SECONDS.toFixed(2).replace('.', ','))) +
     row(label(T.key), T.keyValue) +
     row(label(T.hook), T.hookValue, 'flauta'),
-  bumbo: () => entry + row(label(T.heads), countFromOne(BEAT.bumbo.steps), 'bumbo'),
-  lata: () =>
+  batida: () =>
     rows(notationRow(COPY.voices.bumbo, BEAT.bumbo.steps, 'bumbo'), notationRow(COPY.voices.lata, BEAT.lata.steps, 'lata')) +
-    row(label(T.grouping), `${T.groupingValue} ${T.groupingUnit}`),
-  palmas: () => entry + row(label(T.withKick), countFromOne(BEAT.palma.steps), 'palma') + row(label(T.few), T.fewValue, 'chimbal'),
-  grave: () => entry + row(label(T.notes), T.notesValue, 'grave') + row(label(T.glide), T.glideValue, 'grave'),
-  teclado: () => entry + row(label(T.withLata), countFromOne(STAB_AT.map(([step]) => step)), 'teclado') + row(label(T.stabNotes), T.stabNotesValue, 'teclado'),
-  batida: () => registerRow('low', T.low) + registerRow('mid', T.mid) + registerRow('high', T.high),
-  tamborzao: () =>
-    rows(notationRow(T.rio, TAMBORZAO.drum.steps, 'tamborzao'), notationRow(T.recife, TRESILLO, 'lata')) +
-    row(label(T.rio), RIO_GROUPING.join(' ')) +
-    row(label(T.recife), `${T.groupingValue} ${T.groupingUnit}`),
-  quebra: () => stats('two', stat(1, T.silentBeat, PALETTE.gold), stat(sceneOf('quebra').voices().length, T.voices, PALETTE.tin)),
+    row(label(T.grouping), `${T.groupingValue} ${T.groupingUnit}`) +
+    row(label(T.everyBeat), countFromOne(BEAT.palma.steps.filter(step => step % STEPS_PER_BEAT === 0)), 'palma'),
+  juntos: () => row(label(T.riff), T.notesValue, 'flauta') + row(label(T.stop), T.stopValue) + row(label(T.few), T.fewValue, 'chimbal'),
+  grave: () => entry + row(label(T.likeRiff), T.notesValue, 'grave') + row(label(T.low), T.likeRiffValue, 'grave'),
+  parada: () => stats('two', stat(1, T.silentBeat, PALETTE.gold), stat(sceneOf('parada').voices().length, T.voices, PALETTE.tin)),
   drop: () =>
     stats('two', stat(sceneOf('drop').voices().length, T.voices, PALETTE.gold), stat(BPM, 'BPM', PALETTE.lime)) +
     row(label(T.horns, PALETTE.gold), T.hornsValue, 'metais') +
     row(label(T.hookChange), T.hookChangeValue, 'flauta'),
+  respiro: () => row(label(T.breath), T.breathValue) + row(label(T.likeRiff), T.notesValue, 'grave'),
   passinho: () =>
     rows(
       notationRow(COPY.voices.bumbo, BEAT.bumbo.steps, 'bumbo'),
       notationRow(T.doubled, PASSINHO.bumbo.steps, 'bumbo'),
       notationRow(COPY.voices.lata, PASSINHO.lata.steps, 'lata'),
     ),
-  final: show => stats('', stat(DRUMMING.size, T.voices, PALETTE.lime), stat(show.totalBars, T.bars, PALETTE.ivory), stat(BPM, 'BPM', PALETTE.gold)),
+  final: show =>
+    stats('', stat(DRUMMING.size, T.voices, PALETTE.lime), stat(show.totalBars, T.bars, PALETTE.ivory), stat(BPM, 'BPM', PALETTE.gold)) +
+    row(label(T.ending), T.endingValue, 'flauta'),
 };
-const FOCUS = { bumbo: 'bumbo', lata: 'lata', palmas: 'palma', grave: 'grave', teclado: 'teclado' };
+const FOCUS = { tema: 'flauta', grave: 'grave' };
 const readout = (scene, show) => ({ markup: (LAYOUTS[scene.id] || (() => ''))(show), score: null, focus: FOCUS[scene.id] || '' });
 
 export const BREGAFUNK = {
