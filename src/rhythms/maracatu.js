@@ -524,4 +524,5 @@ export const MARACATU = {
     previewScene: 'marcacao', // a pick paused plays this scene's first bar: every instrument plays its basic part
   },
   copy: COPY,
+  approvedLook: true, // its readout keeps the room the owner approved; the other shows space theirs by the stage's group rule (#77)
 };

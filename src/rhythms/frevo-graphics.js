@@ -56,9 +56,9 @@ const TWO_FLAGS = 1;
 const ROOM = { afterFlag: 1.15, tight: 0.6, end: 0.45 };
 const CURSOR = { width: 0.4, reach: 1.6 * SPACE };
 // The trompete's valves: three casings, each with its button on a stem, the first nearest the mouthpiece.
-const VALVES_LABEL_Y = 72.5;
-const VALVES = { x: [41, 50, 59], top: 79, width: 6, height: 8, radius: 1, stroke: 0.45, up: 3, travel: 1.8, cap: { rx: 2.6, ry: 0.8 }, number: 5.4 }; // `number`: from a casing's top down to the baseline of its number
-const NOTE_NAME = { x: 65, y: 84.8, size: 4.6, weight: 700 }; // the note that sounds, larger than a label
+const VALVES_LABEL_Y = 73.9; // a group's step under the score's lowest note (#77)
+const VALVES = { x: [41, 50, 59], top: 80.4, width: 6, height: 8, radius: 1, stroke: 0.45, up: 3, travel: 1.8, cap: { rx: 2.6, ry: 0.8 }, number: 5.4 }; // `number`: from a casing's top down to the baseline of its number
+const NOTE_NAME = { x: 65, y: 86.2, size: 4.6, weight: 700 }; // the note that sounds, larger than a label
 const BAND = { reach: SPACE, opacity: 0.3, radius: 0.8 }; // the light behind the note that sounds, a space past the staff on each side
 // A B♭ trumpet's fingerings by written note, a semitone a step from F♯3: the valves pressed, 0 for none.
 const FINGERINGS = '123 13 23 12 1 2 0 123 13 23 12 1 2 0 23 12 1 2 0 12 1 2 0 1 2 0 23 12 1 2 0 12 1 2 0 1 2 0'.split(' ');

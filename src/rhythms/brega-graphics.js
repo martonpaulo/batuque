@@ -3,7 +3,7 @@
 // while its stroke rings. Both are functions of the show position: `build` draws a scene's cells and
 // `update` reads the bar and the strokes that just sounded. Nothing here has a clock of its own, so
 // the video export matches playback (docs/product.md, Constraints).
-import { createGraphicImage, DECIMALS, DIM, fillAt, LABEL_SIZE, lightOf, OUTLINE, VIEW, WAITING } from '../graphics.js';
+import { createGraphicImage, DECIMALS, DIM, fillAt, LABEL_SIZE, lightOf, OUTLINE, room, VIEW, WAITING } from '../graphics.js';
 import { COLORS, MONO_FONT, REDUCED_MOTION_QUERY, ROLES } from '../theme.js';
 import { clamp, setAttr, svgElement } from '../util.js';
 
@@ -11,9 +11,9 @@ export const BREGA_GRAPHICS = ['cifras', 'bateria']; // the ids of this show's g
 
 // The chart: up to two rows of four cells, centred on CHART_Y.
 const CELLS_PER_ROW = 4;
-const CELL = { width: 15.5, height: 11, gap: 1.5, radius: 1.6 };
-const CHART_Y = 26; // the middle of the chart's rows
-const CHART_LABEL_Y = 9.5;
+export const CELL = { width: 15.5, height: 9.5, gap: 1.5, radius: 1.6 };
+const CHART_Y = 24.5; // the middle of the chart's rows
+const LABEL_OVER = room('list'); // a group's label stands this far over its group: nearer than the group before it
 const SYMBOL_SIZE = 6; // a chord symbol: 4.4cqw, the readout's larger text
 const SYMBOL_WEIGHT = 700; // bold, as the stage's figures
 const SYMBOL_BASELINE = 2.1; // from a cell's middle down to the symbol's baseline
@@ -22,20 +22,23 @@ const REST = '–'; // a bar with no chord (the Breque's silence)
 // middle, the three toms from high to low, left to right. `ring`: seconds a stroke stays lit.
 // `dark`: the light from which the piece's fill is bright enough for its name in the ground's colour
 // (where that ink and the light one read alike on the piece's colour).
-const KIT_LABEL_Y = 42.3; // clear of the chart above and of the toms under it, lit or not
+// Two pieces that are both lit keep a caption's step of ground between them (#77).
 export const KIT_PIECES = [
   { id: 'chimbal', voice: 'chimbal', x: 19, y: 66, radius: 10, ring: 0.14, dark: 0.64 },
-  { id: 'caixa', voice: 'caixa', x: 33, y: 83, radius: 8.5, ring: 0.22, dark: 0.49 },
+  { id: 'caixa', voice: 'caixa', x: 32.3, y: 83.4, radius: 8.5, ring: 0.22, dark: 0.49 },
   { id: 'bumbo', voice: 'bumbo', x: 53, y: 72, radius: 12.5, ring: 0.3, dark: 0.79 },
   { id: 'tom-agudo', voice: 'tom', tone: 'agudo', x: 39, y: 55, radius: 7, ring: 0.26, dark: 0.66 },
-  { id: 'tom-medio', voice: 'tom', tone: 'medio', x: 60, y: 51.5, radius: 7, ring: 0.28, dark: 0.66 },
-  { id: 'tom-grave', voice: 'tom', tone: 'grave', x: 76, y: 74, radius: 8.5, ring: 0.32, dark: 0.66 },
+  { id: 'tom-medio', voice: 'tom', tone: 'medio', x: 60.2, y: 51.1, radius: 7, ring: 0.28, dark: 0.66 },
+  { id: 'tom-grave', voice: 'tom', tone: 'grave', x: 76.6, y: 74, radius: 8.5, ring: 0.32, dark: 0.66 },
 ];
+// The kit's label: a list's step over the highest piece, and a group's step under the tallest chart
+// (tests/brega.test.js keeps both).
+export const KIT_LABEL_Y = Math.min(...KIT_PIECES.map(piece => piece.y - piece.radius)) - LABEL_OVER;
 const OPEN = { tone: 'aberto', ring: 0.36, grow: 1.6 }; // the open chimbal rings longer, and its outer ring opens
 const OPEN_RING_GAP = 1.6; // the chimbal's second ring, outside its edge
 const PIECE_STROKE = 0.5;
 const NAME_HALO = 0.7; // a light name keeps a rim of the ground's colour, so it reads on a fill that is filling or fading
-const SWELL = 0.07; // a lit piece grows by this share, with motion on
+export const SWELL = 0.07; // a lit piece grows by this share, with motion on
 const CELL_STROKE = 0.4;
 const CELL_FILL = 0.16; // the lit cell's fill, of the accent
 
@@ -65,7 +68,7 @@ export function createBregaGraphics(element, { voices, copy, symbolAt, labelPixe
   const words = copy.graphics;
   const { svg, labels, label: labelAt, resize } = createGraphicImage(element, words.label, labelPixels);
   const label = (text, y) => labelAt(text, VIEW / 2, y);
-  const chartLabel = label(words.chords, CHART_LABEL_Y);
+  const chartLabel = label(words.chords, 0);
   const chart = svgElement('g', { 'data-graphic': BREGA_GRAPHICS[0] }, svg);
   label(words.kit, KIT_LABEL_Y);
   const kit = svgElement('g', { 'data-graphic': BREGA_GRAPHICS[1] }, svg);
@@ -137,6 +140,8 @@ export function createBregaGraphics(element, { voices, copy, symbolAt, labelPixe
         return { group, box, text };
       });
       setAttr(chartLabel, 'display', cells.length ? 'inline' : 'none'); // a scene with no harmony shows no empty chart under its name
+      // the chart's name stands over its first row, as near a chart of one row as one of two
+      if (cells.length) setAttr(chartLabel, 'y', (Math.min(...places.map(([, y]) => y)) - LABEL_OVER).toFixed(2));
     },
     /** `position`: bars on the timeline; `heard`: the strokes that just sounded, each with its `age` in seconds. */
     update(position, heard) {

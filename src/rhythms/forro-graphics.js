@@ -28,8 +28,8 @@ const ROW_NAME_BASELINE = 1; // from a row's middle down to the baseline of its 
 const PRESS = { hold: 1, fade: 1 }; // sixteenths a button stays lit after its stroke and, with motion on, fades over
 const BARS_BACK = 1; // a note written in the bar before may still be held: tests/forro.test.js keeps every note of the show inside it
 // The zabumba from the side: two heads and the shell between them, the heads' names on its right.
-const ZABUMBA_LABEL_Y = 66.5;
-const DRUM = { x: 39, top: 73, bottom: 84.5, rx: 13, ry: 3.4, stroke: 0.5, shell: 0.4, nameX: 56, nameBaseline: 1 };
+const ZABUMBA_LABEL_Y = 68; // a group's step under the sanfona's last row of buttons (#77)
+const DRUM = { x: 39, top: 74.5, bottom: 86, rx: 13, ry: 3.4, stroke: 0.5, shell: 0.4, nameX: 56, nameBaseline: 1 };
 // A stroke of the maceta pressed into the skin lights the middle of the head alone, and for less time.
 const PRESSED = { tone: 'abafada', ring: 0.14, share: 0.42 };
 const OPEN_TONE = 'aberto';

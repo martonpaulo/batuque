@@ -57,6 +57,7 @@ const lanes = createLanes(lanesCanvas, volume);
 const labelPixels = () => parseFloat(getComputedStyle($('hBar').parentElement.parentElement).fontSize); // the HUD's: the stage's label size
 const graphic = RHYTHM.graphics ? RHYTHM.graphics.create($('graphic'), { voices: VOICES, copy: COPY, volume, labelPixels, hitsInBar }) : null;
 stage.classList.toggle('has-graphic', graphic !== null);
+stage.classList.toggle('grouped', !RHYTHM.approvedLook); // the readout's blocks stand apart as groups (styles.css, #77)
 const mainSquare = graphic ? $('graphic') : $('scopeBox'); // what the background is centred on
 const key = createKey($('key'), volume);
 
@@ -382,12 +383,16 @@ const stageObserver = new ResizeObserver(() => {
   if (!box.width || !box.height || sizeKey(box) === measuredSize) return;
   measure();
   title.fit();
+  readout.fit();
   render(position, true);
 });
 stageObserver.observe(stage.parentElement);
 stageObserver.observe(stageColumn); // its content box changes with its padding
 stageObserver.observe(lanesCanvas); // its height changes with the colour key's lines
-document.fonts?.ready.then(() => title.fit());
+document.fonts?.ready.then(() => {
+  title.fit();
+  readout.fit();
+});
 measure();
 render(0, true);
 document.documentElement.classList.add('ready'); // the controls have their text: show them

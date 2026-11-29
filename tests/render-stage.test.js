@@ -7,14 +7,17 @@ import { createShow } from '../src/show.js';
 import { fileName, parseArguments, SIZES, shotsOf } from '../tools/render-stage.mjs';
 
 // The landing script's own pattern (Workbench, `render_evidence.py`): `<anything>-<light|dark>-<small|default|large>.png`.
+// It reads those three sizes; the tablet's render (#77) has a name of the same shape, which the script passes over.
 const EVIDENCE_NAME = /^.+-(light|dark)-(small|default|large)\.png$/;
+const LANDING_SIZES = ['small', 'default', 'large'];
 const MARACATU = RHYTHMS.find(rhythm => rhythm.id === 'maracatu');
 
-test('the three sizes are a phone, a desktop and a large desktop', () => {
+test('the sizes are a phone, a tablet, a desktop and a large desktop', () => {
   assert.deepEqual(
     Object.entries(SIZES).map(([size, { width, height }]) => [size, width, height]),
     [
       ['small', 375, 667],
+      ['tablet', 820, 1180],
       ['default', 1440, 900],
       ['large', 1920, 1200],
     ],
@@ -61,7 +64,8 @@ test('the command line gives the folder and the shots: every show where it names
 test('every file it writes has the name the landing script reads, dark, at each size, and no two share one', () => {
   const shots = [...parseArguments([]).shots, ...shotsOf('maracatu:swing+2'), ...shotsOf('maracatu:swing+-0.1!'), ...shotsOf('maracatu:swing!')],
     names = Object.keys(SIZES).flatMap(size => shots.map(shot => fileName(shot, size)));
-  for (const name of names) assert.match(name, EVIDENCE_NAME);
+  for (const size of LANDING_SIZES) assert.ok(size in SIZES, `the landing script's ${size} size is rendered`);
+  for (const name of names) assert.match(name, name.endsWith('-tablet.png') ? /^.+-dark-tablet\.png$/ : EVIDENCE_NAME);
   assert.ok(names.every(name => name.includes('-dark-')));
   assert.equal(new Set(names).size, names.length);
   assert.equal(fileName(shotsOf('maracatu:swing!')[0], 'small'), 'maracatu-swing-still-dark-small.png');

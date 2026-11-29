@@ -72,6 +72,16 @@
   --stage-figure-s: 7cqw;
   --stage-figure: 11cqw;
   --stage-title: 13cqw;
+  /* Stage room: six steps in cqw, each named for what stands on its two sides (#77). A gap, a margin
+     or a padding of the stage is one of them; tests/styles.test.js refuses a bare number. What
+     belongs together stands closer than what does not: the steps grow from the rows of one block to
+     two groups. */
+  --gap-rows: 0.4cqw; /* two rows of one block */
+  --gap-caption: 0.8cqw; /* a label or a caption and what it names */
+  --gap-list: 1.4cqw; /* two rows of a list, and a legend under its rows */
+  --gap-pair: 2cqw; /* side by side: a label and its value, a name and its strokes */
+  --gap-groups: 3cqw; /* two groups */
+  --gap-edge: 5cqw; /* the stage's edge */
   --gutter: var(--space-8);
   --controls-height: 0px; /* phones: nothing under the stage; it is its own Play button */
   --desktop-side: 340px;
@@ -161,14 +171,14 @@ body {
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: 5cqw 5cqw 4.5cqw;
-  gap: 2cqw;
+  padding: var(--gap-edge) var(--gap-edge) 4.5cqw;
+  gap: var(--gap-pair);
 }
 
 .hud {
   display: flex;
   justify-content: space-between;
-  gap: 2cqw;
+  gap: var(--gap-pair);
   font-family: var(--f-mono);
   font-size: var(--stage-label);
   letter-spacing: 0.06em;
@@ -236,7 +246,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 1.4cqw;
+  gap: var(--gap-list);
   font-family: var(--f-mono);
   font-size: var(--stage-text);
 }
@@ -256,7 +266,7 @@ body {
 .read .row {
   display: flex;
   justify-content: space-between;
-  gap: 2cqw;
+  gap: var(--gap-pair);
   align-items: baseline;
 }
 /* a muted instrument entering: shown, but disabled */
@@ -272,7 +282,7 @@ body {
 .notation {
   display: grid;
   grid-template-columns: minmax(min-content, 13cqw) 1fr auto;
-  gap: 0.4cqw 2cqw;
+  gap: var(--gap-rows) var(--gap-pair);
   align-items: center;
 }
 .notation .seq {
@@ -322,11 +332,11 @@ body {
 }
 /* the summary's closing row stands apart from the list of baques above it */
 .notation.tight + .row {
-  margin-top: 2cqw;
+  margin-top: var(--gap-pair);
 }
 .notation.tight {
   grid-template-columns: auto 1fr auto; /* the counts and baque names keep one line */
-  gap: 0.1cqw 2cqw;
+  gap: 0.1cqw var(--gap-pair);
   line-height: 1.15;
 }
 /* ---------- rows of strokes, one layout for every show but the maracatu (#73) ----------
@@ -338,7 +348,7 @@ body {
 .strokes {
   display: grid;
   grid-template-columns: max-content 1fr auto;
-  gap: 0.4cqw 2.4cqw;
+  gap: var(--gap-rows) var(--gap-pair);
   align-items: center;
 }
 .strokes > .k {
@@ -367,14 +377,20 @@ body {
   opacity: 0.5;
 }
 .strokes .n {
-  padding-left: 1.6cqw; /* a count never reads as one more mark of its row */
+  padding-left: var(--gap-pair); /* a count never reads as one more mark of its row */
   text-align: right;
   color: var(--dim);
   font-size: var(--stage-label);
 }
-/* the legend: one dim line under the rows, each mark with its word, the same words in every show */
+/* a heading names the whole block: nearer its rows than a block is to the block before it */
+.strokes > .heading {
+  margin-bottom: calc(var(--gap-caption) - var(--gap-rows));
+}
+/* the legend: one dim line under the rows, each mark with its word, the same words in every show.
+   It is the block's caption: it stands a list's step under the last row, farther than two rows
+   stand from each other, so it never reads as one more row (#77) */
 .strokes .legend {
-  margin: 0;
+  margin: calc(var(--gap-list) - var(--gap-rows)) 0 0;
   word-spacing: 1.2cqw; /* between two marks; a mark and its word keep one no-break space */
   text-wrap: balance; /* a legend of two lines leaves no mark alone on the second */
   color: var(--dim);
@@ -401,7 +417,7 @@ body {
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 2cqw;
+  gap: var(--gap-pair);
   text-align: center;
 }
 .stats.two {
@@ -427,7 +443,7 @@ body {
 }
 /* a baque scene (stats + score) must fit its box: if it overflowed, the centred column would spill
    up into the wheel and cover its "9" label */
-.read:has(> .score) {
+.read:has(> .score:not(.roll)) {
   gap: 0;
 }
 .read > .score {
@@ -500,6 +516,49 @@ body {
   }
 }
 
+/* ---------- groups: what belongs together stands closer than what does not (#77) ----------
+   Every show but the maracatu, whose readout keeps its approved room (.grouped, src/main.js). The
+   readout's blocks are groups, a group's step apart: a block of rows with its legend, the big
+   numbers with their labels, a card of what enters, a melody strip. The rows of a list of facts are
+   one group, a list's step apart. */
+.grouped .read {
+  gap: 0;
+  line-height: 1.2; /* a wrapped value's lines stand closer than two rows of a list */
+}
+.grouped .read > :nth-child(n + 2) {
+  margin-top: var(--gap-groups);
+}
+/* the card's count stands with its hand's name, under the name of what enters, never alone at the far edge */
+.grouped [data-entry] > .row {
+  justify-content: flex-start;
+}
+.grouped .read > .row + .row {
+  margin-top: var(--gap-list);
+}
+/* a part with no hand of its own has no label: its count starts at the card's edge */
+.grouped [data-entry] > .row:has(> .k:empty) {
+  gap: 0;
+}
+/* a name wider than the readout is drawn smaller until it fits: src/readout.js sets --fit */
+.grouped .read .big {
+  white-space: nowrap;
+  font-size: calc(var(--stage-title) * 1.5 * var(--fit, 1));
+}
+.grouped .read .big.count {
+  font-size: calc(var(--stage-title) * 0.75 * var(--fit, 1)); /* the card, its rows, its legend and two facts fit a short phone */
+}
+/* the card of what enters is one group: its label over its name or count, a caption's step; then
+   its row, or its rows of strokes, a list's step under */
+.grouped [data-entry] > .k + .big {
+  margin-top: var(--gap-caption);
+}
+/* a name's accent («GANZÁ») reaches over its capitals: its line is taller, so its label stays clear of it */
+.grouped [data-entry] > .big:not(.count) {
+  line-height: 1.15;
+}
+.grouped [data-entry] > :nth-child(3) {
+  margin-top: var(--gap-list);
+}
 /* the lanes: the colour key over the canvas. --lanes-height is the least the box takes. The key's
    bottom margin and a second line of the key add to the box where the stage's column has the room;
    where it has none (a desktop), the box keeps that height and the canvas gives them up
@@ -940,8 +999,8 @@ a:focus-visible {
   }
   html:not(.video-export) .inner {
     --room: 39cqw; /* what a 393 x 852 phone leaves over a 9:16 column: 153px of 393 */
-    row-gap: 1.4cqw;
-    padding-top: calc(5cqw + min(3cqw, var(--room) * 0.1));
+    row-gap: var(--gap-list);
+    padding-top: calc(var(--gap-edge) + min(var(--gap-groups), var(--room) * 0.1));
     padding-bottom: calc(4.5cqw + min(3.5cqw, var(--room) * 0.1));
   }
   .side {
@@ -1141,15 +1200,15 @@ html:not(.video-export) .read {
   flex: none;
   height: calc(36cqw + min(8cqw, var(--room) * 0.35)); /* room for the larger phone labels */
 }
-html:not(.video-export) .read:has(> .score) {
+html:not(.video-export) .read:has(> .score:not(.roll)) {
   gap: calc(0.4cqw + min(2.6cqw, var(--room) * 0.08));
 }
 /* the big numbers stand apart from the rows under them */
-html:not(.video-export) .read > .stats {
-  margin-bottom: min(3cqw, var(--room) * 0.08);
+html:not(.video-export) .stage:not(.grouped) .read > .stats {
+  margin-bottom: min(3cqw, var(--room) * 0.08); /* the maracatu's; the other shows keep a group's step under their numbers */
 }
 /* a baque scene: the score sits a little closer under its numbers, and the numbers are larger */
-html:not(.video-export) .read:has(> .score) > .stats {
+html:not(.video-export) .stage:not(.grouped) .read:has(> .score:not(.roll)) > .stats {
   margin-bottom: 0;
 }
 html:not(.video-export) .read > .score {
@@ -1181,6 +1240,11 @@ html:not(.video-export) .read {
 html:not(.video-export) .read > .k,
 html:not(.video-export) .read .row .k {
   font-size: max(var(--stage-label), var(--label-at-phone) * 12 / 11);
+}
+/* a label keeps one line beside its value, which takes the lines it needs (#77) */
+html .grouped .read .row > .k {
+  flex: none;
+  white-space: nowrap;
 }
 /* ---------- phones: the stage alone, edge to edge ----------
    Inside the stage a phone draws the same picture as desktop, only smaller: no phone-only sizes
@@ -1243,9 +1307,9 @@ html:not(.video-export) .read .row .k {
        capped share of it, so a 9:16 phone (iPhone SE) gets the desktop layout and a taller one
        the full extras. */
     --room: max(0px, 100svh - 100vw * 16 / 9);
-    row-gap: 1.4cqw;
-    padding-top: max(calc(5cqw + min(3cqw, var(--room) * 0.1)), calc(env(safe-area-inset-top, 0px) + 3cqw));
-    padding-bottom: max(calc(4.5cqw + min(3.5cqw, var(--room) * 0.1)), calc(env(safe-area-inset-bottom, 0px) + 3cqw));
+    row-gap: var(--gap-list);
+    padding-top: max(calc(var(--gap-edge) + min(var(--gap-groups), var(--room) * 0.1)), calc(env(safe-area-inset-top, 0px) + var(--gap-groups)));
+    padding-bottom: max(calc(4.5cqw + min(3.5cqw, var(--room) * 0.1)), calc(env(safe-area-inset-bottom, 0px) + var(--gap-groups)));
   }
   .wrap {
     gap: 0;
@@ -1280,7 +1344,7 @@ html:not(.video-export) .read .row .k {
 .has-graphic .below {
   display: flex;
   align-items: center;
-  gap: 2.5cqw;
+  gap: var(--gap-groups); /* the wheel keeps a group's room from the readout (#77) */
   flex: 1;
   min-height: 0;
 }
@@ -1299,8 +1363,7 @@ html:not(.video-export) .read .row .k {
   /* its values wrap in the narrower box: closer lines and rows keep the tallest readout, the
      forró's «Baixo e cavaquinho», inside it on a short phone (#73) */
   line-height: 1.2;
-  gap: 1cqw;
-  padding-block: 0.3cqw; /* the letters of a close line reach a little past it, above and below */
+  padding-block: var(--gap-rows); /* the letters of a close line reach a little past it, above and below */
 }
 /* a value that wraps in the narrower readout ends at the right edge, as a one-line value does, and
    leaves no word alone on its last line */

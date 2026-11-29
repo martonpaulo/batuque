@@ -1,6 +1,8 @@
 // Renders of the stage for an interface change, made off screen (#60): a show's scenes, dark (the
-// site's one appearance), at a phone's, a desktop's and a large desktop's window, one PNG each, named
-// `<show>-<scene>-dark-<small|default|large>.png`, as Workbench's landing script reads them.
+// site's one appearance), at a phone's, a tablet's, a desktop's and a large desktop's window, one PNG
+// each, named `<show>-<scene>-dark-<small|tablet|default|large>.png`. Workbench's landing script reads
+// the small, the default and the large one; the tablet's is for the eye (#77): a window under 900 px
+// wide shows the stage alone, as a phone does, in a column as wide as its height allows.
 //
 //   node tools/render-stage.mjs [--out DIR] [SHOT...]
 //
@@ -22,9 +24,10 @@ import { openBrowser } from '../tests/support/browser.js';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PHONE = 2,
   DESKTOP = 1; // device pixels per CSS pixel: a phone's screen is dense, and its small text is read from the render
-/** The three windows of an interface change: the smallest, the default and a large one. */
+/** The windows of an interface change: the smallest, a tablet's, the default and a large one. */
 export const SIZES = {
   small: { width: 375, height: 667, deviceScaleFactor: PHONE },
+  tablet: { width: 820, height: 1180, deviceScaleFactor: DESKTOP },
   default: { width: 1440, height: 900, deviceScaleFactor: DESKTOP },
   large: { width: 1920, height: 1200, deviceScaleFactor: DESKTOP },
 };
