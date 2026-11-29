@@ -713,14 +713,23 @@ const MUFFLED = 0.7; // the abafado stroke, against the open one
 const STUDIO = {
   room: 'sala-pequena',
   roomLevel: 0.9,
-  output: 0.5, // under the default: the horns' long notes add up, and the glue should not flatten them
-  tone: [{ type: 'peaking', frequency: 1800, gain: -3, Q: 0.7 }], // the horns' presence band, down to the reference recordings' level
+  // the voices enter the bus's glue about 4 dB under the first round's level, and the output makes it up: the glue flattens the strokes less
+  output: 0.67,
+  // the bus tone, set against the four references with lab/mix.py (docs/frevo.md, Sound): less of the horns' body under 500 Hz, a little
+  // more from 500 Hz to 1 kHz, more air, and the surdo's weight under 60 Hz
+  tone: [
+    { type: 'peaking', frequency: 260, gain: -3, Q: 1.1 },
+    { type: 'peaking', frequency: 700, gain: 1.5, Q: 1 },
+    { type: 'highshelf', frequency: 3500, gain: 2 },
+    { type: 'peaking', frequency: 45, gain: 4, Q: 1.2 },
+    { type: 'peaking', frequency: 95, gain: -1.5, Q: 1.5 },
+  ],
   lead: 'surdo',
   voices: {
     surdo: {
       seed: 41,
       role: 'lead',
-      gain: 1.2,
+      gain: 0.76,
       send: 0.12,
       bright: [900, 9000],
       strokes: () => ({
@@ -732,8 +741,8 @@ const STUDIO = {
     tarol: {
       seed: 42,
       role: 'follower',
-      gain: 0.8,
-      pan: 0.12,
+      gain: 0.9,
+      pan: 0.15,
       send: 0.16,
       strokes: () => ({
         hit: [
@@ -747,8 +756,8 @@ const STUDIO = {
     pandeiro: {
       seed: 43,
       role: 'follower',
-      gain: 0.82,
-      pan: -0.15,
+      gain: 0.85,
+      pan: -0.45,
       send: 0.18,
       strokes: () => ({
         grave: [{ file: 'frevo-pandeiro-grave' }, { file: 'pandeiro-grave-3' }],
@@ -759,7 +768,7 @@ const STUDIO = {
     tuba: {
       seed: 44,
       role: 'follower',
-      gain: 1,
+      gain: 0.55,
       send: 0.1,
       bright: [800, 6000],
       zone: MAX_RETUNE,
@@ -770,8 +779,8 @@ const STUDIO = {
     trombone: {
       seed: 45,
       role: 'follower',
-      gain: 1,
-      pan: -0.16,
+      gain: 0.6,
+      pan: 0.4,
       send: 0.22,
       release: 0.1,
       bright: [1400, 12000],
@@ -781,8 +790,8 @@ const STUDIO = {
     trompete: {
       seed: 46,
       role: 'follower',
-      gain: 1.05,
-      pan: 0.16,
+      gain: 0.63,
+      pan: 0.7,
       send: 0.24,
       release: 0.07,
       bright: [2200, 15000],
@@ -792,8 +801,8 @@ const STUDIO = {
     sax: {
       seed: 47,
       role: 'follower',
-      gain: 0.95,
-      pan: -0.06,
+      gain: 0.57,
+      pan: -0.7,
       send: 0.24,
       release: 0.09,
       bright: [1800, 14000],
@@ -803,8 +812,8 @@ const STUDIO = {
     clarinete: {
       seed: 48,
       role: 'follower',
-      gain: 0.32,
-      pan: 0.08,
+      gain: 0.19,
+      pan: -0.5,
       send: 0.26,
       release: 0.09,
       bright: [2000, 14000],
