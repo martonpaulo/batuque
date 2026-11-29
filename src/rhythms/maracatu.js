@@ -204,7 +204,9 @@ const SCENE_LIST = [
 
 // How the background behaves in each scene: feedback zoom, rotation, hue and persistence (keep),
 // kaleidoscope mirrors (seg), warp, speed, palette (pal), an optional strobe, and moiré rings
-// (moire) that show the swing against the straight grid.
+// (moire) that show the swing against the straight grid. `pulse` (1 when absent) is how much of a
+// hand's hit the echoed shapes take: the Martelo and the Final, whose echo is the fastest and longest,
+// take 0.3 of it, which keeps them inside the flash limit (docs/product.md, Limits the owner set, #76).
 const SCENE_LOOKS = {
   opening: { zoom: 0.9, rot: 0.15, hue: 70, keep: 0.93, seg: 16, warp: 1.0, speed: 0.7, pal: 0 },
   ensemble: { zoom: 0.5, rot: 0.06, hue: 35, keep: 0.9, seg: 7, warp: 0.8, speed: 0.5, pal: 0.15 },
@@ -214,12 +216,12 @@ const SCENE_LOOKS = {
   marcacao: { zoom: 1.0, rot: -0.14, hue: 80, keep: 0.93, seg: 5, warp: 1.1, speed: 0.9, pal: 0.25 },
   arrasto: { zoom: 0.9, rot: 0.12, hue: 70, keep: 0.93, seg: 7, warp: 1.0, speed: 0.9, pal: 0.15 },
   imale: { zoom: 0.8, rot: 0.18, hue: 60, keep: 0.93, seg: 7, warp: 1.0, speed: 0.8, pal: 0.1 },
-  martelo: { zoom: 1.6, rot: 0.35, hue: 150, keep: 0.95, seg: 8, warp: 1.5, speed: 1.4, pal: 0.5 },
+  martelo: { zoom: 1.6, rot: 0.35, hue: 150, keep: 0.95, seg: 8, warp: 1.5, speed: 1.4, pal: 0.5, pulse: 0.3 },
   trovao: { zoom: 1.2, rot: -0.3, hue: 130, keep: 0.94, seg: 5, warp: 1.3, speed: 1.1, pal: 0.6 },
   afoxe: { zoom: 0.7, rot: 0.1, hue: 90, keep: 0.93, seg: 6, warp: 1.1, speed: 0.8, pal: 0.35 },
   parada: { zoom: 0.6, rot: -0.25, hue: 110, keep: 0.93, strobe: 1, seg: 15, warp: 1.2, speed: 1.0, pal: 0.75 },
   summary: { zoom: 0.8, rot: 0.12, hue: 60, keep: 0.93, seg: 16, warp: 1.0, speed: 0.8, pal: 0.9 },
-  finale: { zoom: 1.4, rot: 0.3, hue: 160, keep: 0.95, seg: 16, warp: 1.4, speed: 1.2, pal: 0.05 },
+  finale: { zoom: 1.4, rot: 0.3, hue: 160, keep: 0.95, seg: 16, warp: 1.4, speed: 1.2, pal: 0.05, pulse: 0.3 },
 };
 
 // ---------- sound ----------

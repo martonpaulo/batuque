@@ -96,6 +96,8 @@ export function backgroundAt(position, settled = false) {
     b = SCENE_LOOKS[to.id];
   const params = { from: a, to: b, mix: amount, strobe: SCENE_LOOKS[scene.id].strobe || 0, sceneId: scene.id };
   for (const key of FEEDBACK_KEYS) params[key] = a[key] + (b[key] - a[key]) * amount;
+  const pulseOf = look => look.pulse ?? 1; // how much of a hand's hit the echoed shapes take (#76)
+  params.pulse = pulseOf(a) + (pulseOf(b) - pulseOf(a)) * amount;
   return params;
 }
 
@@ -247,11 +249,12 @@ export function createBackground(fxCanvas, feedbackCanvas) {
     ctx.restore();
   }
 
-  function drawEmissions(recent, shapes, time) {
+  function drawEmissions(recent, shapes, time, strength) {
     const { centreX, centreY, scopeRadius, dpr } = geometry,
       toCanvas = (scopeRadius / SCOPE_RADIUS) * SHAPE_SCALE;
     let pulse = 0;
     for (const h of recent) if (isHand(h.voice)) pulse = Math.max(pulse, Math.exp(-h.age / PULSE_DECAY));
+    pulse *= strength;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const { voice, drawn } of shapes) {
@@ -370,7 +373,7 @@ export function createBackground(fxCanvas, feedbackCanvas) {
       layer.draw(ctx, { ...frame, mode: scene.mode(bar - scene.start), barStart: bar });
     } else {
       if (clock.step > 0 && clock.step < FEEDBACK_MAX_STEP && hasFrame) drawFeedback(params, clock.step);
-      drawEmissions(recent, shapes, clock.time);
+      drawEmissions(recent, shapes, clock.time, params.pulse);
     }
     if (SCENE_LOOKS[params.sceneId].moire) drawMoire(position, clock.time);
     if (params.strobe)
