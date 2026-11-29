@@ -132,10 +132,10 @@ function clap(spec, rate) {
 
 // ---------- grave: the 808 bass, a sine with its octave, driven so its harmonics sit at 80 to 300 Hz ----------
 // `octave`: level of the second harmonic beside the fundamental (the references' bass is strongest
-// there); `drive`: the saturation; `blip`: how sharp the attack starts, falling in `blipSeconds`.
+// there, so it is over 1: the weight sits at 110 Hz, not under 60, #88); `drive`: the saturation; `blip`: how sharp the attack starts, falling in `blipSeconds`.
 const BASSES = [
-  { octave: 0.7, third: 0.3, drive: 1.3, blip: 1.2 },
-  { octave: 0.8, third: 0.25, drive: 1.2, blip: 1 },
+  { octave: 1.5, third: 0.2, drive: 1.3, blip: 1.2 },
+  { octave: 1.6, third: 0.18, drive: 1.2, blip: 1 },
 ];
 const BASS = { seconds: 1.3, peak: 0.9, blipSeconds: 0.018, attack: 0.004, decay: 1.1, third: 3 };
 export const BASS_ROOTS = [31, 33, 34, 38, 40, 41, 45]; // G1 to A2: every root the bass line plays, and its octave slide
