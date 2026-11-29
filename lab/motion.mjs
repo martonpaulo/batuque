@@ -1,9 +1,11 @@
 // Measure how much a show's background moves in each scene, whether that follows the music's energy,
 // and whether anything flashes, through the real page (#63).
-// usage: node lab/motion.mjs <id>... [--seconds N] [--shots DIR] [--window WIDTHxHEIGHT]
-//   --seconds: how long to measure in the middle of each scene (default 3); a number longer than a
-//              scene measures it all but the 0.2 s at each end. Each scene is measured alone, so a
-//              second that crosses a scene change is in no measurement
+// usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT]
+//   --seconds: how long to measure in the middle of each scene (default 3); a number as long as a
+//              scene or longer measures it from its first frame to one second into the next scene,
+//              so every second of the show, a second that crosses a scene change too, is in a
+//              measurement (#76)
+//   --scenes: only these scenes, by id (default: every scene)
 //   --window: the window's size in CSS px (default 393x852, a phone)
 //   --shots: a folder for one picture of the stage per scene, as the viewer sees it while it plays
 // It draws each frame with `window.baque.frame`, the call the video export makes, with motion on,
@@ -29,20 +31,20 @@ const VIEWPORT = { width: 393, height: 852, deviceScaleFactor: 1 }; // a phone, 
 const SHOT_SCALE = 2; // pictures a person reads are twice as sharp
 const READY_MS = 60000;
 const DEFAULT_SECONDS = 3;
-const SCENE_EDGE = 0.2; // seconds kept clear of a scene's ends
+const OVERLAP = 1; // seconds of the next scene a whole scene's measurement takes in: the window a flash is counted in
 const LIGHTNESS_STEP = 1; // one L* is about the least difference an eye sees
 const FLASH_CHANGE = 0.1; // relative luminance (WCAG 2.3.1, general flash)
 const FLASH_DARK_LIMIT = 0.8; // the darker state of a flash is below this
 const FLASHES_ALLOWED = 3;
 const FIELD = { width: 341, height: 256 }; // CSS px: the 10° field of view of WCAG 2.3.1's general flash threshold
-const FIELD_LIMIT = 0.25; // the share of a field that may flash more than FLASHES_ALLOWED times a second
+export const FIELD_LIMIT = 0.25; // the share of a field that may flash more than FLASHES_ALLOWED times a second
 const PERCENT = 100;
 const CIE = { kappa: 903.3, epsilon: 0.008856, scale: 116, offset: 16 }; // the constants of L*
 
-/** The command line as { ids, seconds, shots, viewport }, or null when it cannot be read. */
+/** The command line as { ids, seconds, scenes, shots, viewport }, or null when it cannot be read. */
 export function parseArguments(words) {
   const ids = [],
-    options = { seconds: DEFAULT_SECONDS, shots: null, viewport: { width: VIEWPORT.width, height: VIEWPORT.height } };
+    options = { seconds: DEFAULT_SECONDS, scenes: null, shots: null, viewport: { width: VIEWPORT.width, height: VIEWPORT.height } };
   for (let i = 0; i < words.length; i++) {
     const size = words[i] === '--window' && /^([1-9]\d*)x([1-9]\d*)$/.exec(words[i + 1] ?? '');
     if (!words[i].startsWith('--')) ids.push(words[i]);
@@ -50,7 +52,8 @@ export function parseArguments(words) {
     else if (size) {
       options.viewport = { width: Number(size[1]), height: Number(size[2]) };
       i++;
-    } else if (words[i] === '--shots' && words[i + 1] && !words[i + 1].startsWith('--')) options.shots = words[++i];
+    } else if (words[i] === '--scenes' && words[i + 1] && !words[i + 1].startsWith('--')) options.scenes = words[++i].split(',');
+    else if (words[i] === '--shots' && words[i + 1] && !words[i + 1].startsWith('--')) options.shots = words[++i];
     else return null;
   }
   return ids.length ? { ids, ...options } : null;
@@ -181,6 +184,16 @@ export function summarise(frames, fps = FPS, area = null) {
   };
 }
 
+/**
+ * The seconds of the show a scene's measurement draws: { from, span }. A scene ({ start, length },
+ * seconds) asked for `seconds` shorter than itself is measured in its middle; else from its first
+ * frame to OVERLAP into the next scene, never past the show's `end` (#76).
+ */
+export function spanOf(scene, seconds, end) {
+  if (seconds < scene.length) return { from: scene.start + (scene.length - seconds) / 2, span: seconds };
+  return { from: scene.start, span: Math.min(scene.length + OVERLAP, end - scene.start) };
+}
+
 /** Pearson's r of two lists of the same length; 0 when either does not vary. */
 export function correlation(xs, ys) {
   const mean = list => list.reduce((sum, value) => sum + value, 0) / list.length,
@@ -226,7 +239,11 @@ async function drawFrames(from, span, fps, warmUp, grid) {
   return { frames, energy: energy / frames.length };
 }
 
-async function measureShow(browser, url, id, { seconds, shots, viewport }) {
+/**
+ * Measure one show through the page and return a row per scene measured: its id and what
+ * `summarise` gives. `say` takes each printed line (the flash test passes none, #76).
+ */
+export async function measureShow(browser, url, id, { seconds = DEFAULT_SECONDS, scenes: only = null, shots = null, viewport = {} }, say = console.log) {
   const page = await browser.newPage();
   try {
     await page.setViewport({ ...VIEWPORT, ...viewport, ...(shots ? { deviceScaleFactor: SHOT_SCALE } : {}) });
@@ -248,16 +265,18 @@ async function measureShow(browser, url, id, { seconds, shots, viewport }) {
     const grid = { width: GRID_WIDTH, height: Math.round((GRID_WIDTH * stage.height) / stage.width) },
       cell = { width: stage.width / grid.width, height: stage.height / grid.height },
       area = { grid, field: { width: Math.round(FIELD.width / cell.width), height: Math.round(FIELD.height / cell.height) } };
-    console.log(`\n${id} (stage ${Math.round(stage.width)} by ${Math.round(stage.height)} px, ${grid.width} by ${grid.height} cells)`);
+    say(`\n${id} (stage ${Math.round(stage.width)} by ${Math.round(stage.height)} px, ${grid.width} by ${grid.height} cells)`);
     const rows = [];
-    for (const scene of scenes) {
-      const span = Math.min(seconds, Math.max(SCENE_EDGE, scene.length - 2 * SCENE_EDGE)),
-        from = scene.start + (scene.length - span) / 2;
+    const unknown = (only ?? []).filter(name => !scenes.some(scene => scene.id === name));
+    if (unknown.length) throw new Error(`${id} has no scene ${unknown.join(', ')}: its scenes are ${scenes.map(scene => scene.id).join(', ')}`);
+    const end = Math.max(...scenes.map(scene => scene.start + scene.length));
+    for (const scene of only ? scenes.filter(each => only.includes(each.id)) : scenes) {
+      const { from, span } = spanOf(scene, seconds, end);
       const { frames, energy } = await page.evaluate(drawFrames, from, span, FPS, WARM_UP, grid);
-      const row = { ...summarise(frames, FPS, area), energy };
+      const row = { id: scene.id, ...summarise(frames, FPS, area), energy };
       rows.push(row);
       const percent = share => `${(share * PERCENT).toFixed(share > 0 && share < 1 / PERCENT ? 1 : 0).padStart(3)} %`;
-      console.log(
+      say(
         `  ${scene.id.padEnd(14)} energy ${energy.toFixed(2)} | moving ${percent(row.moving)} | change ${(row.change * PERCENT).toFixed(1).padStart(6)} | flashes ${row.flashes}, over ${FLASHES_ALLOWED} in ${percent(row.flashing)} of cells | worst 10° field ${percent(row.field.share)}${row.field.share ? ` at ${(from + row.field.at).toFixed(1)} s` : ''}`,
       );
       if (shots) {
@@ -267,7 +286,7 @@ async function measureShow(browser, url, id, { seconds, shots, viewport }) {
     }
     const moving = rows.map(row => row.moving),
       field = Math.max(...rows.map(row => row.field.share));
-    console.log(
+    say(
       `  change follows energy: r = ${correlation(
         rows.map(row => row.energy),
         rows.map(row => row.change),
@@ -275,6 +294,7 @@ async function measureShow(browser, url, id, { seconds, shots, viewport }) {
         2,
       )}; moving from ${(Math.min(...moving) * PERCENT).toFixed(0)} % to ${(Math.max(...moving) * PERCENT).toFixed(0)} %; most flashes ${Math.max(...rows.map(row => row.flashes))}; largest 10° field ${(field * PERCENT).toFixed(0)} %, ${field > FIELD_LIMIT ? 'over' : 'within'} the limit of ${FIELD_LIMIT * PERCENT} %`,
     );
+    return rows;
   } finally {
     await page.close();
   }
@@ -283,7 +303,7 @@ async function measureShow(browser, url, id, { seconds, shots, viewport }) {
 async function main() {
   const parsed = parseArguments(process.argv.slice(2));
   if (!parsed) {
-    console.error('usage: node lab/motion.mjs <id>... [--seconds N] [--shots DIR] [--window WIDTHxHEIGHT]');
+    console.error('usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT]');
     process.exit(2);
   }
   const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
