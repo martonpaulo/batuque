@@ -52,17 +52,39 @@ function waveMarkup(option) {
 }
 
 const LEAST_FIT = 0.2; // of a large name's own size: it is never drawn under the stage's label size
+const FIT_STEP = 1 / PERCENT; // a name that is still too wide is drawn this much smaller, and measured again
+
+/**
+ * How wide a name's text is drawn and how wide its box is, in px with their fractions: `scrollWidth`
+ * and `clientWidth` are whole pixels, and read a box of 247.5 px as 248.
+ */
+function widthsOf(name) {
+  const text = document.createRange();
+  text.selectNodeContents(name);
+  return { needs: text.getBoundingClientRect().width, room: name.getBoundingClientRect().width };
+}
 
 /**
  * Draw each large name of the readout smaller until it fits the readout's width (#77): a name of one
  * long word («SAMPLER», «GUITARRA») ran off the stage. The size is the stylesheet's, times `--fit`.
+ * The first `--fit` is in proportion, and the name is then measured as drawn, and drawn a step
+ * smaller while it is still wider than its box (#89): a text's width is not in proportion to its
+ * size where a browser draws each letter on a whole pixel (Chromium on Linux, in a window of one
+ * device pixel a CSS pixel), so the size in proportion left «GUITARRA» 1.5 px past its box there.
  */
 function fitNames(element) {
   for (const name of element.querySelectorAll('.big')) {
     name.style.removeProperty('--fit');
-    const room = name.clientWidth,
-      needs = name.scrollWidth;
-    if (needs > room && room > 0) name.style.setProperty('--fit', Math.max(LEAST_FIT, Math.floor((room / needs) * PERCENT) / PERCENT).toFixed(2));
+    const { needs, room } = widthsOf(name);
+    if (needs <= room || room <= 0) continue;
+    const full = getComputedStyle(name).fontSize;
+    let fit = Math.max(LEAST_FIT, Math.floor((room / needs) * PERCENT) / PERCENT);
+    name.style.setProperty('--fit', fit.toFixed(2));
+    if (getComputedStyle(name).fontSize === full) continue; // the stylesheet sizes this name without --fit (the maracatu's): no step makes it narrower
+    while (fit > LEAST_FIT && widthsOf(name).needs > room) {
+      fit = Math.max(LEAST_FIT, fit - FIT_STEP);
+      name.style.setProperty('--fit', fit.toFixed(2));
+    }
   }
 }
 

@@ -41,6 +41,7 @@ const EXPORT_FRAME = { width: 1080, height: 1920 }; // tools/export-video.mjs, t
 const COPY_ALFAIA = COPY.read.alfaia.toUpperCase(),
   COPY_PRINCIPAL = COPY.voices.main.toUpperCase();
 const SOUND_DELAY_MS = 600; // holds every sample back, so Space lands while they decode
+const NAME_SPACING_PX = 3; // between the letters of a card's name, in the test of its fit: a width that follows no size (#89)
 // A loaded machine takes over half a minute to open a page (a landing gate beside other builds failed
 // twice on the browser's own 30 seconds): the limit is for a page that is stuck, never for a slow one.
 const PAGE_OPEN_MS = 120000;
@@ -926,6 +927,46 @@ test('every show keeps the scale’s room between groups, rows, legends and labe
       `${show}: a graphic's second group under its label`,
     );
   }
+});
+
+// #89: the fit read a name's width once, at its full size, set its size in proportion and never
+// measured the result. Chromium on Linux draws each letter on a whole pixel in a window of one
+// device pixel a CSS pixel, so a text's width is not in proportion to its size there: «GUITARRA» was
+// drawn 1.5 px past its box on CI, and inside it on the Mac, which places letters on fractions of a
+// pixel. A space between letters set in px follows no size on any platform: with it, a size in
+// proportion leaves the name wider than its box wherever the test runs.
+test('a card’s name is fitted by measure: it stays inside its box when its width is not in proportion to its size', async () => {
+  const { page, errors } = await openPage(PHONES[0], { query: '?ritmo=manguebeat', still: true });
+  await page.addStyleTag({ content: `.read .big { letter-spacing: ${NAME_SPACING_PX}px; }` });
+  const { start, bars } = MANGUE_SCENES.find(scene => scene.id === 'retorno');
+  const names = await page.evaluate(
+    (start, bars) =>
+      Array.from({ length: bars }, (_, bar) => {
+        window.baque.render(start + bar + 0.5);
+        const name = document.querySelector('#read [data-entry] .big'),
+          text = document.createRange();
+        text.selectNodeContents(name);
+        return {
+          name: name.textContent,
+          fit: Number(name.style.getPropertyValue('--fit') || 1),
+          past: text.getBoundingClientRect().right - document.getElementById('read').getBoundingClientRect().right,
+        };
+      }),
+    start,
+    bars,
+  );
+  assert.deepEqual(
+    names.filter(({ past }) => past > 0).map(({ name, past }) => `«${name}» is drawn ${past.toFixed(2)} px past the readout`),
+    [],
+  );
+  // what the test must have seen: the two names that are wider than the readout, each drawn smaller
+  for (const name of ['sampler', 'guitarra'])
+    assert.ok(
+      names.some(fitted => fitted.name === name && fitted.fit < 1),
+      `«${name}» was not drawn smaller`,
+    );
+  assert.deepEqual(errors, []);
+  await page.close();
 });
 
 // #61: the key's height follows its text, so the lanes canvas can change height with no stage resize
