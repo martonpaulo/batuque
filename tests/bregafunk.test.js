@@ -437,7 +437,7 @@ test('the lata\u2019s rays are drawn only in the band of the wheel, clear of the
   const ctx = new Proxy({}, { get: (_target, key) => record[key] ?? (() => {}), set: () => true });
   const layer = createBregafunkBackground(),
     { barSeconds } = meterOf(BREGAFUNK),
-    scene = show.sceneById('palmas');
+    scene = show.sceneById('batida');
   for (let frame = 0; frame < scene.bars * barSeconds * FPS; frame++) {
     const time = scene.start * barSeconds + frame / FPS,
       position = time / barSeconds,
