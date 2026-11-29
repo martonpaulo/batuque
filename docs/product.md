@@ -147,7 +147,10 @@ The rules every rhythm package in `src/rhythms/` follows.
   and muted rose, bregafunk in purple, magenta and gold. An instrument's colour, which also writes
   its name, has at least 4.5:1 against the stage's base colour; a palette colour under it is made
   lighter ([#68](https://github.com/martonpaulo/batuque/issues/68), D48). The approved backgrounds are a sketch to
-  improve, not a finished design. Flashes stay within WCAG 2.3.1. A background moves through the
+  improve, not a finished design. Flashes stay within WCAG 2.3.1: in the maracatu's Martelo and
+  Final the echoed shapes take 0.3 of a hand's hit (`pulse` in the scene's look), and
+  `tests/maracatu-flash.test.js` measures the scenes with the fastest echo through the page
+  ([#76](https://github.com/martonpaulo/batuque/issues/76), D50). A background moves through the
   whole show and follows the music: faster and stronger where the music is busy, slower and softer
   where it is calm ([#63](https://github.com/martonpaulo/batuque/issues/63)). The engine gives every
   painter the music's energy and an energy clock, both read from the timeline at the show position

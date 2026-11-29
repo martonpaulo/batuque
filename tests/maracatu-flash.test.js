@@ -1,0 +1,43 @@
+// The maracatu's background stays inside the flash limit the owner set (#76): at most a quarter of
+// a 10° field of view flashes more than three times in one second (WCAG 2.3.1; docs/product.md,
+// Limits the owner set). Measured through the page with the motion lab, as a viewer sees it.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
+import { backgroundAt, SCENE_LOOKS } from '../src/background.js';
+import { SCENES } from '../src/show.js';
+import { openBrowser } from './support/browser.js';
+
+const WHOLE = Number.MAX_SAFE_INTEGER; // seconds: longer than any scene, so each is measured whole
+const FAST_ZOOM = 1; // a look whose echo grows by this much a second or more throws its shapes across the field
+// shortcut: only the scenes with the fastest echo are measured here, the ones nearest the limit (the
+// others measured 15 % or less on 2026-11-29); the whole show takes four minutes, so measure it with
+// `node lab/motion.mjs maracatu --seconds 600` when a change touches another scene's look.
+const FAST = SCENES.filter(scene => SCENE_LOOKS[scene.id].zoom >= FAST_ZOOM).map(scene => scene.id);
+
+test('the scenes with the fastest echo stay inside the flash limit, each whole and across its change of scene', async () => {
+  assert.deepEqual(FAST, ['marcacao', 'martelo', 'trovao', 'finale']);
+  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
+  try {
+    const rows = await measureShow(browser, server.url, 'maracatu', { seconds: WHOLE, scenes: FAST }, () => {});
+    assert.deepEqual(
+      rows.map(row => row.id),
+      FAST,
+    );
+    for (const row of rows)
+      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes more than three times in a second`);
+  } finally {
+    await close();
+  }
+});
+
+test('the echoed shapes take a hand’s hit in full, but in the two scenes that passed the limit, and a crossfade mixes the two', () => {
+  const calmed = Object.keys(SCENE_LOOKS).filter(id => SCENE_LOOKS[id].pulse !== undefined);
+  assert.deepEqual(calmed, ['martelo', 'finale']);
+  const [martelo, trovao] = ['martelo', 'trovao'].map(id => SCENES.find(scene => scene.id === id));
+  const inside = backgroundAt(martelo.start + martelo.bars / 2).pulse,
+    change = backgroundAt(trovao.start).pulse;
+  assert.equal(inside, SCENE_LOOKS.martelo.pulse);
+  assert.ok(inside < change && change < 1, `the change of scene mixes ${inside} and 1: ${change}`);
+  assert.equal(backgroundAt(trovao.start + trovao.bars / 2).pulse, 1);
+});
