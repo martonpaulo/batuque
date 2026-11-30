@@ -68,6 +68,8 @@ Long-running work follows the `skd-project-standards` skill's `references/long-r
 
 ## Scope, reuse, and implementation
 
+- Decide small choices (defaults, which sounds, colours) without asking the owner (2026-11-30).
+- Before showing anything to the owner, check the felt tempo against the genre (the owner limit in `docs/product.md`, D17) and how real the sounds are (2026-11-30).
 - Preserve behavior outside the task and unrelated or uncommitted user changes.
 - Follow the patterns this project already repeats. When a change would break a recorded pattern or establish a new one, stop and ask first, naming the existing pattern, the proposed one, and why the existing one does not fit.
 - When a change sets or fixes a pattern, the same delivery adds the cheapest automatic check that guards it: a lint or type rule, a test over the repository, a gate script. A check larger than the fix becomes its own issue, linked from the change ([martonpaulo/skill-deck#732](https://github.com/martonpaulo/skill-deck/issues/732)).
@@ -154,6 +156,7 @@ Shape every message and ask the owner as Skill Deck's global rules define (`glob
 
 - Temporary is the default; retention is an explicit exception. Remove only temporary files the current task created, keeping deliverables and failure evidence, never pre-existing artifacts, fixtures, baselines, or logs, and never version caches, logs, coverage, or build output.
 - Stop only processes the session started, never the user's pre-existing ones.
+- Keep one local server, on port `8010`; reuse it instead of starting another (2026-11-30).
 
 ## Git and releases
 
