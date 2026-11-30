@@ -12,9 +12,9 @@
     "export": "node tools/export-video.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@puppeteer/browsers": "3.2.7",
-    "puppeteer-core": "^25.18.1"
+    "@biomejs/biome": "2.6.9",
+    "@puppeteer/browsers": "3.3.0",
+    "puppeteer-core": "^25.19.0"
   },
   "packageManager": "pnpm@11.7.0"
 }
