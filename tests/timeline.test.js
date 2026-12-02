@@ -217,14 +217,18 @@ test('strokes that sound together count as one sound, and a thin passage reads a
 });
 
 test('each show has calm and busy scenes for the background to follow', () => {
-  // the shows whose background reads the energy: the maracatu's has its own speed for each scene
+  // the shows whose background reads the energy: the maracatu's has its own speed for each scene.
+  // The frevo's round-two form plays the whole orchestra in every scene (D31, #91): its calm is the
+  // stop, the rolls and the last chord, so its bars are read, not its scenes.
+  const BY_BAR = ['frevo'];
   for (const rhythm of RHYTHMS.filter(candidate => candidate.background)) {
-    const show = createShow(rhythm);
-    const mean = scene => [...Array(scene.bars * 4).keys()].reduce((sum, i) => sum + show.energyAt(scene.start + i / 4), 0) / (scene.bars * 4);
-    const means = show.SCENES.map(mean);
+    const show = createShow(rhythm),
+      byBar = BY_BAR.includes(rhythm.id);
+    const mean = (start, bars) => [...Array(bars * 4).keys()].reduce((sum, i) => sum + show.energyAt(start + i / 4), 0) / (bars * 4);
+    const means = byBar ? [...Array(show.TOTAL_BARS).keys()].map(bar => mean(bar, 1)) : show.SCENES.map(scene => mean(scene.start, scene.bars));
     assert.ok(
       Math.max(...means) - Math.min(...means) >= 0.3,
-      `${rhythm.id}: scene energies from ${Math.min(...means).toFixed(2)} to ${Math.max(...means).toFixed(2)}`,
+      `${rhythm.id}: ${byBar ? 'bar' : 'scene'} energies from ${Math.min(...means).toFixed(2)} to ${Math.max(...means).toFixed(2)}`,
     );
   }
 });

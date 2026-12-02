@@ -1171,13 +1171,14 @@ test('the rhythm selector stays out of the page with one rhythm', async () => {
   }
 });
 
+const FREVO_BARS = 100; // the round-two form (#91)
 test('?ritmo=frevo plays the frevo show on an 8-step wheel, every bar drawn without an error', async () => {
   const pages = await Promise.all([PHONES[0], DESKTOP].map(viewport => openPage(viewport, { query: '?ritmo=frevo' })));
   for (const { page, errors } of pages) {
-    assert.equal(await page.evaluate(() => window.baque.TOTAL), 104);
+    assert.equal(await page.evaluate(() => window.baque.TOTAL), FREVO_BARS);
     assert.equal(await page.$$eval('#scope text[fill-opacity]', texts => texts.filter(t => /^\d+$/.test(t.textContent)).length), 8);
     assert.equal(await page.$eval('#scope', svg => svg.getAttribute('aria-label')), 'Roda de 8 semicolcheias com um anel por instrumento');
-    for (let at = 0; at < 104; at += 0.37) await page.evaluate(position => window.baque.render(position), at);
+    for (let at = 0; at < FREVO_BARS; at += 0.37) await page.evaluate(position => window.baque.render(position), at);
     assert.deepEqual(errors, [], 'no console error on either viewport');
     await page.close();
   }
@@ -1820,7 +1821,8 @@ const nowNotes = page =>
 const pressedValves = page => page.$$eval('#graphic [data-valve][data-pressed="true"]', valves => valves.map(valve => Number(valve.dataset.valve)));
 const valveNote = page => page.$eval('#graphic [data-note]', name => name.textContent);
 const cursorOf = page => page.$eval('#graphic [data-cursor]', cursor => [cursor.dataset.staff, Number(cursor.getAttribute('x1'))]);
-const [F_SHARP_4, G4_DEGREE, D5_DEGREE] = [31, 32, 36]; // a note's place among the seven of each octave
+const [F_SHARP_4, G4_DEGREE, B4_DEGREE, D5_DEGREE] = [31, 32, 34, 36]; // a note's place among the seven of each octave
+const HEADS_ON_BUSIEST_PAGE = 14; // a quarter tied to a sixteenth and two sixteenths; three; six; and a half note
 
 for (const viewport of [PHONES[0], DESKTOP])
   test(`the frevo draws the tune's score and the trompete's valves in the main square, at ${viewport.width} px`, async () => {
@@ -1828,50 +1830,54 @@ for (const viewport of [PHONES[0], DESKTOP])
     assert.equal(await page.$eval('#stage', stage => stage.classList.contains('has-graphic')), true);
     assert.match(await page.$eval('#graphic svg', svg => `${svg.getAttribute('role')}: ${svg.getAttribute('aria-label')}`), /^img: Partitura: .*Pistos: /);
     assert.deepEqual(await page.$$eval('#graphic [data-graphic]', groups => groups.map(group => group.dataset.graphic)), ['partitura', 'pistos']);
-    // a scene with no tune: its four bars are four whole rests, no note is lit and no valve is pressed
-    await frevoAt(page, 'caixa', 0.3);
+    // a page with no tune (the Base's second): its four bars are four whole rests, no note is lit and no valve is pressed
+    await frevoAt(page, 'base', 4.3);
     assert.deepEqual(await page.$$eval('#graphic [data-rest]', rests => rests.map(rest => rest.dataset.rest)), ['8', '8', '8', '8']);
     assert.deepEqual([await nowNotes(page), await pressedValves(page), await valveNote(page)], [[], [], '']);
-    // the tune: the note that sounds is lit, and the cursor is on its staff
-    const palhetas = frevoStart('palhetas');
-    await frevoAt(page, 'palhetas', 1 + 1.5 / 8);
-    assert.deepEqual(await nowNotes(page), [`${palhetas + 1}:0:${D5_DEGREE}`]);
-    assert.equal((await cursorOf(page))[0], '0');
-    // the second staff: a sharp the key lacks is written before its note
-    await frevoAt(page, 'palhetas', 3 + 6.5 / 8);
-    assert.deepEqual(await nowNotes(page), [`${palhetas + 3}:6:${F_SHARP_4}`]);
-    assert.equal(await page.$eval(`#graphic [data-bar="${palhetas + 3}"][data-step="6"]`, note => note.dataset.accidental), '1');
+    // the tune, a bar after the scene's pick-up bar: the note that sounds is lit, and the cursor is on its staff, the page's second
+    const tune = frevoStart('entrada') + 1,
+      final = frevoStart('final');
+    await frevoAt(page, 'entrada', 2 + 1.5 / 8);
+    assert.deepEqual(await nowNotes(page), [`${tune + 1}:0:${D5_DEGREE}`]);
     assert.equal((await cursorOf(page))[0], '1');
-    // the next page: a note held over the bar line lights on both sides of it
-    await frevoAt(page, 'palhetas', 7 + 1.5 / 8);
-    assert.deepEqual(await nowNotes(page), [`${palhetas + 6}:6:${G4_DEGREE}`, `${palhetas + 7}:0:${G4_DEGREE}`]);
+    // the next page's first staff: a sharp the key lacks is written before its note
+    await frevoAt(page, 'entrada', 4 + 6.5 / 8);
+    assert.deepEqual(await nowNotes(page), [`${tune + 3}:6:${F_SHARP_4}`]);
+    assert.equal(await page.$eval(`#graphic [data-bar="${tune + 3}"][data-step="6"]`, note => note.dataset.accidental), '1');
+    assert.equal((await cursorOf(page))[0], '0');
+    // a note tied over a page turn stays lit on the new page, which shows its own four bars
+    await frevoAt(page, 'entrada', 8 + 1.5 / 8);
+    assert.deepEqual(await nowNotes(page), [`${tune + 7}:0:${G4_DEGREE}`]);
     assert.deepEqual(
       await page.$$eval('#graphic [data-bar]', pieces => [...new Set(pieces.map(piece => Number(piece.dataset.bar)))]),
-      [4, 5, 6, 7].map(bar => palhetas + bar),
+      [7, 8, 9, 10].map(bar => tune + bar),
     );
-    // the valves: an open note names itself with no valve down; then two valves, then one
-    await frevoAt(page, 'metais', 1 + 2.5 / 8);
+    // the last chord, held over the bar line: it lights on both sides of it
+    await frevoAt(page, 'final', 19 + 1.5 / 8);
+    assert.deepEqual(await nowNotes(page), [`${final + 18}:0:${B4_DEGREE}`, `${final + 19}:0:${B4_DEGREE}`]);
+    // the valves, in the metais' answers of Lá e cá: an open note names itself with no valve down; then two valves, then one
+    await frevoAt(page, 'la-e-ca', 2 + 2.5 / 8);
     assert.deepEqual([await pressedValves(page), await valveNote(page)], [[], 'SI♭']);
-    await frevoAt(page, 'metais', 1 + 5.5 / 8);
+    await frevoAt(page, 'la-e-ca', 2 + 5.5 / 8);
     assert.deepEqual([await pressedValves(page), await valveNote(page)], [[1, 2], 'SOL']);
-    await frevoAt(page, 'metais', 3 + 2.5 / 8);
+    await frevoAt(page, 'la-e-ca', 4 + 2.5 / 8);
     assert.deepEqual([await pressedValves(page), await valveNote(page)], [[2], 'LÁ']);
-    await frevoAt(page, 'metais', 3 + 5.5 / 8);
+    await frevoAt(page, 'la-e-ca', 4 + 5.5 / 8);
     assert.deepEqual([await pressedValves(page), await valveNote(page)], [[2, 3], 'FÁ♯']);
     await assertLabelSizes(page);
-    // the busiest bar of the tune (six notes, two accidentals): no notehead on another, and nothing outside the main circle
-    await frevoAt(page, 'palhetas', 13 + 0.5 / 8);
+    // the page of the busiest bar of the tune (six notes, two accidentals): no notehead on another, and nothing outside the main circle
+    await frevoAt(page, 'entrada', 14 + 0.5 / 8);
     const { marks: heads } = await drawnBoxes(page, '#graphic [data-degree] > ellipse');
-    assert.equal(heads.length, 11); // three, six, and the half note tied to a quarter
+    assert.equal(heads.length, HEADS_ON_BUSIEST_PAGE);
     await assertClear(page, heads, 'noteheads');
     // no accidental and no rest stands on a sign of another note: on this page, on the one with a rest after a flag
     // and on the one with a natural after a flag
     for (const [bar, at] of [
-      [13, 0.5 / 8],
-      [3, 0.5 / 8],
-      [7, 0.5 / 8],
+      [14, 0.5 / 8],
+      [4, 0.5 / 8],
+      [8, 0.5 / 8],
     ]) {
-      await frevoAt(page, 'palhetas', bar + at);
+      await frevoAt(page, 'entrada', bar + at);
       const marks = await page.$$eval('#graphic [data-mark]:not([data-mark=""])', all =>
         all.map(mark => {
           const { left, right, top, bottom } = mark.getBoundingClientRect(),
@@ -1892,20 +1898,20 @@ for (const viewport of [PHONES[0], DESKTOP])
 test('with reduced motion the frevo cursor stands on the note that holds the show, and a muted saxofone or trompete shows disabled', async () => {
   const { page, errors } = await openStill('?ritmo=frevo');
   // inside a dotted quarter the cursor does not move
-  await frevoAt(page, 'palhetas', 1 + 0.5 / 8);
+  await frevoAt(page, 'entrada', 2 + 0.5 / 8);
   const [, early] = await cursorOf(page);
-  await frevoAt(page, 'palhetas', 1 + 4.5 / 8);
+  await frevoAt(page, 'entrada', 2 + 4.5 / 8);
   assert.equal((await cursorOf(page))[1], early);
-  await frevoAt(page, 'palhetas', 1 + 6.5 / 8); // the next note
+  await frevoAt(page, 'entrada', 2 + 6.5 / 8); // the next note
   assert.ok((await cursorOf(page))[1] > early);
   // the saxofone muted (the volume a desktop viewer stored): the score is dimmed and no note lights
   await reloadMuted(page, 'sax');
-  await frevoAt(page, 'palhetas', 1 + 1.5 / 8);
+  await frevoAt(page, 'entrada', 2 + 1.5 / 8);
   assert.equal(await page.$eval('#graphic [data-graphic="partitura"]', group => group.getAttribute('opacity')), '0.38');
   assert.deepEqual(await nowNotes(page), []);
   // the trompete muted: its valves are dimmed, none goes down and no name shows
   await reloadMuted(page, 'trompete');
-  await frevoAt(page, 'metais', 1 + 5.5 / 8);
+  await frevoAt(page, 'la-e-ca', 2 + 5.5 / 8);
   assert.equal(await page.$eval('#graphic [data-graphic="pistos"]', group => group.getAttribute('opacity')), '0.38');
   assert.deepEqual([await pressedValves(page), await valveNote(page)], [[], '']);
   assert.deepEqual(errors, []);

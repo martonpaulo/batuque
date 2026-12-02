@@ -1,7 +1,8 @@
 // Frevo: everything the engine plays and shows that belongs to this rhythm. An instrumental frevo in
-// the lyrical, minor-key vein of a frevo de bloco, played by a frevo orchestra: surdo, caixa and
-// pandeiro, the tuba on the bass, the palhetas (saxofones and clarinete) singing the tune and the
-// metais (trompetes and trombones) answering. 2/4 at one tempo, an 8-step wheel, one bar per turn.
+// the lyrical, minor-key vein of a frevo de bloco, at the pace of a frevo de rua, played by a frevo
+// orchestra: surdo, caixa and pandeiro, the tuba on the bass, the palhetas (saxofones and clarinete)
+// and the metais (trompetes and trombones). The orchestra enters whole on the pick-up, and its
+// opening gesture is the fanfare that returns. 2/4 at one tempo, an 8-step wheel, one bar per turn.
 // Positions are sixteenths of the bar (0–7). The melodies are original to this project; choices and
 // sources are in docs/frevo.md.
 import { label, notation, row, stat, stats } from '../readout-markup.js';
@@ -12,7 +13,7 @@ import { createFrevoGraphics, FREVO_GRAPHICS } from './frevo-graphics.js';
 import { sceneStarts, straightMeter } from './meter.js';
 import { recordedChoices, studioSounds, takes } from './studio-kit.js';
 
-const BPM = 125; // the reference's tempo, inside the frevo-canção range (docs/frevo.md, Music)
+const BPM = 144; // the middle of the four references' tempos (docs/frevo.md, Round two)
 const BEATS_PER_BAR = 2;
 const STEPS_PER_BEAT = 4;
 const STEPS_PER_BAR = BEATS_PER_BAR * STEPS_PER_BEAT;
@@ -32,7 +33,7 @@ const GHOST = 0.45;
 // greens, the rest in the flag colours, the caixa's chrome near white. Each one keeps at least 3:1
 // on the wheel's face.
 const COLOR = {
-  surdo: FREVO_PALETTE.red,
+  surdo: '#f04a40', // the palette's red, lifted: its name reads at 4.5:1 on the frevo's ground
   tarol: '#e6ecff', // chrome
   pandeiro: '#5b93ff', // the palette's blue, lifted to read on the dark wheel
   tuba: '#d98a2b', // deep brass
@@ -151,9 +152,12 @@ function partBelow(midi, harmony) {
 // Part A, 16 bars in G minor: two-bar gestures, a sung note and then a long one (the metais answer
 // under it); bars 3 and 4 repeat 1 and 2 a step lower; the note of bar 8 arrives on the last
 // eighth of bar 7 (the bambeando); bars 9 to 12 climb to the top over G7 and Cm (the Alto da Sé,
-// on the IV degree); a cadence through A7 and D7 closes it.
+// on the IV degree); a cadence through A7 and D7 closes it. Its last note ends in the sixteenth
+// bar, where the pick-up of what comes next sounds.
 const REST = '. . . . . . . .';
+const HOLD = '- - - - - - - -'; // the note of the bar before, through the whole bar
 const PICKUP_A = '. . . . d4 - g4 a4';
+const PICKUP_A_HIGH = '. . . . d5 - g4 a4'; // the trompetes' pick-up: they have no take near d4, so its first note is an octave up
 const PART_A = [
   'bb4 - - - a4 - g4 -',
   'd5 - - - - - c5 bb4',
@@ -171,11 +175,15 @@ const PART_A = [
   'a4 - cs5 e5 d5 - c5 a4',
   'g4 - - - - - - -',
 ];
-const A_BARS = PART_A.length + 1;
 const A_CHORDS = ['Gm', 'Gm', 'D7', 'D7', 'D7', 'D7', 'Gm', 'Gm', 'G7', 'G7', 'Cm', 'Cm', 'Gm', 'A7|D7', 'Gm'];
-const ALTO_DA_SE = { from: 8, to: 12 }; // bars 9 to 12 of each part
-const A_END = '- - - - . . . .';
-const A_TO_B = '- - - . f4 - bb4 c5'; // the pickup of the second part
+const ALTO_DA_SE = { from: 9, to: 12 }; // bars 9 to 12 of each part
+// The fanfare, the tune a listener hums: the pick-up and the first two bars of the first part. In
+// these bars of a scene that opens with it, the whole orchestra plays it in unison and octaves.
+const FANFARE_BARS = [0, 1, 2];
+const TAIL = '- - - - . . . .'; // a part's last note ends in the bar after it
+const TAIL_TO_A = '- - - . d4 - g4 a4'; // and the pick-up of the first part follows it
+const PICKUP_B = '. . . . f4 - bb4 c5';
+const TAIL_TO_B = '- - - . f4 - bb4 c5';
 // Part B, 16 bars in B♭ major: the same breath, in the 3 + 3 + 2 of the caixa; the top note (G) on
 // the IV chord (E♭) in bars 9 and 10.
 const PART_B = [
@@ -194,12 +202,32 @@ const PART_B = [
   'c5 - - eb5 - - g5 -',
   'f5 - - eb5 - c5 a4 -',
   'bb4 - - - - - - -',
-  A_END,
 ];
-const B_CHORDS = ['Bb', 'Bb', 'F7', 'F7', 'F7', 'F7', 'Bb', 'Bb7', 'Eb', 'Eb', 'Bb', 'G7', 'Cm', 'F7', 'Bb', 'Bb'];
+const B_CHORDS = ['Bb', 'Bb', 'F7', 'F7', 'F7', 'F7', 'Bb', 'Bb7', 'Eb', 'Eb', 'Bb', 'G7', 'Cm', 'F7', 'Bb'];
+// The repeat of part B: the saxofones run in sixteenths where the tune held a long note (bars 2, 4
+// and 11), climb the scale through the whole of bar 8 and reach their highest note of the show, a
+// B♭, in the Alto da Sé. The run stays under the A flat: from there up the saxofones have one held
+// take, which the top note plays. Every other bar is the tune as it was.
+const PART_B_RUNS = [
+  PART_B[0],
+  'bb4 - - f4 g4 a4 bb4 c5',
+  PART_B[2],
+  'a4 - - eb4 f4 g4 a4 bb4',
+  PART_B[4],
+  PART_B[5],
+  'd5 - - - - - - -',
+  'bb4 c5 d5 eb5 f5 g5 f5 g5',
+  'bb5 - - - - - g5 eb5',
+  PART_B[9],
+  'd5 - - - bb4 c5 d5 eb5',
+  PART_B[11],
+  PART_B[12],
+  PART_B[13],
+  PART_B[14],
+];
+const RUNS_ALONE = [1, 3, 10]; // the bars of the repeat where the saxofones run and the metais leave them the room
 // The metais answer under the tune's long notes, staccato and syncopated, each answer ending on an
-// accented held note. Their scene plays the answers of the first eight bars alone, before the
-// tune joins them in Lá e cá.
+// accented held note.
 const ANSWERS_A = [
   REST,
   '. . bb4^ d5^ . g5! - .',
@@ -216,7 +244,6 @@ const ANSWERS_A = [
   REST,
   'e5^! . . . fs5^! . . .',
   '. . d5^ g5^ . bb5! - .',
-  REST,
 ];
 const ANSWERS_B = [
   REST,
@@ -234,109 +261,118 @@ const ANSWERS_B = [
   REST,
   'a5^! . . a5^! . . . .',
   '. . d5^ f5^ . bb5! - .',
-  REST,
 ];
+const ANSWERS_B_RUNS = ANSWERS_B.map((bar, i) => (RUNS_ALONE.includes(i) ? REST : bar));
+const ATTACKS = 'fs5^! . . a5^! . . c6! -'; // the metais call the orchestra back: three attacks in 3 + 3 + 2, on the dominant
+const STOP = { palhetas: 'eb5^! . . . . . . .', metais: 'fs5^! . . . . . . .' }; // the fotografia's chord: the tune's next note, caught on the dominant
+const LAST_CHORD = { palhetas: 'bb4! - - - - - - -', metais: 'bb5! - - - - - - -' }; // the final chord: the fanfare's first note, held
 
 // ---------- the show script ----------
-// Each scene: id, bars, mode per bar, voices per bar, lanes (rows under the wheel), named (the
-// centre names its tópica), pad (the trombones mark the harmony where the trompetes rest), the
-// chords per bar ('A7|D7': a chord per beat) and each melodic voice's line. A line's `pickup`
-// sounds in the last bar of the scene before, so that scene lets the voice play there.
-const always = value => () => value;
-const lastBarAlso = (bars, voices, more) => bar => (bar === bars - 1 ? [...voices, ...more] : voices);
-const TEACH_BARS = 4; // a part alone, for its cell to be heard twice
-const tune = bars => ({ pickup: PICKUP_A, bars });
-const THEME = tune([...PART_A, A_END]);
+// The form the owner approved for round two (docs/frevo.md, Music): the orchestra is whole from the
+// pick-up, and each scene brings one trait of the rhythm forward. A scene opens on its pick-up bar,
+// the last bar of the phrase before it, so a jump to a scene hears its pick-up. Each scene: id,
+// bars, kinds (its bars that are not plain, by bar), lanes (rows under the wheel), named (the centre
+// names its tópica), pad (the trombones mark the harmony where the trompetes rest), tutti (the bars
+// where the trombones play the tune an octave under the palhetas), the chords per bar ('A7|D7': a
+// chord per beat), each melodic voice's line, one text per bar of the scene (a voice with no line
+// rests), and how the scene is entered (`leadIn`, src/show.js).
+// A bar's kind, and the mode the engine reads for it (the centre's cue, the background's pose):
+// entry (the caixa's roll into its rufo, and the band in on beat 2 under the pick-up), roll (the
+// caixa alone, swelling), cut (everyone on 1, then silence) and ring (nothing new: the chord of the
+// bar before rings).
+const BAR_KINDS = { normal: 'normal', entry: 'roll', roll: 'roll', cut: 'cut', ring: 'cut' };
+const rests = bars => Array(bars).fill(REST);
+const palhetas = line => ({ sax: line, clarinete: line });
 const SCENE_LIST = [
   {
-    id: 'introducao',
-    bars: TEACH_BARS,
-    mode: bar => ['roll', 'roll', 'normal', 'cut'][bar],
-    lanes: ['tarol', 'trompete', 'surdo'],
-    chords: ['Gm', 'Gm', 'Gm', 'Gm'],
-    lines: { trompete: [REST, REST, ANSWERS_A[1], 'bb5! - - . . . . .'] },
-  },
-  { id: 'surdo', bars: TEACH_BARS, voices: always(['surdo']), lanes: ['surdo'] },
-  { id: 'caixa', bars: TEACH_BARS * 2, voices: always(['surdo', 'tarol']), lanes: ['surdo', 'tarol'], focus: 'tarol' },
-  { id: 'pandeiro', bars: TEACH_BARS, voices: always(RHYTHM_SECTION), lanes: RHYTHM_SECTION },
-  {
-    id: 'tuba',
-    bars: TEACH_BARS * 2,
-    voices: lastBarAlso(TEACH_BARS * 2, BASE, ['sax']),
-    lanes: ['surdo', 'tuba'],
-    chords: [...A_CHORDS.slice(0, TEACH_BARS * 2 - 1), 'Gm|D7'],
-  },
-  {
-    id: 'palhetas',
-    bars: A_BARS,
-    // the saxofones sing the first half alone; the clarinete joins them for the second
-    voices: bar => [...BASE, 'sax', ...(bar >= ALTO_DA_SE.from - 1 ? ['clarinete'] : [])],
-    lanes: ['sax', 'clarinete', 'tuba'],
-    focus: 'sax',
-    chords: [...A_CHORDS, 'Gm'],
-    lines: { sax: THEME, clarinete: [...Array(ALTO_DA_SE.from - 1).fill(REST), '. . . . . g4 b4 d5', ...PART_A.slice(ALTO_DA_SE.from), A_END] },
-  },
-  {
-    id: 'metais',
-    bars: TEACH_BARS * 2,
-    voices: lastBarAlso(TEACH_BARS * 2, [...BASE, ...METAIS], PALHETAS),
-    lanes: ['trompete', 'trombone', 'tuba'],
-    pad: true,
-    chords: [...A_CHORDS.slice(0, TEACH_BARS * 2 - 1), 'Gm|D7'],
-    lines: { trompete: ANSWERS_A.slice(0, TEACH_BARS * 2) },
+    id: 'entrada',
+    bars: 16,
+    kinds: { 0: 'entry' },
+    lanes: ['sax', 'trompete', 'tarol', 'surdo'],
+    tutti: FANFARE_BARS,
+    chords: ['D7', ...A_CHORDS],
+    lines: { ...palhetas([PICKUP_A, ...PART_A]), trompete: [PICKUP_A_HIGH, ...PART_A] },
   },
   {
     id: 'la-e-ca',
-    bars: A_BARS,
+    bars: 16,
+    leadIn: 'ringOver',
     lanes: ['sax', 'trompete', 'trombone'],
     named: true,
     pad: true,
-    chords: [...A_CHORDS, 'Gm|F7'],
-    lines: { sax: tune([...PART_A, A_TO_B]), clarinete: tune([...PART_A, A_TO_B]), trompete: ANSWERS_A },
+    chords: ['Gm|D7', ...A_CHORDS],
+    lines: { ...palhetas([TAIL_TO_A, ...PART_A]), trompete: [REST, ...ANSWERS_A] },
   },
   {
-    id: 'segunda',
-    bars: PART_B.length,
-    lanes: ['sax', 'trompete', 'tuba'],
+    id: 'base',
+    bars: 8,
+    leadIn: 'ringOver',
+    lanes: BASE,
     pad: true,
-    chords: B_CHORDS,
-    lines: { sax: PART_B, clarinete: PART_B, trompete: ANSWERS_B },
+    chords: ['Gm', 'Gm', 'Gm', 'D7', 'D7', 'Gm', 'Gm', 'D7'],
+    // the tune rests; in the last bar the metais call the orchestra back
+    lines: { ...palhetas([TAIL, ...rests(7)]), trompete: [...rests(7), ATTACKS] },
   },
   {
     id: 'fotografia',
-    bars: TEACH_BARS,
-    mode: bar => ['cut', 'cut', 'normal', 'roll'][bar],
-    lanes: ['trompete', 'tarol', 'surdo'],
+    bars: 8,
+    leadIn: 'fill',
+    kinds: { 6: 'cut', 7: 'roll' },
+    lanes: ['sax', 'trompete', 'tarol', 'surdo'],
     named: true,
-    chords: ['Eb', 'D7', 'D7', 'D7'],
-    lines: { trompete: ['bb5! . . . . . . .', 'a5! . . . . . . .', 'fs5^! . . a5^! . . c6! -', REST] },
+    tutti: FANFARE_BARS,
+    chords: ['D7', ...A_CHORDS.slice(0, 5), 'D7', 'D7'],
+    // the tune's first phrase by everyone, cut on the first note of its sixth bar
+    lines: {
+      ...palhetas([PICKUP_A, ...PART_A.slice(0, 5), STOP.palhetas, REST]),
+      trompete: [PICKUP_A_HIGH, ...PART_A.slice(0, 5), STOP.metais, REST],
+    },
+  },
+  {
+    id: 'segunda',
+    bars: 16,
+    leadIn: 'fill',
+    kinds: { 0: 'entry' },
+    lanes: ['sax', 'trompete', 'tuba'],
+    pad: true,
+    chords: ['F7', ...B_CHORDS],
+    lines: { ...palhetas([PICKUP_B, ...PART_B]), trompete: [REST, ...ANSWERS_B] },
+  },
+  {
+    id: 'repeticao',
+    bars: 16,
+    leadIn: 'ringOver',
+    lanes: ['sax', 'clarinete', 'trompete'],
+    pad: true,
+    chords: ['Bb|F7', ...B_CHORDS],
+    // the saxofones run; the clarinete keeps the tune under them
+    lines: { sax: [TAIL_TO_B, ...PART_B_RUNS], clarinete: [TAIL_TO_B, ...PART_B], trompete: [REST, ...ANSWERS_B_RUNS] },
   },
   {
     id: 'final',
-    bars: A_BARS,
-    mode: bar => (bar === A_BARS - 1 ? 'cut' : 'normal'),
+    bars: 20,
+    leadIn: 'ringOver',
+    kinds: { 16: 'roll', 17: 'entry', 18: 'cut', 19: 'ring' },
     lanes: ['sax', 'trompete', 'tarol', 'surdo'],
     isEnd: true,
-    pad: true,
-    chords: [...A_CHORDS, 'Gm'],
+    tutti: [...FANFARE_BARS, 17],
+    chords: ['Bb|D7', ...A_CHORDS, 'Gm', 'D7', 'Gm', 'Gm'],
+    // the first part with everyone, then the caixa's roll, the pick-up once more and the chord
     lines: {
-      sax: tune([...PART_A.slice(0, -1), 'g4 - - - - - - .', 'g4! - - - - - - -']),
-      clarinete: tune([...PART_A.slice(0, -1), 'g4 - - - - - - .', 'd5! - - - - - - -']),
-      // the answers again; the trompetes sing the Alto da Sé with the palhetas and close on the tonic
-      trompete: [
-        ...ANSWERS_A.slice(0, ALTO_DA_SE.from),
-        'f5! - - - eb5 - d5 -',
-        ...ANSWERS_A.slice(ALTO_DA_SE.from + 1, -2),
-        '. . d5^ g5^ . bb5! - .',
-        'g5! - - - - - - -',
-      ],
+      ...palhetas([TAIL_TO_A, ...PART_A, REST, PICKUP_A, LAST_CHORD.palhetas, HOLD]),
+      trompete: [PICKUP_A_HIGH, ...PART_A, REST, PICKUP_A_HIGH, LAST_CHORD.metais, HOLD],
     },
   },
 ];
-// a named scene's centre shows its tópica: the scene's own name
-for (const scene of SCENE_LIST) if (scene.named) scene.pattern = scene.id;
 const { starts: SCENE_STARTS, total: TOTAL_BARS } = sceneStarts(SCENE_LIST);
+for (const scene of SCENE_LIST) {
+  scene.mode = bar => BAR_KINDS[scene.kinds?.[bar] || 'normal'];
+  if (scene.named) scene.pattern = scene.id; // a named scene's centre shows its tópica: the scene's own name
+}
 const sceneOfBar = bar => SCENE_LIST.findLastIndex((_, i) => SCENE_STARTS[i] <= bar);
+/** The kind of an absolute bar; plain outside the show. */
+const kindAt = bar => SCENE_LIST[sceneOfBar(bar)]?.kinds?.[bar - SCENE_STARTS[sceneOfBar(bar)]] || 'normal';
+const rolls = bar => kindAt(bar) === 'roll' || kindAt(bar) === 'entry';
 
 /** The chord at a step of an absolute bar. */
 function chordAt(bar, step) {
@@ -371,10 +407,11 @@ export function nearestSample(set, note) {
 }
 const reaches = (set, midi) => SAMPLE_NOTES[set].some(note => Math.abs(midiOf(note) - midi) <= MAX_RETUNE);
 // The sets each horn plays its two kinds of note from, and how many parts it plays. The trompetes
-// play their staccato notes in two parts and hold in unison (few held takes), over the trombones.
-// The saxofones sing in unison, two players on two takes, and the clarinete sings the second part
-// under them (`second`): two
-// saxofones in close thirds, held, sound like a sanfona (docs/frevo.md, Sound).
+// play their staccato notes in two parts (in unison where the part under a note is below their
+// takes) and hold as one (few held takes), over the trombones.
+// The saxofones sing in unison, two players on two takes (one player above the F where their takes
+// end), and the clarinete sings the second part under them (`second`): two saxofones in close thirds,
+// held, sound like a sanfona (docs/frevo.md, Sound).
 const HORNS = {
   trompete: { curta: 'trompete', longa: 'trompete-longo', parts: 2, held: 1 },
   trombone: { curta: 'trombone', longa: 'trombone-longo', parts: 1 },
@@ -384,42 +421,58 @@ const HORNS = {
 const LONG_STEPS = EIGHTH; // a note this long, or longer, is a held take cut to its length
 
 // ---------- the lines ----------
-// Every written note of every melodic voice, by absolute bar. The trombones' line is derived:
-// they play under the trompetes and mark the chord under the tune where a scene says so.
+// Every written note of every melodic voice, by absolute bar. A voice's line is read through the
+// whole show, so a note is held over a scene's first bar line as over any other. The trombones'
+// line is derived: the tune an octave under the palhetas in a tutti bar, the part under the
+// trompetes elsewhere, and the chord's marks under the tune where a scene says so.
 const LINES = Object.fromEntries(MELODIC.map(voice => [voice, new Map()]));
 const addNote = (voice, note) => LINES[voice].set(note.bar, [...(LINES[voice].get(note.bar) || []), note]);
-SCENE_LIST.forEach((scene, i) => {
-  for (const [voice, line] of Object.entries(scene.lines || {})) {
-    const notes = Array.isArray(line) ? parseLine(SCENE_STARTS[i], line) : parseLine(SCENE_STARTS[i] - 1, [line.pickup, ...line.bars]);
-    for (const note of notes) addNote(voice, note);
-  }
-});
+for (const voice of MELODIC) {
+  const bars = SCENE_LIST.flatMap(scene => {
+    const line = scene.lines[voice] || rests(scene.bars);
+    if (line.length !== scene.bars) throw new Error(`frevo: ${scene.id} writes ${line.length} bars for ${voice}, of ${scene.bars}`);
+    return line;
+  });
+  for (const note of parseLine(0, bars)) addNote(voice, note);
+}
 const TROMBONE_RANGE = [midiOf('eb3'), midiOf('g4')];
 const COMPING = [3, LAST_EIGHTH]; // under the tune the trombones mark the caixa's second and third accents (3 + 3 + 2), softly
+/** Whether the trombones have a take for a written note at this pitch, inside their range. */
+function tromboneFits(note, midi) {
+  const [low, high] = TROMBONE_RANGE;
+  return midi >= low && midi <= high && reaches(note.steps >= LONG_STEPS && !note.staccato ? 'trombone-longo' : 'trombone', midi);
+}
 /**
  * The trombones' note under a trompete note: the third part of the chord under it (the trompetes
  * play the first two), an octave lower, kept inside the recorded range.
  */
 function tromboneUnder(note, harmony) {
-  const [low, high] = TROMBONE_RANGE;
-  const fits = midi => midi >= low && midi <= high && reaches(note.steps >= LONG_STEPS && !note.staccato ? 'trombone-longo' : 'trombone', midi);
+  const [low] = TROMBONE_RANGE;
   let midi = partBelow(partBelow(note.midi, harmony), harmony) - OCTAVE_SEMITONES;
-  for (let tries = 0; tries < OCTAVE_SEMITONES && !fits(midi); tries++) midi = midi < low ? midi + OCTAVE_SEMITONES : partBelow(midi, harmony);
+  for (let tries = 0; tries < OCTAVE_SEMITONES && !tromboneFits(note, midi); tries++) midi = midi < low ? midi + OCTAVE_SEMITONES : partBelow(midi, harmony);
   return midi;
 }
+/** The tune's note an octave down, or in unison where that is under the trombones' takes. */
+function tromboneOctave(note) {
+  const under = note.midi - OCTAVE_SEMITONES;
+  return under >= TROMBONE_RANGE[0] && (reaches('trombone', under) || reaches('trombone-longo', under)) ? under : note.midi;
+}
+const addTrombone = (note, midi) => addNote('trombone', { ...note, midi, note: noteName(midi) });
 SCENE_LIST.forEach((scene, i) => {
   for (let bar = SCENE_STARTS[i]; bar < SCENE_STARTS[i] + scene.bars; bar++) {
+    if (scene.tutti?.includes(bar - SCENE_STARTS[i])) {
+      for (const note of LINES.sax.get(bar) || []) addTrombone(note, tromboneOctave(note));
+      continue;
+    }
     const lead = LINES.trompete.get(bar) || [];
     for (const note of lead) {
       const harmony = chordAt(bar, note.step);
-      if (!harmony) continue;
-      const midi = tromboneUnder(note, harmony);
-      addNote('trombone', { ...note, midi, note: noteName(midi) });
+      if (harmony) addTrombone(note, tromboneUnder(note, harmony));
     }
-    const sounding = [...(LINES.trompete.get(bar - 1) || [])].some(note => note.step + note.steps > STEPS_PER_BAR);
-    if (!scene.pad || lead.length || sounding || scene.mode?.(bar - SCENE_STARTS[i]) === 'cut') continue;
-    COMPING.forEach((step, i) => {
-      const midi = chordAt(bar, step).pad[i]; // the lower note, then the upper one
+    const sounding = (LINES.trompete.get(bar - 1) || []).some(note => note.step + note.steps > STEPS_PER_BAR);
+    if (!scene.pad || lead.length || sounding || kindAt(bar) !== 'normal') continue;
+    COMPING.forEach((step, part) => {
+      const midi = chordAt(bar, step).pad[part]; // the lower note, then the upper one
       addNote('trombone', { bar, step, note: noteName(midi), midi, steps: 1, pad: true, accent: false, staccato: true });
     });
   }
@@ -470,9 +523,17 @@ for (const voice of MELODIC) {
     if (!reaches(set, note.midi)) throw new Error(`frevo: no ${voice} take near ${note.note} in bar ${note.bar + 1}`);
     const players = note.stroke === 'longa' ? (horn.held ?? horn.parts) : horn.parts;
     const below = harmony ? [partBelow(note.midi, harmony)].filter(midi => reaches(set, midi)) : [];
-    note.sounds = horn.second && below.length ? below : horn.unison ? [note.midi, note.midi] : players > 1 ? [note.midi, ...below] : [note.midi];
+    // two players in unison need four takes within a borrow of the note: the note before may have used two, and the two of this one never share a take
+    const doubled = horn.unison && SAMPLE_NOTES[set].filter(take => Math.abs(midiOf(take) - note.midi) <= MAX_BORROW).length >= 2 * horn.parts;
+    note.sounds =
+      horn.second && below.length
+        ? below
+        : doubled
+          ? [note.midi, note.midi]
+          : players > 1 && !horn.unison
+            ? [note.midi, ...(below.length ? below : [note.midi])]
+            : [note.midi];
     note.legato = starts.has(note.bar * STEPS_PER_BAR + note.step + note.steps);
-    note.fermata = note.bar === TOTAL_BARS - 1; // the last chord rings
     note.opens = !ends.has(note.bar * STEPS_PER_BAR + note.step) && note.steps >= STEPS_PER_BEAT && !note.pad; // a long note after a breath
     const contour = Math.max(-VELOCITY.contour, Math.min(VELOCITY.contour, (note.midi - centre) * VELOCITY.perSemitone));
     note.velocity = note.pad
@@ -519,18 +580,19 @@ const pandeiroBar = () => [
   ...cellSteps(PANDEIRO_BAR, 'x').map(step => hit(step, SOFT, 'platinela')),
 ];
 
-const WALK_EVERY = 4; // bars: the tuba walks up the chord in the last bar of each four
+const WALK_EVERY = 4; // bars: the tuba walks up the chord in the last bar of each four of a phrase
 /**
  * The tuba marks the beats: the root on 1 and the fifth on 2. It leads into a new chord from a
- * semitone below, on the last eighth, and walks root, third, fifth at the end of a phrase.
+ * semitone below, on the last eighth, and walks root, third, fifth in the last bar of each four. A
+ * phrase starts a bar after a multiple of four, as the show's first bar is a pick-up.
  */
-function tubaBar(bar, barInScene) {
+function tubaBar(bar) {
   const first = chordAt(bar, 0),
     second = chordAt(bar, STEPS_PER_BEAT),
     next = chordAt(bar + 1, 0);
   if (!first) return [];
   const out = [hit(0, ACCENT, first.root)];
-  const walks = barInScene % WALK_EVERY === WALK_EVERY - 1 && second === first;
+  const walks = bar % WALK_EVERY === 0 && second === first;
   if (walks) out.push(hit(EIGHTH, SOFT, first.third));
   out.push(hit(STEPS_PER_BEAT, PLAIN, second === first ? first.fifth : second.root));
   if (next && next !== second) out.push(hit(LAST_EIGHTH, PLAIN, noteName(midiOf(next.root) - 1)));
@@ -549,48 +611,56 @@ function rollBar(barInRoll, rollBars) {
   });
 }
 
-// Bar modes: roll (the tarol alone, swelling into its rufo, under any pickup), cut (everyone on 1,
-// then silence: the fotografia's pose, the introduction's stop, the final chord) and normal.
+/** The band's entry on beat 2 of a pick-up bar: the surdo's open stroke, the pandeiro, and the tuba on the chord's root, then a semitone under the next one. */
+function entryHits(bar) {
+  return {
+    surdo: [hit(STEPS_PER_BEAT, ACCENT, 'aberto')],
+    pandeiro: pandeiroBar().filter(({ step }) => step >= STEPS_PER_BEAT),
+    tuba: [hit(STEPS_PER_BEAT, ACCENT, chordAt(bar, STEPS_PER_BEAT).root), hit(LAST_EIGHTH, PLAIN, noteName(midiOf(chordAt(bar + 1, 0).root) - 1))],
+  };
+}
+
+// What a bar plays, by its kind (BAR_KINDS). The melodic lines sound in every kind: a pick-up over a
+// roll, the chord of a cut. A plain bar plays the cell, which starts with a phrase: a bar after the
+// show's pick-up, so the rufo of its second bar falls in the last bar of every phrase.
 function barHits(scene, barInScene) {
   const bar = scene.start + barInScene,
-    mode = scene.mode(barInScene);
+    kind = kindAt(bar);
   const hits = silentBar();
   for (const voice of MELODIC) hits[voice] = melodic(bar, voice);
-  if (mode === 'roll') {
-    const rollBars = scene.mode(barInScene - 1) === 'roll' || scene.mode(barInScene + 1) === 'roll' ? 2 : 1;
-    hits.tarol = rollBar(scene.mode(barInScene - 1) === 'roll' ? 1 : 0, rollBars);
-    return hits;
+  if (kind === 'ring') return hits;
+  if (kind === 'roll' || kind === 'entry') {
+    const second = rolls(bar - 1);
+    hits.tarol = rollBar(second ? 1 : 0, second || rolls(bar + 1) ? 2 : 1);
+    return kind === 'entry' ? { ...hits, ...entryHits(bar) } : hits;
   }
-  if (mode === 'cut') {
+  if (kind === 'cut') {
     hits.surdo = [hit(0, ACCENT, 'aberto')];
     hits.tarol = [hit(0, ACCENT, 'forte')];
     hits.pandeiro = [hit(0, ACCENT, 'grave')];
     hits.tuba = [hit(0, ACCENT, chordAt(bar, 0).root)];
     return hits;
   }
-  const cellBar = barInScene % CAIXA_CELL.length;
+  const cellBar = (bar + 1) % CAIXA_CELL.length;
   hits.surdo = surdoBar(cellBar);
   hits.tarol = caixaBar(cellBar);
   hits.pandeiro = pandeiroBar();
-  if (scene.chords) hits.tuba = tubaBar(bar, barInScene);
+  hits.tuba = tubaBar(bar);
   return hits;
 }
 
 // How the background behaves in each scene (frevo-background.js): sombrinhas on the inner and the
 // outer ring (fractions fade one in), the halo's glow and the fury (jitter). The engine reads
 // `speed` for the visual clock and blends zoom, rot, hue and keep, which this painter does not use.
+// The street is full from the first bar, as the orchestra is; the Base thins it and the end fills it.
 const LOOK = { zoom: 0, rot: 0, hue: 0, keep: 0, speed: 1 };
 const SCENE_LOOKS = {
-  introducao: { ...LOOK, inner: 2, outer: 0, glow: 0.4, fury: 0 },
-  surdo: { ...LOOK, inner: 2, outer: 0, glow: 0.5, fury: 0 },
-  caixa: { ...LOOK, inner: 3, outer: 0, glow: 0.6, fury: 0 },
-  pandeiro: { ...LOOK, inner: 4, outer: 0, glow: 0.6, fury: 0 },
-  tuba: { ...LOOK, inner: 4, outer: 2, glow: 0.7, fury: 0 },
-  palhetas: { ...LOOK, inner: 5, outer: 4, glow: 0.7, fury: 0 },
-  metais: { ...LOOK, inner: 6, outer: 4, glow: 0.8, fury: 0.1 },
-  'la-e-ca': { ...LOOK, inner: 6, outer: 6, glow: 0.8, fury: 0.1 },
-  segunda: { ...LOOK, inner: 7, outer: 8, glow: 0.9, fury: 0.2 },
+  entrada: { ...LOOK, inner: 6, outer: 6, glow: 0.8, fury: 0.1 },
+  'la-e-ca': { ...LOOK, inner: 6, outer: 8, glow: 0.8, fury: 0.1 },
+  base: { ...LOOK, inner: 4, outer: 4, glow: 0.6, fury: 0 },
   fotografia: { ...LOOK, inner: 6, outer: 8, glow: 0.5, fury: 0 },
+  segunda: { ...LOOK, inner: 7, outer: 8, glow: 0.9, fury: 0.2 },
+  repeticao: { ...LOOK, inner: 8, outer: 10, glow: 0.95, fury: 0.25 },
   final: { ...LOOK, inner: 8, outer: 10, glow: 1, fury: 0.3 },
 };
 
@@ -612,7 +682,6 @@ const takesOf = set => [
 const SPREAD = 0.007; // seconds between the players of one note
 const OVERLAP = 0.03; // seconds a legato note rings into the next
 const BREATH = 0.9; // the share of its length a note keeps before a rest
-const FERMATA = 1.5; // the last chord, against its written length
 const TONGUE = 0.004; // seconds: the attack of a staccato note
 const SCOOP = { semitones: 0.4, over: 0.07 }; // a long note after a breath starts a little flat and rises to its pitch
 /** A horn as a studio voice: its takes, and the shape of the note written at a bar and step. */
@@ -625,11 +694,9 @@ const horn = (voice, { attack, scoops = false, borrow = MAX_RETUNE }) => ({
       written = note.steps * STEP_SECONDS;
     const length = note.staccato
       ? undefined // the staccato take rings as it was played
-      : note.fermata
-        ? written * FERMATA
-        : note.legato
-          ? written + OVERLAP
-          : written * BREATH;
+      : note.legato
+        ? written + OVERLAP
+        : written * BREATH;
     const scoop = scoops && note.opens;
     return {
       stroke: note.stroke,
@@ -646,14 +713,23 @@ const MUFFLED = 0.7; // the abafado stroke, against the open one
 const STUDIO = {
   room: 'sala-pequena',
   roomLevel: 0.9,
-  output: 0.5, // under the default: the horns' long notes add up, and the glue should not flatten them
-  tone: [{ type: 'peaking', frequency: 1800, gain: -3, Q: 0.7 }], // the horns' presence band, down to the reference recordings' level
+  // the voices enter the bus's glue about 4 dB under the first round's level, and the output makes it up: the glue flattens the strokes less
+  output: 0.67,
+  // the bus tone, set against the four references with lab/mix.py (docs/frevo.md, Sound): less of the horns' body under 500 Hz, a little
+  // more from 500 Hz to 1 kHz, more air, and the surdo's weight under 60 Hz
+  tone: [
+    { type: 'peaking', frequency: 260, gain: -3, Q: 1.1 },
+    { type: 'peaking', frequency: 700, gain: 1.5, Q: 1 },
+    { type: 'highshelf', frequency: 3500, gain: 2 },
+    { type: 'peaking', frequency: 45, gain: 4, Q: 1.2 },
+    { type: 'peaking', frequency: 95, gain: -1.5, Q: 1.5 },
+  ],
   lead: 'surdo',
   voices: {
     surdo: {
       seed: 41,
       role: 'lead',
-      gain: 1.2,
+      gain: 0.76,
       send: 0.12,
       bright: [900, 9000],
       strokes: () => ({
@@ -665,8 +741,8 @@ const STUDIO = {
     tarol: {
       seed: 42,
       role: 'follower',
-      gain: 0.8,
-      pan: 0.12,
+      gain: 0.9,
+      pan: 0.15,
       send: 0.16,
       strokes: () => ({
         hit: [
@@ -680,8 +756,8 @@ const STUDIO = {
     pandeiro: {
       seed: 43,
       role: 'follower',
-      gain: 0.82,
-      pan: -0.15,
+      gain: 0.85,
+      pan: -0.45,
       send: 0.18,
       strokes: () => ({
         grave: [{ file: 'frevo-pandeiro-grave' }, { file: 'pandeiro-grave-3' }],
@@ -692,7 +768,7 @@ const STUDIO = {
     tuba: {
       seed: 44,
       role: 'follower',
-      gain: 1,
+      gain: 0.55,
       send: 0.1,
       bright: [800, 6000],
       zone: MAX_RETUNE,
@@ -703,8 +779,8 @@ const STUDIO = {
     trombone: {
       seed: 45,
       role: 'follower',
-      gain: 1,
-      pan: -0.16,
+      gain: 0.6,
+      pan: 0.4,
       send: 0.22,
       release: 0.1,
       bright: [1400, 12000],
@@ -714,8 +790,8 @@ const STUDIO = {
     trompete: {
       seed: 46,
       role: 'follower',
-      gain: 1.05,
-      pan: 0.16,
+      gain: 0.63,
+      pan: 0.7,
       send: 0.24,
       release: 0.07,
       bright: [2200, 15000],
@@ -725,8 +801,8 @@ const STUDIO = {
     sax: {
       seed: 47,
       role: 'follower',
-      gain: 0.95,
-      pan: -0.06,
+      gain: 0.57,
+      pan: -0.7,
       send: 0.24,
       release: 0.09,
       bright: [1800, 14000],
@@ -736,8 +812,8 @@ const STUDIO = {
     clarinete: {
       seed: 48,
       role: 'follower',
-      gain: 0.32,
-      pan: 0.08,
+      gain: 0.19,
+      pan: -0.5,
       send: 0.26,
       release: 0.09,
       bright: [2000, 14000],
@@ -760,7 +836,27 @@ const SOUND_CHOICES = recordedChoices(STUDIO, [
 
 // ---------- copy ----------
 const INSTRUMENT_COUNT = VOICE_ORDER.length;
-const countFromOne = steps => steps.map(step => step + 1).join(' ');
+// each note as a line may write it, with a flat or a sharp
+const NOTE_WORDS = {
+  c: 'dó',
+  cs: 'dó♯',
+  db: 'ré♭',
+  d: 'ré',
+  ds: 'ré♯',
+  eb: 'mi♭',
+  e: 'mi',
+  f: 'fá',
+  fs: 'fá♯',
+  gb: 'sol♭',
+  g: 'sol',
+  gs: 'sol♯',
+  ab: 'lá♭',
+  a: 'lá',
+  as: 'lá♯',
+  bb: 'si♭',
+  b: 'si',
+};
+const TOP_NOTE = [...LINES.sax.values()].flat().reduce((top, note) => (note.midi > top.midi ? note : top)); // the saxofones' highest note of the show
 const READ = {
   tempo: 'andamento',
   tempoValue: `${BPM} bpm, do início ao fim`,
@@ -769,31 +865,7 @@ const READ = {
   key: 'tom',
   keyValue: 'Sol menor',
   voices: 'vozes',
-  open: 'aberto',
-  muted: 'abafado',
-  cell: 'célula de 2 compassos', // the name over the cell's two rows
-  bar: n => `compasso ${n}`, // one row of the cell
-  inTheCell: 'na célula',
-  caixaCount: `${
-    CAIXA_CELL.join(' ')
-      .split(' ')
-      .filter(t => t === 'X' || t === 'x').length
-  } semicolcheias + rufo`,
-  grave: 'grave',
-  platinela: 'platinela',
-  progression: 'harmonia',
-  bassLine: 'baixo',
-  bassLineValue: 'fundamental no tempo 1, quinta no tempo 2',
-  approach: 'passagem',
-  approachValue: 'um semitom abaixo do acorde que chega',
-  altoDaSe: 'Alto da Sé',
-  altoDaSeValue: `compassos ${ALTO_DA_SE.from + 1} a ${ALTO_DA_SE.to}, no IV grau (Cm)`,
-  theme: 'tema',
-  themeValue: `${A_BARS} compassos com anacruse`,
-  call: 'resposta',
-  callValue: 'staccato, no fim de cada frase',
-  under: 'trombones',
-  underValue: 'marcam 3 + 3 + 2 e fecham o acorde',
+  cell: 'célula de 2 compassos', // the name over the base's rows
   question: 'pergunta',
   metais: 'metais',
   answer: 'resposta',
@@ -801,14 +873,21 @@ const READ = {
   major: 'tom',
   majorValue: 'Si♭ maior, o relativo de Sol menor',
   peak: 'Alto da Sé',
-  peakValue: `compassos ${ALTO_DA_SE.from + 1} a ${ALTO_DA_SE.to}, no IV grau (E♭)`,
-  cutBars: 'compassos de parada',
-  attacks: 'ataques depois',
-  attacksValue: '3 + 3 + 2',
+  peakValue: `compassos ${ALTO_DA_SE.from} a ${ALTO_DA_SE.to}, a partir do IV grau (Mi♭)`,
+  runs: 'saxofones',
+  runsValue: 'correm em semicolcheias',
+  keeps: 'clarinete',
+  keepsValue: 'mantém a melodia',
+  top: 'nota mais alta',
+  topValue: NOTE_WORDS[TOP_NOTE.note.replace(/\d/, '')],
+  cutBars: 'parada',
+  rollBars: 'rufo',
+  stop: 'na parada',
+  stopValue: 'todos no tempo 1, depois silêncio',
   scenes: 'cenas',
   bars: 'compassos',
   howItEnds: 'como termina',
-  endValue: 'o tema com todos e o acorde final',
+  endValue: 'o tema com todos, o rufo e o acorde final',
 };
 const COPY = {
   name: 'frevo',
@@ -818,42 +897,19 @@ const COPY = {
       'Partitura: a melodia do frevo em duas pautas de dois compassos, com a nota que soa em destaque e um cursor no ponto em que o show está. Pistos: os três pistos do trompete, abaixados conforme a nota que ele toca, com o nome da nota ao lado.',
     score: 'melodia',
     valves: 'trompete em si♭',
-    // each note as a line may write it, with a flat or a sharp
-    notes: {
-      c: 'dó',
-      cs: 'dó♯',
-      db: 'ré♭',
-      d: 'ré',
-      ds: 'ré♯',
-      eb: 'mi♭',
-      e: 'mi',
-      f: 'fá',
-      fs: 'fá♯',
-      gb: 'sol♭',
-      g: 'sol',
-      gs: 'sol♯',
-      ab: 'lá♭',
-      a: 'lá',
-      as: 'lá♯',
-      bb: 'si♭',
-      b: 'si',
-    },
+    notes: NOTE_WORDS,
   },
   description:
-    'Frevo lírico em tom menor: surdo, caixa, pandeiro, tuba, saxofones, clarinete, trombones e trompetes, um de cada vez e depois juntos, com som de instrumentos reais.', // the page's search and preview description
+    'Frevo lírico em tom menor, no andamento do frevo de rua: a orquestra entra inteira, com surdo, caixa, pandeiro, tuba, saxofones, clarinete, trombones e trompetes, com som de instrumentos reais.', // the page's search and preview description
   themeColor: FREVO_PALETTE.ground, // the page's theme-color: the rhythm's own ground colour
   feminineInstruments: ['caixa', 'tuba'],
   scenes: {
-    introducao: { chip: 'Introdução', eyebrow: 'frevo lírico, de orquestra', title: 'Frevo' },
-    surdo: { chip: 'Surdo', eyebrow: 'acento no tempo 2', title: 'Surdo' },
-    caixa: { chip: 'Caixa', eyebrow: READ.caixaCount, title: 'Caixa' },
-    pandeiro: { chip: 'Pandeiro', eyebrow: 'semicolcheias', title: 'Pandeiro' },
-    tuba: { chip: 'Tuba', eyebrow: 'baixo nos tempos', title: 'Tuba' },
-    palhetas: { chip: 'Palhetas', eyebrow: 'saxofones e clarinete cantam o tema', title: 'Palhetas' },
-    metais: { chip: 'Metais', eyebrow: 'trompetes e trombones respondem', title: 'Metais' },
-    'la-e-ca': { chip: 'Lá e cá', eyebrow: 'pergunta e resposta', title: 'Lá e cá' },
-    segunda: { chip: 'Segunda parte', eyebrow: 'o tom maior', title: 'Segunda parte' },
+    entrada: { chip: 'Entrada', eyebrow: 'a orquestra inteira desde a anacruse', title: 'Frevo' },
+    'la-e-ca': { chip: 'Lá e cá', eyebrow: 'as palhetas cantam, os metais respondem', title: 'Lá e cá' },
+    base: { chip: 'Base', eyebrow: 'percussão, tuba e trombones', title: 'Base' },
     fotografia: { chip: 'Fotografia', eyebrow: 'parada da orquestra', title: 'Fotografia' },
+    segunda: { chip: 'Segunda parte', eyebrow: 'o tom maior', title: 'Segunda parte' },
+    repeticao: { chip: 'Repetição', eyebrow: 'saxofones em semicolcheias', title: 'Repetição' },
     final: { chip: 'Final', eyebrow: 'o tema volta com todos', title: 'Fim' },
   },
   patterns: { 'la-e-ca': 'Lá e cá', fotografia: 'Fotografia' },
@@ -879,13 +935,13 @@ const ROLL_LINE = { trompete: COLOR.trompete, trombone: COLOR.trombone, sax: COL
 /** One bar of a cell as marks: a stroke for a mark in `strong`, a soft one for a mark in `weak`, a roll for the rufo. */
 const marks = (text, strong, weak) =>
   text.split(' ').map(token => (strong.includes(token) ? 'strong' : weak.includes(token) ? 'soft' : token === 'r' ? 'roll' : 'rest'));
-/** A cell as a block of rows: one row a bar, each named by its bar, under the cell's name when it has more than one. */
-const cellRows = (name, bars, strong, weak, color, id) =>
-  notation(
-    STEPS_PER_BEAT,
-    bars.map((text, i) => ({ name: bars.length > 1 ? T.bar(i + 1) : name, color, inst: id, marks: marks(text, strong, weak) })),
-    bars.length > 1 ? name : '',
-  );
+/** An instrument's row of the base's cell: its two bars side by side. */
+const cellRow = (voice, bars, weak) => ({
+  name: COPY.voices[voice],
+  color: COLOR[voice],
+  inst: voice,
+  marks: bars.flatMap(text => marks(text, ['X'], [weak])),
+});
 
 /** The melody roll of a scene: its melodic voices, bar by bar, each note as long as it is held, with the scene's band. */
 function sceneRoll(scene, voices, band) {
@@ -903,71 +959,50 @@ function sceneRoll(scene, voices, band) {
   }));
   return rollReadout({ bars: scene.bars, stepsPerBar: STEPS_PER_BAR, stepsPerBeat: STEPS_PER_BEAT, lines, band });
 }
-const progression = scene =>
-  scene.chords
-    .map(symbols =>
-      symbols
-        .split('|')
-        .map(s => CHORDS[s].symbol)
-        .join('·'),
-    )
-    .join(' ');
+const barsOfMode = (scene, mode) => [...Array(scene.bars).keys()].filter(bar => scene.mode(bar) === mode).length;
 
 const LAYOUTS = {
-  introducao: () =>
-    row(label(T.tempo), T.tempoValue) + row(label(T.meter), T.meterValue) + row(label(T.key), T.keyValue) + row(label(T.voices), INSTRUMENT_COUNT),
-  surdo: () =>
-    cellRows(T.cell, SURDO_CELL, ['X'], ['o'], COLOR.surdo, 'surdo') +
-    row(label(T.open, COLOR.surdo), countFromOne(cellSteps(SURDO_CELL[0], 'X')), 'surdo') +
-    row(label(T.muted), countFromOne(cellSteps(SURDO_CELL[0], 'o')), 'surdo'),
-  caixa: () => cellRows(T.cell, CAIXA_CELL, ['X'], ['x'], COLOR.tarol, 'tarol') + row(label(T.inTheCell), T.caixaCount, 'tarol'),
-  pandeiro: () =>
-    cellRows(COPY.voices.pandeiro, [PANDEIRO_BAR], ['X'], ['x'], COLOR.pandeiro, 'pandeiro') +
-    row(label(T.grave, COLOR.pandeiro), countFromOne(cellSteps(PANDEIRO_BAR, 'X')), 'pandeiro') +
-    row(label(T.platinela), countFromOne(cellSteps(PANDEIRO_BAR, 'x')), 'pandeiro'),
-  tuba: scene =>
-    row(label(T.progression), progression(scene), 'tuba') + row(label(T.bassLine), T.bassLineValue, 'tuba') + row(label(T.approach), T.approachValue, 'tuba'),
+  entrada: () => row(label(T.tempo), T.tempoValue) + row(label(T.meter), T.meterValue) + row(label(T.key), T.keyValue) + row(label(T.voices), INSTRUMENT_COUNT),
+  base: () =>
+    notation(
+      STEPS_PER_BEAT,
+      [cellRow('surdo', SURDO_CELL, 'o'), cellRow('tarol', CAIXA_CELL, 'x'), cellRow('pandeiro', [PANDEIRO_BAR, PANDEIRO_BAR], 'x')],
+      T.cell,
+    ),
+  fotografia: scene =>
+    stats('two', stat(barsOfMode(scene, 'cut'), T.cutBars, COLOR.surdo), stat(barsOfMode(scene, 'roll'), T.rollBars, COLOR.tarol)) +
+    row(label(T.stop), T.stopValue),
+  final: () =>
+    stats('', stat(SCENE_LIST.length, T.scenes, COLOR.trompete), stat(INSTRUMENT_COUNT, T.voices, COLOR.surdo), stat(TOTAL_BARS, T.bars, fgAlpha(1))) +
+    row(label(T.howItEnds), T.endValue),
 };
+// The Alto da Sé in a scene's own bars: its first bar is the pick-up, so the part's bar 9 is the scene's bar of index 9.
+const ALTO_BAND = { from: ALTO_DA_SE.from, to: ALTO_DA_SE.to + 1 };
 const ROLLS = {
-  palhetas: scene => ({
-    ...sceneRoll(scene, ['sax', 'clarinete'], ALTO_DA_SE),
-    rows: row(label(T.theme, COLOR.sax), T.themeValue) + row(label(T.altoDaSe), T.altoDaSeValue),
-  }),
-  metais: scene => ({
-    ...sceneRoll(scene, ['trompete', 'trombone']),
-    rows: row(label(T.call, COLOR.trompete), T.callValue) + row(label(T.under, COLOR.trombone), T.underValue),
-  }),
   'la-e-ca': scene => ({
     ...sceneRoll(scene, ['sax', 'trompete']),
     rows: row(label(T.question, COLOR.sax), T.palhetas) + row(label(T.answer, COLOR.trompete), T.metais),
   }),
   segunda: scene => ({
-    ...sceneRoll(scene, ['sax', 'trompete'], ALTO_DA_SE),
+    ...sceneRoll(scene, ['sax', 'trompete'], ALTO_BAND),
     rows: row(label(T.major), T.majorValue) + row(label(T.peak), T.peakValue),
   }),
-};
-const FINAL = () =>
-  stats('', stat(SCENE_LIST.length, T.scenes, COLOR.trompete), stat(INSTRUMENT_COUNT, T.voices, COLOR.surdo), stat(TOTAL_BARS, T.bars, fgAlpha(1))) +
-  row(label(T.howItEnds), T.endValue);
-const FOTOGRAFIA = scene => {
-  const bars = [...Array(scene.bars).keys()],
-    cuts = bars.filter(bar => scene.mode(bar) === 'cut').length,
-    attacks = bars.filter(bar => scene.mode(bar) === 'normal').flatMap(bar => (LINES.trompete.get(scene.start + bar) || []).filter(note => note.accent)).length;
-  return stats('two', stat(cuts, T.cutBars, COLOR.surdo), stat(attacks, T.attacks, COLOR.trompete)) + row(label(T.attacks), T.attacksValue);
+  repeticao: scene => ({
+    ...sceneRoll(scene, ['clarinete', 'sax'], ALTO_BAND),
+    rows: row(label(T.runs, COLOR.sax), T.runsValue) + row(label(T.keeps, COLOR.clarinete), T.keepsValue) + row(label(T.top), T.topValue),
+  }),
 };
 
 /**
  * The readout for a scene: its markup, the score (or roll) whose cursor follows the bar, and the
- * instrument the whole readout is about (`focus`, '' for none), so a muted one shows disabled.
+ * instrument the whole readout is about (`focus`): none here, as every scene plays the orchestra.
  */
 function readout(scene) {
-  const focus = scene.focus || (['surdo', 'pandeiro', 'tuba'].includes(scene.id) ? scene.id : '');
   if (ROLLS[scene.id]) {
     const { markup, score, rows } = ROLLS[scene.id](scene);
-    return { markup: rows + markup, score, focus };
+    return { markup: rows + markup, score, focus: '' };
   }
-  const layout = scene.id === 'final' ? FINAL : scene.id === 'fotografia' ? FOTOGRAFIA : LAYOUTS[scene.id] || (() => '');
-  return { markup: layout(scene), score: null, focus };
+  return { markup: LAYOUTS[scene.id](scene), score: null, focus: '' };
 }
 
 export const FREVO = {

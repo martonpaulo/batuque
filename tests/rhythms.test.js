@@ -108,7 +108,7 @@ test('a 2/4 rhythm runs on an 8-step bar, one bar per turn, with its own tempo a
 // the cold boundaries it has today: its list only shrinks, and its rewrite (#47) empties it.
 const COLD_BOUNDARIES = {
   coco: ['toque>rufo'],
-  frevo: ['introducao>surdo', 'surdo>caixa', 'caixa>pandeiro', 'palhetas>metais', 'metais>la-e-ca', 'fotografia>final'],
+  frevo: [], // its round-two script declares every lead-in (#91)
   forro: ['triangulo>zabumba', 'zabumba>bacalhau', 'sanfona>baixo', 'rabeca>fole', 'fole>baiao'],
   manguebeat: ['introducao>celula', 'dub>retorno', 'conversa>corte', 'corte>segunda'],
   brega: ['introducao>base', 'base>baixo', 'guitarra>virada', 'virada>refrao'],
@@ -317,11 +317,14 @@ test('no readout joins the items of a value with a dot that can start a line', (
   assert.ok(values > 0, 'some value has items joined by a dot');
 });
 
-test("every voice's colour, which writes its name on the stage, has 4.5:1 against the stage's base colour", () => {
+test("every voice's colour, which writes its name on the stage, has 4.5:1 against the ground its own show paints", () => {
   for (const rhythm of RHYTHMS) {
+    // a show's ground is its page's theme colour; the maracatu paints the page's base colour
+    const ground = rhythm === MARACATU ? COLORS.void : rhythm.copy.themeColor;
+    assert.match(ground, /^#[0-9a-f]{6}$/, `${rhythm.id} names no ground`);
     for (const [voice, { color }] of Object.entries(rhythm.voices)) {
-      const ratio = contrast(color, COLORS.void);
-      assert.ok(ratio >= TEXT_CONTRAST, `${rhythm.id} ${voice} ${color}: ${ratio.toFixed(2)}:1`);
+      const ratio = contrast(color, ground);
+      assert.ok(ratio >= TEXT_CONTRAST, `${rhythm.id} ${voice} ${color}: ${ratio.toFixed(2)}:1 on ${ground}`);
     }
   }
 });

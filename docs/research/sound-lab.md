@@ -167,6 +167,13 @@ What changed in each show is in its own document: [`bregafunk.md`](../rhythms/br
   clapping or a shaker in the vocal stem, which the comparison then drops.
 - **The aesthetics model prefers clean sound** and reads intended distortion as low quality.
 - **Never tune a number by breaking the music**, for example noise to raise spectral flatness.
+- **The percussive share is not a level.** It is the share of each frame's energy that
+  `sections.py` reads as strokes, and a level change moves it little. In the frevo
+  ([#91](https://github.com/martonpaulo/batuque/issues/91)) the full orchestra reads 0.19 to
+  0.20 and the percussion with the tuba 0.27; 4 dB more caixa and pandeiro added 0.01, and
+  cutting the caixa's ring or flattening the strokes less added nothing. What moves it is what is
+  played: held notes lower it, staccato answers raise it. Compare a show with its references
+  section by section, never a mean that an opening of percussion alone lifts.
 - **Machine load.** Five agents measuring at once on four cores made a ten-minute job miss a
   one-hour limit. Run at most two rhythm agents at a time, and rebuild the reference cache with
   `addrefs.py`, which reuses what is cached.
