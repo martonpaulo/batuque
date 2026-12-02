@@ -64,6 +64,16 @@ export function chipButton(label, onClick) {
   return button;
 }
 
+/**
+ * How wide an element's text is drawn, in px with their fractions, as the page shows it: `scrollWidth`
+ * and `clientWidth` are whole pixels, and read a box of 247.5 px as 248 (#89, #90).
+ */
+export const drawnWidth = element => {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return text.getBoundingClientRect().width;
+};
+
 /** Set an element's text only when it differs, so a per-frame update causes no needless DOM work. */
 export const setText = (element, text) => {
   const value = String(text);

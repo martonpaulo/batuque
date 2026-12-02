@@ -4,7 +4,7 @@
 import { COPY } from './copy.js';
 import { SCENES } from './show.js';
 import { REDUCED_MOTION_QUERY, TINTS } from './theme.js';
-import { hash, setStyle } from './util.js';
+import { drawnWidth, hash, setStyle } from './util.js';
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=/<>';
 const DECODE_BARS = 0.12,
@@ -47,15 +47,23 @@ export function createTitle(head) {
   let eyebrowEl = null,
     titleEl = null;
 
-  /** Shrink the title until it fits the width (the head's height is fixed so the wheel never moves). */
+  /**
+   * Shrink the title until its drawn text fits the head's width, both in px with their fractions
+   * (#90). The head's height is fixed so the wheel never moves. The glitch's skew and shake are left
+   * out of the measure, as they last a fraction of a bar.
+   */
   function fit() {
     if (!titleEl) return;
+    const transform = titleEl.style.transform;
+    titleEl.style.transform = '';
+    const room = head.getBoundingClientRect().width;
     let size = TITLE_MAX_SIZE;
     titleEl.style.fontSize = `${size}cqw`;
-    while (size > TITLE_MIN_SIZE && titleEl.scrollWidth > head.clientWidth) {
+    while (size > TITLE_MIN_SIZE && drawnWidth(titleEl) > room) {
       size -= TITLE_SIZE_STEP;
       titleEl.style.fontSize = `${size}cqw`;
     }
+    titleEl.style.transform = transform;
   }
 
   function build(scene) {

@@ -43,6 +43,7 @@ const COPY_ALFAIA = COPY.read.alfaia.toUpperCase(),
   COPY_PRINCIPAL = COPY.voices.main.toUpperCase();
 const SOUND_DELAY_MS = 600; // holds every sample back, so Space lands while they decode
 const NAME_SPACING_PX = 3; // between the letters of a card's name, in the test of its fit: a width that follows no size (#89)
+const ROUNDS_UP_PX = 0.49; // under a whole pixel, the width that still rounds up to it: the head's width in the test of the title's fit (#90)
 // A loaded machine takes over half a minute to open a page (a landing gate beside other builds failed
 // twice on the browser's own 30 seconds): the limit is for a page that is stuck, never for a slow one.
 const PAGE_OPEN_MS = 120000;
@@ -963,6 +964,39 @@ test('a card’s name is fitted by measure: it stays inside its box when its wid
       names.some(fitted => fitted.name === name && fitted.fit < 1),
       `«${name}» was not drawn smaller`,
     );
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// #90: the title's fit read `scrollWidth` against `clientWidth`, which are whole pixels, so a title
+// up to one pixel wider than the head read as fitting. The head is set narrower than the title as
+// first drawn, by a fraction of a pixel that both widths round to the same whole pixel, and the
+// title is built again.
+test('a scene’s title is fitted by measure: a title a fraction of a pixel wider than the head is drawn smaller', async () => {
+  const { page, errors } = await openPage(PHONES[0], { still: true });
+  const [opening, next] = SCENES;
+  const result = await page.evaluate(
+    (opening, next, roundsUp) => {
+      const head = document.getElementById('head'),
+        title = () => head.querySelector('.title'),
+        drawn = () => {
+          const text = document.createRange();
+          text.selectNodeContents(title());
+          return text.getBoundingClientRect().width;
+        };
+      window.baque.render(opening + 0.5);
+      const before = { size: title().style.fontSize, width: drawn() };
+      head.style.width = `${Math.round(before.width) - roundsUp}px`;
+      window.baque.render(next + 0.5);
+      window.baque.render(opening + 0.5);
+      return { before, size: title().style.fontSize, past: drawn() - head.getBoundingClientRect().width };
+    },
+    opening.start,
+    next.start,
+    ROUNDS_UP_PX,
+  );
+  assert.ok(result.past <= 0, `the title is drawn ${result.past.toFixed(2)} px past the head, at ${result.size} (first ${result.before.size})`);
+  assert.notEqual(result.size, result.before.size);
   assert.deepEqual(errors, []);
   await page.close();
 });
