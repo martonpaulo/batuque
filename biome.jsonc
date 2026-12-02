@@ -5,5 +5,10 @@
   "files": { "includes": ["**", "!node_modules", "!sounds", "!docs/sketches", "!vendor"] }, // sketches are throwaway research prototypes, not product code
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 160 },
   "javascript": { "formatter": { "quoteStyle": "single", "arrowParentheses": "asNeeded" } },
-  "linter": { "enabled": true }
+  "linter": {
+    "enabled": true,
+    // Biome 2.6.9 reports styles.css's later, lower-specificity overrides, which the cascade relies on;
+    // reordering them would change the show's look, so the rule stays off for this stylesheet.
+    "rules": { "style": { "noDescendingSpecificity": "off" } }
+  }
 }
