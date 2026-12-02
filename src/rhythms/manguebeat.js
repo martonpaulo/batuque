@@ -143,13 +143,13 @@ export const LICK_B = [
 // In the dub it leads, and each phrase rings on in the echo.
 const LICK_DUB = [
   'B4! - . A4 . G4 - . . . . . . . . .',
-  '. . . . . . . . . . . . . . . .',
+  '. . . . . . E4 . G4 . A4! - - . . .',
   '. . E4 . G4 . A4! - - . . . . . . .',
   'B4! . A4 G4 . E4 - - . . . . D4 E4! - .',
 ];
 // The dub: the band stops. The bass and one stroke of the alfaia a bar stay; the echo plays the cell.
 const DUB_MAIN = 'X . . . . . . . . . . . . . . .';
-const DUB_BASS = ['E1 - - - . . . . . . G1 . A1 - . .', 'E1 - - - . . . . . . . . D2 . B1 .'];
+const DUB_BASS = ['E1 - - - - - - . . . G1 - A1 - - .', 'E1 - - - - - - - - - . . D2 - B1 -'];
 
 const hit = (step, velocity, tone) => (tone ? { step, velocity, tone } : { step, velocity });
 const silentBar = () => Object.fromEntries(VOICE_ORDER.map(voice => [voice, []]));
@@ -308,11 +308,14 @@ const SCENE_LIST = [
     lanes: ['guitarra', 'baixo', 'main', 'caixa'],
     focus: 'guitarra',
     gain: { guitarra: FORWARD },
+    // the last bar's accents of the caixa and the guitar's chords are thrown into the echo: they ring over the bar line into the Dub
+    echo: { voices: ['caixa', 'guitarra'], repeats: SHORT_ECHO, bars: lastOfPhrase },
     parts: bandBar,
   },
   {
     id: 'dub',
     bars: 4,
+    leadIn: 'ringOver',
     voices: always(['main', 'answer', 'caixa', 'baixo', 'eco', 'sampler']),
     lanes: ['eco', 'baixo', 'main', 'caixa'],
     named: true,
@@ -320,7 +323,7 @@ const SCENE_LIST = [
     parts: bar => ({
       main: strokes(DUB_MAIN, ACCENT),
       answer: lastOfPhrase(bar) ? strokes(PICK_UP, STRONG, {}, SOFT) : [],
-      caixa: bar % 2 ? [] : [hit(bar ? STEPS_PER_BAR - STEPS_PER_BEAT : HALF_BAR - 2, ACCENT)],
+      caixa: [hit(bar % 2 ? HALF_BAR + 2 : bar ? STEPS_PER_BAR - STEPS_PER_BEAT : HALF_BAR - 2, ACCENT)],
       baixo: lastOfPhrase(bar) ? [] : pitched(DUB_BASS[bar % DUB_BASS.length], STRONG),
       eco: pitched(LICK_DUB[bar], SOFT),
       sampler: samplerAt(0, HALF_BAR),

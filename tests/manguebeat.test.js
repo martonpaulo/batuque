@@ -195,6 +195,42 @@ test('every line is in E minor, natural or harmonic, and the riffs start on the 
   assert.ok(BASS_A[0].startsWith('E1'));
 });
 
+// The Dub is entered by a ring over the bar line (#79): the owner heard a dry cut. The bar before it
+// throws its loudest caixa strokes and its guitar chords into the echo, whose repeats cross the line,
+// and no sixteenth of the Dub's first bar is empty: a stroke, a held note or a repeat sounds on each.
+test('the Dub is entered over the echo of the bar before it, and its first bar has no empty sixteenth', () => {
+  const REPEATS = 4, // the repeats the wheel marks, the script's SHORT_ECHO
+    [first] = bars('dub'),
+    before = first - 1;
+  const entry = show.boundaries().find(boundary => boundary.to === 'dub');
+  assert.deepEqual([entry.from, entry.leadIn, entry.cold], ['guitarra', 'ringOver', false]);
+  const thrown = voice => stepsOf(before, voice, written).filter(step => isThrown(voice, before, step));
+  assert.deepEqual(thrown('caixa'), LOUDEST_CAIXA, 'the caixa throws its two loudest strokes');
+  assert.ok(
+    thrown('guitarra').length >= 2 && thrown('guitarra').at(-1) >= meter.stepsPerBar - ECHO_STEPS,
+    'the guitar throws its chords, the last one a dotted eighth or less before the line',
+  );
+  for (const bar of bars('guitarra').slice(0, -1))
+    for (const voice of ['caixa', 'guitarra'])
+      assert.deepEqual(
+        stepsOf(bar, voice, written).filter(step => isThrown(voice, bar, step)),
+        [],
+        `bar ${bar} throws nothing`,
+      );
+  const sounding = new Set();
+  for (const h of show.hitsInBar(first)) {
+    const length = typeof h.hit.tone === 'string' && /^[A-G]/.test(h.hit.tone) ? parseTone(h.hit.tone).steps : 1;
+    for (let step = h.hit.step; step < h.hit.step + length; step++) sounding.add(step);
+  }
+  for (const voice of ['caixa', 'guitarra'])
+    for (const step of thrown(voice)) for (let n = 1; n <= REPEATS; n++) sounding.add(step + n * ECHO_STEPS - meter.stepsPerBar);
+  assert.deepEqual(
+    [...Array(meter.stepsPerBar).keys()].filter(step => !sounding.has(step)),
+    [],
+    'a sixteenth of the Dub\u2019s first bar with nothing sounding',
+  );
+});
+
 test('the dub echo: each mark a dotted eighth after a louder stroke, silent in the plan, its stroke thrown into the studio’s delay', () => {
   const echoes = [];
   for (const bar of bars('dub')) for (const h of show.hitsInBar(bar)) if (isEcho(h.hit.tone)) echoes.push(h);
