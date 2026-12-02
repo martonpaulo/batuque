@@ -56,7 +56,9 @@
   --space-8: 1rem; /* 16px */
   --space-9: 1.125rem; /* 18px */
   --space-11: 2.5rem; /* 40px */
-  --chip-padding: 0.3125rem 0.6875rem; /* 5px 11px */
+  --chip-border: 1px;
+  --chip-padding-block: 0.3125rem; /* 5px */
+  --chip-padding: var(--chip-padding-block) 0.6875rem; /* 5px 11px */
   --text-xs: 0.6875rem; /* 11px */
   --text-s: 0.75rem; /* 12px */
   --text-m: 0.8125rem; /* 13px */
@@ -694,7 +696,7 @@ a:focus-visible {
 .chip {
   white-space: nowrap;
   background: transparent;
-  border: 1px solid var(--line);
+  border: var(--chip-border) solid var(--line);
   border-radius: var(--radius-pill);
   padding: var(--chip-padding);
   font-size: var(--text-s);
@@ -1057,7 +1059,8 @@ a:focus-visible {
     --text-m: calc(var(--stage-width) * 13 / 540);
     --text-l: calc(var(--stage-width) * 14 / 540);
     --text-xl: calc(var(--stage-width) * 18 / 540);
-    --chip-padding: calc(var(--stage-width) * 5 / 540) calc(var(--stage-width) * 11 / 540);
+    --chip-padding-block: calc(var(--stage-width) * 5 / 540);
+    --chip-padding: var(--chip-padding-block) calc(var(--stage-width) * 11 / 540);
   }
   .side.left {
     order: 1;
@@ -1126,6 +1129,9 @@ a:focus-visible {
     white-space: normal;
     text-wrap: balance;
     text-align: right;
+    /* half the height of an option of one line (its line, padding and border): a pill on one line,
+       the same corners on two, never a stretched oval (#81) */
+    border-radius: calc(0.5lh + var(--chip-padding-block) + var(--chip-border));
   }
   .side.right .sound-head {
     flex-wrap: wrap;
