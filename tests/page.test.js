@@ -37,6 +37,7 @@ const PHONES = [
   { width: 375, height: 812 },
 ];
 const DESKTOP = { width: 1440, height: 900 };
+const SIDE_WIDTHS = [900, 1024, 1440, 1920]; // desktop windows, narrowest first, at which the sound options are measured (#81)
 const EXPORT_FRAME = { width: 1080, height: 1920 }; // tools/export-video.mjs, the owner's 9:16 frame
 const COPY_ALFAIA = COPY.read.alfaia.toUpperCase(),
   COPY_PRINCIPAL = COPY.voices.main.toUpperCase();
@@ -1125,6 +1126,44 @@ test('no window is wider than its page, and every name of the side columns is wh
   // the test saw the long names: the manguebeat's guitar takes two lines in the narrow windows, and one at 1440
   assert.ok(wrapped.includes('manguebeat 1146: guitarra distorcida e guitarra com eco'), wrapped.join('; '));
   assert.ok(!wrapped.some(name => name.startsWith('manguebeat 1440')), wrapped.join('; '));
+});
+
+// #81: an option of two lines kept the pill's radius, so it was a stretched oval, unlike the options
+// of one line. Every option of the right column has the corners of an option of one line: a pill on
+// one line, a rounded rectangle with the same corners on two, its text inside its box.
+test('every sound option has one shape: the corners of one line, on one line or two, in every show', async () => {
+  const twoLines = [];
+  for (const rhythm of RHYTHMS) {
+    const { page, errors } = await openPage(DESKTOP, { query: `?ritmo=${rhythm.id}`, still: true });
+    for (const width of SIDE_WIDTHS) {
+      await page.setViewport({ width, height: DESKTOP.height });
+      const found = await page.evaluate(async () => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const chips = [...document.querySelectorAll('.side.right .chip')].filter(chip => chip.getBoundingClientRect().height > 0);
+        const oneLine = Math.min(...chips.map(chip => chip.getBoundingClientRect().height));
+        const problems = [],
+          twoLines = [];
+        for (const chip of chips) {
+          const box = chip.getBoundingClientRect(),
+            text = document.createRange();
+          text.selectNodeContents(chip);
+          const ink = text.getBoundingClientRect(),
+            radius = parseFloat(getComputedStyle(chip).borderTopLeftRadius);
+          if (Math.abs(radius - oneLine / 2) > 0.5) problems.push(`«${chip.textContent}» has a radius of ${radius} px, where one line's is ${oneLine / 2} px`);
+          if (ink.left < box.left || ink.right > box.right || ink.top < box.top || ink.bottom > box.bottom)
+            problems.push(`«${chip.textContent}» passes its box`);
+          if (box.height > oneLine + 1) twoLines.push(chip.textContent);
+        }
+        return { problems, twoLines };
+      });
+      assert.deepEqual(found.problems, [], `${rhythm.id} ${width}`);
+      twoLines.push(...found.twoLines.map(name => `${rhythm.id} ${width}: ${name}`));
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  // the test saw an option of two lines: the manguebeat's guitar at the narrowest desktop
+  assert.ok(twoLines.includes('manguebeat 900: guitarra distorcida e guitarra com eco'), twoLines.join('; '));
 });
 
 test('on phones only the stage shows, and a tap on it plays and pauses', async () => {
