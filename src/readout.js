@@ -7,7 +7,7 @@ import { fillLegends, label, marksAt, notation, row } from './readout-markup.js'
 import { RHYTHM } from './rhythms/index.js';
 import { barTimeline, TOTAL_BARS } from './show.js';
 import { fgAlpha, ROLES } from './theme.js';
-import { replayFade, setAttr, setStyle } from './util.js';
+import { drawnWidth, replayFade, setAttr, setStyle } from './util.js';
 import { WAVES } from './waves.js';
 
 const T = COPY.read;
@@ -54,15 +54,8 @@ function waveMarkup(option) {
 const LEAST_FIT = 0.2; // of a large name's own size: it is never drawn under the stage's label size
 const FIT_STEP = 1 / PERCENT; // a name that is still too wide is drawn this much smaller, and measured again
 
-/**
- * How wide a name's text is drawn and how wide its box is, in px with their fractions: `scrollWidth`
- * and `clientWidth` are whole pixels, and read a box of 247.5 px as 248.
- */
-function widthsOf(name) {
-  const text = document.createRange();
-  text.selectNodeContents(name);
-  return { needs: text.getBoundingClientRect().width, room: name.getBoundingClientRect().width };
-}
+/** How wide a name's text is drawn and how wide its box is, in px with their fractions. */
+const widthsOf = name => ({ needs: drawnWidth(name), room: name.getBoundingClientRect().width });
 
 /**
  * Draw each large name of the readout smaller until it fits the readout's width (#77): a name of one
