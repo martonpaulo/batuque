@@ -43,6 +43,7 @@
 <link rel="modulepreload" href="src/music.js">
 <link rel="modulepreload" href="src/readout-markup.js">
 <link rel="modulepreload" href="src/readout.js">
+<link rel="modulepreload" href="src/report.js">
 <link rel="modulepreload" href="src/rhythms/coco-xamba.js">
 <link rel="modulepreload" href="src/rhythms/forro-backdrop.js">
 <link rel="modulepreload" href="src/rhythms/forro-graphics.js">
@@ -102,7 +103,7 @@
   <!-- Desktop: zoom the phone-sized stage to its column before the first paint, so it never shows
        at 393px and then jumps; src/main.js keeps it fitted on resize (PHONE_STAGE_WIDTH there). -->
   <script>if (matchMedia('(min-width: 900px)').matches) { const s = document.getElementById('stage'); s.style.zoom = String(s.parentElement.clientWidth / 393); }</script>
-  <p class="foot"><a href="https://github.com/martonpaulo/baque-virado">código-fonte</a></p>
+  <p class="foot"><a href="https://github.com/martonpaulo/baque-virado">código-fonte</a><a id="report" href="https://github.com/martonpaulo/batuque/issues/new?template=bug_report.yml&amp;title=Batuque%3A%20">relatar um problema</a></p>
   </main>
 
   <aside class="side left">

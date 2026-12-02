@@ -8,6 +8,7 @@ import { COPY } from './copy.js';
 import { createKey, createLanes } from './lanes.js';
 import { BAR_SECONDS, BPM, STEPS_PER_BAR, VOICES } from './music.js';
 import { createReadout } from './readout.js';
+import { reportUrl } from './report.js';
 import { RHYTHM, ROUTES, redirectFor, rhythmChoices } from './rhythms/index.js';
 import { createScope, SCOPE_GEOMETRY } from './scope.js';
 import { hitsInBar, RECENT_WINDOW, recentHits, SCENES, sceneAt, sceneIndexAt, TOTAL_BARS, TOTAL_SECONDS } from './show.js';
@@ -44,6 +45,8 @@ const stage = $('stage');
 const isVideoExport = () => document.documentElement.classList.contains('video-export');
 // tools/build-site.mjs marks every page of the published site (`PUBLISHED_MARK` there)
 const isPublished = () => document.documentElement.hasAttribute('data-published');
+// the report link carries the deployed commit, which tools/build-site.mjs puts on every module's URL as `?v=`
+$('report').href = reportUrl({ version: new URL(import.meta.url).searchParams.get('v') ?? '', system: navigator.userAgent });
 const volume = initialVolumes(DESKTOP); // each instrument's level: the player, the wheel and the lanes read it
 const scope = createScope($('scope'), volume);
 $('scope').setAttribute('aria-label', COPY.wheel); // the rhythm's own number of steps

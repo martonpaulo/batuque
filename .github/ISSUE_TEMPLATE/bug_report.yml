@@ -1,31 +1,35 @@
+# The shared bug form of every public repository (workbench#2406), copied unchanged to
+# .github/ISSUE_TEMPLATE/bug_report.yml. An app's or site's «Report a Bug» link fills fields by
+# their `id`, so the ids never change: bench-setup's references/project-layout.md › The report shortcut.
 name: Bug report
-description: Report something in Batuque that does not work as expected.
-title: "bug: "
-labels: ["type: bug"]
+description: Something does not work as it should
 body:
   - type: textarea
-    id: description
+    id: what-happened
     attributes:
-      label: What happened?
-      description: What you did, what you expected, and what happened instead.
+      label: What happened
+      description: What you did and what you saw.
     validations:
       required: true
-
   - type: textarea
-    id: reproduction
+    id: expected
+    attributes:
+      label: What you expected
+  - type: textarea
+    id: steps
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open the page and press Tocar.
-        2. Jump to the Martelo scene.
-        3. Observe…
-    validations:
-      required: true
-
+        1.
+        2.
+        3.
   - type: input
-    id: device
+    id: version
     attributes:
-      label: Device and browser
-      placeholder: phone or computer, browser and its version
-    validations:
-      required: true
+      label: Version
+      description: The app's or plugin's version and build, when it has one.
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: macOS, browser or device, with its version.
