@@ -120,7 +120,9 @@ The cures used: phrases of four and eight bars with pickups, pushed notes, runs 
 that walks; velocity and length by musical role; takes kept within a few semitones; a real CC0
 recording where one was reachable (a Hohner button accordion, a tenor saxophone and a clarinet
 from FreePats, a flute from VSCO 2 CE); in-page synthesis for instruments that are synthesizers
-(the bregafunk's kick, lata, clap, grave and stab); and the mix tools added to the studio that day
+(the bregafunk's grave and stab; its kick, lata and clap were synthesized too until the owner heard
+them as MIDI, and are recorded hits since
+[#88](https://github.com/martonpaulo/batuque/issues/88)); and the mix tools added to the studio that day
 ([`../rhythms/studio.md`](../rhythms/studio.md), Mix).
 
 ## The shows after the first round

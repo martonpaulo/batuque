@@ -367,8 +367,9 @@ const LOOK = { zoom: 0, rot: 0, hue: 0, keep: 0, seg: 0, warp: 0, pal: 0, speed:
 const SCENE_LOOKS = Object.fromEntries(SCENE_LIST.map(scene => [scene.id, LOOK]));
 
 // ---------- sound: a drum machine, synthesizers and recorded takes in the studio (src/studio.js) ----------
-// The bumbo, lata, palma, grave, stab and riser are synthesized (bregafunk-synth.js): the genre is
-// made in a DAW. The flute, the horns, the chimbais and the atabaques are recorded takes (CC0).
+// The grave, stab and riser are synthesized (bregafunk-synth.js): the genre makes them in a DAW. The
+// drum machine (bumbo, lata, palma), the flute, the horns, the chimbais and the atabaques are recorded
+// takes (CC0); the drum hits are the ones nearest the references' own (#88).
 // Programmed, as producers do: every voice on the hard grid, the bumbo ducks the melodic voices.
 // The balance is tuned to the four references read whole (#88): the riff takes the singer's place,
 // so it plays in front, with presence; no bus filter lowers the middle; the bottom is lighter.
@@ -382,25 +383,27 @@ const ROLL = { notes: 2, gain: 0.8 }; // a «double» hat or a rolled flute note
 const FLUTE_SLIDE = { semitones: 2, at: 0, over: 0.045 };
 // A short flute note sounds for this share of its length: repeated notes separate, and the riff, now
 // in front, leaves the space between two strokes that the references' singers leave (#88).
-const TONGUED = 0.6;
+const TONGUED = 0.75;
 const GRAVE_GLIDE = { at: 0.3, over: 0.5 }; // where in the note the 808 starts to slide, and for how long (shares)
 const STAB_STRUM = 0.003;
 // The bumbo and the grave both swell from 120 to 250 Hz, over every reference: a dip there on each.
 const LESS_BOX = [{ type: 'peaking', frequency: 180, gain: -4, Q: 1 }];
+// The recorded lata and palma are darker than the references' hits from 4 to 8 kHz: a little air on each.
+const AIR = [{ type: 'highshelf', frequency: 5000, gain: 3 }];
 // Width: a slow stereo chorus puts a copy of the voice on each side, as a producer's widener does;
 // mixed in no further than the references' middle is wide (#88).
 const WIDE = { rate: 0.4, depth: 0.0015, mix: 0.35 };
 const WIDER = { rate: 0.6, depth: 0.0025, mix: 0.42 };
 const STUDIO = {
   room: 'sala-viva',
-  roomLevel: 0.45,
+  roomLevel: 0.75, // the recorded hits decay faster than the synthesized ones did: more room between strokes (#88)
   lead: 'bumbo',
   output: 1.15,
   duck: { by: 'bumbo', depth: 0.5, hold: 0.06, release: 0.07 },
   echo: { time: 3 * STEP_SECONDS, feedback: 0.34, level: 0.55, pan: 0.45, highpass: 500, lowpass: 4500 }, // a dotted eighth behind
-  tone: [{ type: 'lowshelf', frequency: 60, gain: -1 }], // the bus balance: a little less under the bumbo's tail
+  tone: [{ type: 'lowshelf', frequency: 60, gain: -2 }], // the bus balance: a little less under the bumbo's tail
   voices: {
-    bumbo: { seed: 31, role: 'grid', gain: 1, send: 0.02, eq: LESS_BOX, bright: [9000, 18000], strokes: () => ({ hit: SYNTH_TAKES.bumbo }) },
+    bumbo: { seed: 31, role: 'grid', gain: 1, send: 0.06, eq: LESS_BOX, bright: [9000, 18000], strokes: () => ({ hit: takes('bregafunk-bumbo') }) },
     grave: {
       seed: 32,
       role: 'grid',
@@ -428,25 +431,26 @@ const STUDIO = {
       seed: 33,
       role: 'grid',
       gain: 0.95,
+      eq: AIR,
       pan: 0.1,
-      send: 0.12,
+      send: 0.16,
       chorus: WIDE,
-      strokes: () => ({ hit: SYNTH_TAKES.lata }),
+      strokes: () => ({ hit: takes('bregafunk-lata') }),
     },
     palma: {
       seed: 39,
       role: 'grid',
       gain: 0.9,
-      eq: [{ type: 'highshelf', frequency: 5000, gain: -2 }], // the top stays where the references have it
+      eq: AIR,
       pan: -0.08,
-      send: 0.2,
+      send: 0.35,
       chorus: WIDER,
-      strokes: () => ({ hit: SYNTH_TAKES.palma }),
+      strokes: () => ({ hit: takes('bregafunk-palma') }),
     },
     chimbal: {
       seed: 34,
       role: 'grid',
-      gain: 0.27,
+      gain: 0.32,
       pan: 0.3,
       send: 0.06,
       bright: [5000, 18000],
@@ -523,10 +527,10 @@ const STUDIO = {
   },
 };
 const SOUND_CHOICES = recordedChoices(STUDIO, [
-  ['bumbo', 'bumbo', ['bumbo'], 'bumbo sintetizado'],
+  ['bumbo', 'bumbo', ['bumbo'], 'bumbo gravado'],
   ['grave', 'grave', ['grave'], 'grave 808 sintetizado'],
-  ['lata', 'lata', ['lata'], 'lata sintetizada'],
-  ['palma', 'palma', ['palma'], 'palma eletrônica'],
+  ['lata', 'lata', ['lata'], 'lata gravada'],
+  ['palma', 'palma', ['palma'], 'palmas gravadas'],
   ['chimbal', 'chimbal', ['chimbal'], 'chimbal gravado'],
   ['teclado', 'teclado', ['teclado'], 'sintetizador'],
   ['flauta', 'flauta', ['flauta'], 'flauta gravada'],

@@ -10,6 +10,7 @@
 //   --vcsl:    a checkout of github.com/sgossner/VCSL (the brega groups)
 //   --coco:    the sounds/incoming-coco folder of the old coco-sounds branch
 //   --hohner:  the unpacked FreePats «Button Accordion HN» sound bank (the forró sanfona's right hand)
+//   --freesound: a folder of Freesound HQ previews named <sound id>.mp3 (the bregafunk's drum hits)
 // Sources and authors: CREDITS.md. Without group names every group is rebuilt.
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
@@ -32,6 +33,7 @@ const v = (file, layer, extra = {}) => ({ from: `vsco:${file}`, layer, ...extra 
 const lib = (file, extra = {}) => ({ from: `library:${file}`, ...extra });
 const files = (folder, names) => names.map(name => lib(`${folder}/${name}.mp3`));
 const coco = (file, extra = {}) => ({ from: `coco:${file}`, ...extra });
+const fs = (id, extra = {}) => ({ from: `freesound:${id}.mp3`, ...extra });
 const vcsl = (file, layer, extra = {}) => ({ from: `vcsl:${file}`, layer, ...extra });
 // The bank names its notes an octave above where they sound: the label is the pitch measured.
 const hohner = note => ({ from: `hohner:Button Accordion HN ${note}.flac`, label: note.slice(0, -1) + (Number(note.slice(-1)) - 1) });
@@ -238,6 +240,11 @@ export const GROUPS = {
       ...series('lata/lata-garbage-can-spoon.mp3', 2),
     ],
   },
+  // The show's drum machine as recorded hits (#88): of every CC0 hit found, the ones whose spectrum
+  // and decay sit nearest the hits of the four references (docs/rhythms/bregafunk.md, Sounds).
+  'bregafunk-bumbo': { length: 0.6, takes: [fs('614398'), fs('689557'), fs('808183')] },
+  'bregafunk-lata': { length: 0.45, takes: [fs('262516'), fs('841328'), fs('841327')] },
+  'bregafunk-palma': { length: 0.45, takes: [fs('667125'), fs('262659'), fs('262660')] },
   'chimbal-fechado': {
     length: 0.25,
     takes: ['01', '02', '03', '04'].map(n => lib(`hihat/hihat-closed-${n}.mp3`)),

@@ -340,7 +340,8 @@ test('the synthesized sounds are deterministic, finite, and each instrument has 
     );
     assert.ok(Math.abs(samples.at(-1)) < 0.01, `${name} ends in silence`);
   }
-  assert.deepEqual([...synth['bf-bumbo-1'](RATE)], [...rendered['bf-bumbo-1']], 'the same sound every time');
+  const first = SYNTH_TAKES.grave[0].file;
+  assert.deepEqual([...synth[first](RATE)], [...rendered[first]], 'the same sound every time');
   for (const [voice, takes] of Object.entries(SYNTH_TAKES)) {
     for (const take of takes) assert.ok(rendered[take.file], `${voice}: ${take.file} is synthesized`);
     if (voice === 'riser') continue; // one riser, played once
@@ -352,6 +353,20 @@ test('the synthesized sounds are deterministic, finite, and each instrument has 
   for (const [voice, spec] of Object.entries(BREGAFUNK.sounds.studio.voices))
     for (const list of Object.values(spec.strokes({})))
       for (const take of list) assert.ok(synth[take.file] || ALL_FILES.has(take.file), `${voice}: ${take.file}`);
+});
+
+// The owner heard the synthesized drum machine as MIDI (#88): the bumbo, the lata and the palma are
+// recorded hits, several takes each, never a sound rendered in the page.
+test('the drum machine plays recorded hits, several takes each', () => {
+  const { voices } = BREGAFUNK.sounds.studio;
+  for (const voice of ['bumbo', 'lata', 'palma']) {
+    const hits = voices[voice].strokes({}).hit;
+    assert.ok(hits.length >= 3, `${voice} has ${hits.length} takes`);
+    for (const take of hits) {
+      assert.ok(!BREGAFUNK.sounds.synth[take.file], `${voice}: ${take.file} is synthesized`);
+      assert.ok(ALL_FILES.has(take.file), `${voice}: ${take.file} is a recorded file the page fetches`);
+    }
+  }
 });
 
 test('the background flashes at most 3 times in any second (WCAG 2.3.1)', () => {
