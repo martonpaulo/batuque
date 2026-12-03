@@ -159,6 +159,34 @@ export function createSoundPickers(container, apply, choice, volume, onVolume) {
   }
   container.appendChild(reset);
   refresh();
+  fitWrappedOptions(container);
+}
+
+/**
+ * An option whose name wraps takes the width it was offered, not the width of its lines: CSS has
+ * no width that hugs wrapped text. So each option of two lines is set as wide as its widest line,
+ * measured from the text's line boxes, and no empty room stays beside its text (#81). It is
+ * measured again when the column or the fonts change, since the text size follows the window.
+ */
+function fitWrappedOptions(container) {
+  const options = [...container.querySelectorAll('.chip')];
+  const fit = () => {
+    for (const option of options) option.style.width = '';
+    const widths = options.map(option => {
+      const range = document.createRange();
+      range.selectNodeContents(option);
+      const lines = [...range.getClientRects()].filter(line => line.width > 0);
+      if (new Set(lines.map(line => Math.round(line.top))).size < 2) return null; // one line: CSS already fits it
+      return Math.max(...lines.map(line => line.width));
+    });
+    options.forEach((option, index) => {
+      if (widths[index] === null) return;
+      option.style.boxSizing = 'content-box'; // the width is the text's; padding and border come on top
+      option.style.width = `${Math.ceil(widths[index])}px`;
+    });
+  };
+  new ResizeObserver(fit).observe(container.closest('.side') ?? container);
+  document.fonts?.ready.then(fit);
 }
 
 /**

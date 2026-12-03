@@ -1107,10 +1107,21 @@ test('no window is wider than its page, and every name of the side columns is wh
           if (!part.matches('.chip')) continue;
           sizes.add(getComputedStyle(part).fontSize);
           if (lines(part) < 2) continue;
+          // #81: an option on two lines is as wide as its widest line, with no empty room beside its text
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          const text = Math.max(...[...range.getClientRects()].map(line => line.width)),
+            style = getComputedStyle(part),
+            sides = ['Left', 'Right'],
+            padding = sides.reduce((sum, side) => sum + parseFloat(style[`padding${side}`]), 0),
+            border = sides.reduce((sum, side) => sum + parseFloat(style[`border${side}Width`]), 0);
+          if (Math.abs(text + padding - (box.width - border)) > 2)
+            problems.push(`${name} is ${(box.width - border).toFixed(0)} px wide inside, its widest line and padding ${(text + padding).toFixed(0)} px`);
           // an option on two lines: only in the right column, and only a name one line of the column cannot hold
+          const kept = part.style.cssText;
           part.style.cssText = 'white-space: nowrap; max-width: none';
           const oneLine = part.getBoundingClientRect().width;
-          part.style.cssText = '';
+          part.style.cssText = kept;
           if (!part.closest('.side.right') || oneLine <= column.width) problems.push(`${name} wraps, and fits its column on one line`);
           else wrapped.push(name);
         }
