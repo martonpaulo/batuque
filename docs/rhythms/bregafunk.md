@@ -103,17 +103,20 @@ A voice is drawn on the wheel only in the scenes where it plays, so each entry s
 
 ## Sounds
 
-The genre is made in a DAW, so its drum machine and synthesizers are synthesized in the page
-(`src/rhythms/bregafunk-synth.js`, the engine's `sounds.synth`); the acoustic parts are recorded
-takes played through the studio ([`studio.md`](studio.md)), with sources in
-[`CREDITS.md`](../../CREDITS.md). The recorded 808 kicks, 808 subs and cans the show used before
-measured as pure low sines and mixed objects, far from the reference.
+The genre is made in a DAW, and its producers play recorded hits in it. So the drum machine is
+recorded hits, and only the synthesizers are synthesized in the page
+(`src/rhythms/bregafunk-synth.js`, the engine's `sounds.synth`). Every recorded take plays through
+the studio ([`studio.md`](studio.md)), with sources in [`CREDITS.md`](../../CREDITS.md). The
+recorded 808 kicks, 808 subs and cans of the first round measured as pure low sines and mixed
+objects, far from the reference; the synthesized bumbo, lata and palma that replaced them sounded
+like MIDI to the owner ([#88](https://github.com/martonpaulo/batuque/issues/88)). The hits now are
+chosen by measurement, as [Recorded drum hits](#recorded-drum-hits) describes.
 
 | Voice                | Sound                                                                                  | Takes      |
 | :------------------- | :------------------------------------------------------------------------------------- | :--------- |
-| bumbo                | synthesized: a sine dropping from about 230 to 55 Hz, a noise click, soft clipping     | 3 variants |
-| lata                 | synthesized: six inharmonic partials from about 440 Hz under a band of noise           | 4 variants |
-| palma                | synthesized: three quick bursts of band-passed noise and a tail                        | 3 variants |
+| bumbo                | recorded: two acoustic kick drums and a clicky kit kick                                | 3          |
+| lata                 | recorded: a steel sheet struck with steel, and a bucket drum                           | 3          |
+| palma                | recorded: a produced clap sample and two hand claps in a small room                    | 3          |
 | grave                | synthesized: sine, octave and third with a pitch blip at the attack, lightly driven    | 2 per root |
 | teclado              | synthesized: three detuned sawtooths through a filter that closes fast; also the riser | 2 per note |
 | chimbal              | recorded closed and open hi-hats                                                       | 4 + 2      |
@@ -130,6 +133,35 @@ measured as pure low sines and mixed objects, far from the reference.
   more than four semitones.
 - The grave slides by retuning its take while it sounds, as an 808 glide does.
 
+### Recorded drum hits
+
+Round three of [#88](https://github.com/martonpaulo/batuque/issues/88), 2026-12-03. Each hit of the
+four references was read from their percussive part (librosa's HPSS): its third-octave spectrum
+over its first 120 ms and its time to fall 20 dB. A hit low in the spectrum is a bumbo; the others
+fall in two groups, the one with more body from 300 to 800 Hz the lata and the brighter one the
+palma. Every candidate was read the same way, and ranked by its distance to each reference's
+group (the RMS difference of the two spectra in dB, plus 6 dB per octave of difference in decay),
+the four references weighing the same. About 400 CC0 hits of at most 2 s were read, from Freesound
+searches for cans, buckets, metal hits, claps and kick drums.
+
+| Voice | References, decay to -20 dB | Synthesized, distance | Recorded now, distance |
+| :---- | :-------------------------- | :-------------------- | :--------------------- |
+| bumbo | 52 to 212 ms                | 19.4 to 22.2          | 10.3 to 12.6           |
+| lata  | 78 to 119 ms                | 12.7 to 14.7          | 8.3 to 10.6            |
+| palma | 73 to 122 ms                | 12.9 to 14.7          | 8.6 to 10.7            |
+
+- The synthesized lata put most of its power in one partial near 450 Hz, 7 to 14 dB over its
+  neighbours: a tone, where the references' lata is broad from 300 Hz to 8 kHz. The recorded one is broad.
+- The synthesized bumbo had about 20 dB less than the references from 1 to 8 kHz: no beater, no
+  skin. The recorded kicks keep both.
+- The synthesized palma rang for 155 to 185 ms; the references' clap falls in 73 to 122 ms.
+- Objects that are not instruments (a drill, a dryer door, glass) ranked well too, and were left
+  out by name. A candidate with a second hit inside its first 200 ms was left out, so each take is
+  one stroke. Within a voice the takes sit close to each other (at most 8.1 dB apart), so the round
+  robin sounds like one instrument, not the mixed objects of the first round.
+- What the measurement cannot say: whether a hit sounds like the genre's lata. Only the owner's ear
+  decides that.
+
 ## Mix
 
 Tuned to the four references read whole ([#88](https://github.com/martonpaulo/batuque/issues/88)),
@@ -140,67 +172,70 @@ with its voice taken out, so the riff sat where an accompaniment would, and the 
 5 dB short from 500 Hz to 2 kHz, where the references hold their singer. The owner heard it as
 artificial.
 
-- The riff is in front. The flute takes the singer's place: it plays at 0.4 of the bumbo's level,
-  where it played at 0.21, with 6 dB of presence at 1.6 kHz, and with less echo and less room than
-  before. Its short notes sound for 0.6 of their length, where they sounded for 0.82: in front, the
-  riff is the voice that fills the space between two strokes.
-- The drums still lead: the bumbo carries the low end, and the lata and the palma are loud and dry.
-  The stab is a little louder than before.
-- No filter on the bus lowers the middle; round one lowered the band around 1.8 kHz by 2 dB. The
-  bus lowers what is under 60 Hz by 1 dB.
-- The bottom is lighter, and higher. The grave's octave is stronger than its root, as the
-  references' bass has it, so its weight is at 110 Hz and not under 60 Hz. The bumbo and the grave
-  each lose 4 dB around 180 Hz, where both swelled.
-- The bumbo ducks the grave, the stab, the flute and the horns by half for 60 ms.
-- Width: a slow stereo chorus on the lata, the palma, the stab and the horns, mixed in less than
-  before; the chimbal to the right; the flute's echo, a dotted eighth behind, to the right. The
-  bottom stays in the centre, as a phone and a paredão play it from one place.
-- The room (the recorded living room) stays low: the genre is dry.
+Round two (2026-11-29) put the riff in front and filled the middle; the owner heard it and still
+found it artificial, like MIDI. Round three (2026-12-03) replaced the synthesized drum machine with
+recorded hits ([Recorded drum hits](#recorded-drum-hits)) and set the mix again around them.
 
-Measured on 2026-11-29. «Before» is `main` at `8fa6fc9`.
+- The riff is in front. The flute takes the singer's place: it plays at 0.4 of the bumbo's level,
+  with 6 dB of presence at 1.6 kHz. Its short notes sound for 0.75 of their length (0.82 in round
+  one, 0.6 in round two): the recorded hits leave more space between two strokes than the
+  synthesized ones did, and the longer notes fill part of it.
+- The drums still lead: the bumbo carries the low end, and the lata and the palma are loud. The lata
+  and the palma each have 3 dB more over 5 kHz, where the recordings are darker than the
+  references' hits; the chimbal is a little louder (0.32 of the bumbo, from 0.27).
+- No filter on the bus lowers the middle. The bus lowers what is under 60 Hz by 2 dB: the recorded
+  kicks carry more there than the synthesized one did.
+- The bottom is lighter, and higher. The grave's octave is stronger than its root, as the
+  references' bass has it. The bumbo and the grave each lose 4 dB around 180 Hz.
+- The bumbo ducks the grave, the stab, the flute and the horns by half for 60 ms.
+- Width: a slow stereo chorus on the lata, the palma, the stab and the horns; the chimbal to the
+  right; the flute's echo, a dotted eighth behind, to the right. The bumbo and the grave stay in the
+  centre.
+- The room (the recorded living room) is at 0.75, from 0.45, with more of the palma (0.35), the lata
+  (0.16) and the bumbo (0.06) sent to it: a recorded hit falls 20 dB in about 0.1 s, and without
+  more room 6 % of the show's frames were 20 dB under its loud ones, at the top of the references.
+
+Measured on 2026-12-03. «Main» is the site today (`main`, the same package as `8fa6fc9`), «Round
+two» is `a530ef8`.
 
 ```sh
 node lab/render.mjs out/bregafunk.wav bregafunk                              # the whole show, through the page
 lab/.data/venv/bin/python lab/mix.py rhythm bregafunk out/bregafunk.wav      # the references, their mean, the render
-lab/.data/venv/bin/python lab/cell.py out/bregafunk.wav                      # the repeat at the bar
+lab/.data/venv/bin/python lab/cell.py out/bregafunk.wav                      # the beat, and the repeat at the bar
 ```
 
-| Fact                                        | Four references, lowest to highest | Mean of the songs | Before | Now   |
-| :------------------------------------------ | :--------------------------------- | :---------------- | :----- | :---- |
-| Loudness, LUFS                              | -12.2 to -8.2                      | -10.1             | -9.9   | -9.9  |
-| Peak over loudness, dB                      | 9.7 to 13.0                        | 11.2              | 11.2   | 11.1  |
-| Level between two strokes, dB               | -15.9 to -11.4                     | -14.6             | -13.5  | -12.6 |
-| 20 to 60 Hz, dB share                       | -9.7 to -5.6                       | -7.8              | -4.7   | -6.3  |
-| 60 to 120 Hz                                | -6.2 to -3.3                       | -4.7              | -5.0   | -5.2  |
-| 120 to 250 Hz                               | -13.3 to -9.0                      | -10.6             | -8.4   | -9.3  |
-| 250 to 500 Hz                               | -13.4 to -10.1                     | -12.1             | -13.9  | -11.9 |
-| 500 Hz to 1 kHz                             | -10.2 to -8.9                      | -9.5              | -13.1  | -10.1 |
-| 1 to 2 kHz                                  | -11.6 to -7.3                      | -9.7              | -14.8  | -10.2 |
-| 2 to 4 kHz                                  | -14.8 to -11.8                     | -13.0             | -14.3  | -12.9 |
-| 4 to 8 kHz                                  | -18.5 to -15.2                     | -16.8             | -15.4  | -15.6 |
-| 8 to 16 kHz                                 | -20.2 to -17.5                     | -19.1             | -18.7  | -19.2 |
-| Width from 120 Hz to 4 kHz, side to mid, dB | -17.6 to -14.1                     | -15.6             | -12.3  | -14.8 |
-| Width under 120 Hz                          | -35.7 to -14.9                     | -27.1             | -43.5  | -44.8 |
-| All bands repeat at the bar (`lab/cell.py`) | 0.44 to 0.61                       | 0.53              | 0.79   | 0.80  |
+| Fact                                        | Four references, lowest to highest | Mean of the songs | Main  | Round two | Now   |
+| :------------------------------------------ | :--------------------------------- | :---------------- | :---- | :-------- | :---- |
+| Loudness, LUFS                              | -12.2 to -8.2                      | -10.1             | -9.9  | -9.9      | -10.8 |
+| Peak over loudness, dB                      | 9.7 to 13.0                        | 11.2              | 11.2  | 11.1      | 11.4  |
+| Level between two strokes, dB               | -15.9 to -11.4                     | -14.6             | -13.5 | -12.6     | -13.7 |
+| Frames 20 dB under the loud ones, share     | 0.01 to 0.06                       | 0.03              | 0.03  | 0.03      | 0.04  |
+| 20 to 60 Hz, dB share                       | -9.7 to -5.6                       | -7.8              | -4.7  | -6.3      | -6.1  |
+| 60 to 120 Hz                                | -6.2 to -3.3                       | -4.7              | -5.0  | -5.2      | -5.9  |
+| 120 to 250 Hz                               | -13.3 to -9.0                      | -10.6             | -8.4  | -9.3      | -10.3 |
+| 250 to 500 Hz                               | -13.4 to -10.1                     | -12.1             | -13.9 | -11.9     | -11.8 |
+| 500 Hz to 1 kHz                             | -10.2 to -8.9                      | -9.5              | -13.1 | -10.1     | -9.5  |
+| 1 to 2 kHz                                  | -11.6 to -7.3                      | -9.7              | -14.8 | -10.2     | -8.1  |
+| 2 to 4 kHz                                  | -14.8 to -11.8                     | -13.0             | -14.3 | -12.9     | -14.4 |
+| 4 to 8 kHz                                  | -18.5 to -15.2                     | -16.8             | -15.4 | -15.6     | -18.0 |
+| 8 to 16 kHz                                 | -20.2 to -17.5                     | -19.1             | -18.7 | -19.2     | -18.1 |
+| Width from 120 Hz to 4 kHz, side to mid, dB | -17.6 to -14.1                     | -15.6             | -12.3 | -14.8     | -15.4 |
+| Width under 120 Hz                          | -35.7 to -14.9                     | -27.1             | -43.5 | -44.8     | -35.5 |
+| Beat a listener counts (`lab/cell.py`)      | 151 to 171 a minute                | -                 | 171   | 171       | 171   |
+| All bands repeat at the bar (`lab/cell.py`) | 0.44 to 0.61                       | 0.53              | 0.79  | 0.80      | 0.76  |
 
 What the numbers say:
 
-- **The spectrum is inside the references in every band**, and from 250 Hz to 4 kHz within 0.6 dB
-  of their mean. Before, five bands were outside.
-- **The middle is as wide as theirs**, where it was wider than any.
-- **The level between two strokes is inside, after one more step.** With the riff in front and its
-  notes as long as before, it read -10.9, half a decibel over the densest reference, and the
-  sixteen bars of the drop alone read -8.3, from -11.8. One group of changes at a time, on the
-  drop: the riff's group moved it by 2.6 dB, the bus filter that is gone by 1.1 dB, the lighter
-  bottom by 0.7 dB (its loud frames fell), and the narrower chorus with the quieter room gave
-  0.4 dB back. One value of the riff at a time, on the mix as it was then: a riff at 0.30 gave
-  0.5 dB back and cost the middle 0.7 to 0.9 dB, half the presence gave 0.4 dB, a deeper duck
-  under the bumbo lost 0.4 dB, and shorter tongued notes gave 2.2 dB. So the short notes are
-  shorter. The drop alone reads -10.4 now: fuller between its strokes than before, by 1.4 dB.
-- **The bottom is narrower than any reference**, on purpose: it is in the centre.
-- **The bar repeats as exactly as before.** A soft stroke of the chimbal in two bars of four moved
-  it from 0.80 to 0.79, so it was not kept: what makes two bars differ is the form's, with the
-  round's next pass ([#47](https://github.com/martonpaulo/batuque/issues/47)).
+- **Every fact `lab/mix.py` reads is inside the references**, the width under 120 Hz too, which
+  was outside in both earlier rounds: the recorded hits and their room are not exactly the same in
+  the two channels. Its margin is small (0.2 dB), as the bottom stays in the centre on purpose.
+- **The tempo did not move**: the beat reads 351 ms, 171 a minute, as before.
+- **The bar still repeats more exactly than any reference** (0.76, from 0.80). What makes two bars
+  differ is the form's, with the round's next pass
+  ([#47](https://github.com/martonpaulo/batuque/issues/47)).
+- **The level between two strokes is lower than in round two** and inside: the recorded hits fall
+  faster than the synthesized ones. Before the room and the longer flute notes, 6 % of the frames
+  were 20 dB under the loud ones, at the references' highest.
 
 None of these numbers says how a timbre sounds: the owner's ear decides, on the two renders.
 

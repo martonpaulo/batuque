@@ -1401,4 +1401,37 @@ export const TAKES = {
       layer: 0.8,
     },
   ],
+  'bregafunk-bumbo': [
+    {
+      file: 'bregafunk-bumbo-1',
+    },
+    {
+      file: 'bregafunk-bumbo-2',
+    },
+    {
+      file: 'bregafunk-bumbo-3',
+    },
+  ],
+  'bregafunk-lata': [
+    {
+      file: 'bregafunk-lata-1',
+    },
+    {
+      file: 'bregafunk-lata-2',
+    },
+    {
+      file: 'bregafunk-lata-3',
+    },
+  ],
+  'bregafunk-palma': [
+    {
+      file: 'bregafunk-palma-1',
+    },
+    {
+      file: 'bregafunk-palma-2',
+    },
+    {
+      file: 'bregafunk-palma-3',
+    },
+  ],
 };
