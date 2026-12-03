@@ -142,18 +142,17 @@ faded and normalised; each note measured):
 - Drum machine (`sounds/bregafunk-*`, 2026-12): the HQ previews of these Freesound sounds, each
   page marked Creative Commons 0, cut to the first stroke:
 
-  | File                | Recording                                                                           | Author              |
-  | :------------------ | :---------------------------------------------------------------------------------- | :------------------ |
-  | `bregafunk-bumbo-1` | [614398](https://freesound.org/s/614398/), «KICK_NATURAL2», an acoustic bass drum   | jannevse            |
-  | `bregafunk-bumbo-2` | [689557](https://freesound.org/s/689557/), «Kick Drum», acoustic                    | Shōtotsu            |
-  | `bregafunk-bumbo-3` | [808183](https://freesound.org/s/808183/), «bassdrum 1b», a clicky kit kick         | Logicogonist        |
-  | `bregafunk-lata-1`  | [262516](https://freesound.org/s/262516/), «Metal Sheet Hit», steel on steel        | Stereo Surgeon      |
-  | `bregafunk-lata-2`  | [841328](https://freesound.org/s/841328/), «Bucket Drum 2»                          | Pancakebees         |
-  | `bregafunk-lata-3`  | [841327](https://freesound.org/s/841327/), «Bucket Drum 1»                          | Pancakebees         |
-  | `bregafunk-palma-1` | [667125](https://freesound.org/s/667125/), «Claps & Snares 002», a produced clap    | Mo-reno-lopez       |
-  | `bregafunk-palma-2` | [262659](https://freesound.org/s/262659/), «clap-bathroom-02», hand claps           | rhythmpeople        |
-  | `bregafunk-palma-3` | [262660](https://freesound.org/s/262660/), «clap-bathroom-01», hand claps           | rhythmpeople        |
-
+  | File                | Recording                                                                         | Author         |
+  | :------------------ | :-------------------------------------------------------------------------------- | :------------- |
+  | `bregafunk-bumbo-1` | [614398](https://freesound.org/s/614398/), «KICK_NATURAL2», an acoustic bass drum | jannevse       |
+  | `bregafunk-bumbo-2` | [689557](https://freesound.org/s/689557/), «Kick Drum», acoustic                  | Shōtotsu       |
+  | `bregafunk-bumbo-3` | [808183](https://freesound.org/s/808183/), «bassdrum 1b», a clicky kit kick       | Logicogonist   |
+  | `bregafunk-lata-1`  | [262516](https://freesound.org/s/262516/), «Metal Sheet Hit», steel on steel      | Stereo Surgeon |
+  | `bregafunk-lata-2`  | [841328](https://freesound.org/s/841328/), «Bucket Drum 2»                        | Pancakebees    |
+  | `bregafunk-lata-3`  | [841327](https://freesound.org/s/841327/), «Bucket Drum 1»                        | Pancakebees    |
+  | `bregafunk-palma-1` | [667125](https://freesound.org/s/667125/), «Claps & Snares 002», a produced clap  | Mo-reno-lopez  |
+  | `bregafunk-palma-2` | [262659](https://freesound.org/s/262659/), «clap-bathroom-02», hand claps         | rhythmpeople   |
+  | `bregafunk-palma-3` | [262660](https://freesound.org/s/262660/), «clap-bathroom-01», hand claps         | rhythmpeople   |
 
 - Flute, the hook (`sounds/flauta-stac-*`, staccato, four notes, three takes each; and
   `sounds/flauta-sus-*`, sustained with vibrato, four notes): the solo flute of
