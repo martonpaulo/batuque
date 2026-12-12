@@ -438,8 +438,13 @@ export function spacingProblems(facts, steps) {
     for (const block of fact.strokes) {
       if (block.kind !== 'strokes') continue;
       const apart = Math.max(0, ...block.rows);
-      if (block.legend !== null && (block.legend < steps.list || block.legend < apart * LEGEND_APART))
+      // a legend stands a list's step under its rows; under one row, a caption's step
+      if (block.legend !== null && (block.legend < (block.rows.length ? steps.list : steps.caption) || block.legend < apart * LEGEND_APART))
         problems.add(`${at}: a legend stands ${block.legend}cqw under its rows, which stand ${apart}cqw apart`);
+      // a block of one row: its legend is that row's caption, nearer it than two rows of the readout's list
+      const list = Math.min(...fact.gaps.filter(({ kinds }) => kinds[0] === 'row' && kinds[1] === 'row').map(({ gap }) => gap));
+      if (!block.rows.length && block.legend !== null && block.legend * LEGEND_APART > list)
+        problems.add(`${at}: a legend stands ${block.legend}cqw under its one row, as far as two rows of a list (${list}cqw)`);
       if (block.legendLineGap !== null && block.legendLineGap > (apart || steps.list) * LEGEND_LINES)
         problems.add(`${at}: a legend's lines stand ${block.legendLineGap}cqw apart, as near as its rows (${apart || steps.list}cqw)`);
       if (block.heading !== null && block.heading >= steps.groups)

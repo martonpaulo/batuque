@@ -36,3 +36,21 @@ test('two pieces of a graphic that touch, or stand a hairline apart, are a probl
   // the least measured in every show: the manguebeat's fret numbers, 0.32cqw apart
   assert.deepEqual(spacingProblems([pair(0.32)], STEPS), []);
 });
+
+test("a block of one row keeps its legend nearer the row than two rows of the readout's list stand", () => {
+  // the bregafunk's Grave: the card's legend 2.63cqw under its row, the two facts under it 2.76cqw apart; 1.43cqw after the change
+  const grave = legend =>
+    bar({
+      strokes: [{ kind: 'strokes', rows: [], legend, legendLines: 1, legendLineGap: null, heading: null }],
+      gaps: [{ over: 'row «as notas do tema»', under: 'row «grave»', kinds: ['row', 'row'], gap: 2.76 }],
+    });
+  assert.equal(spacingProblems([grave(2.63)], STEPS).length, 1);
+  assert.deepEqual(spacingProblems([grave(1.43)], STEPS), []);
+  // and never nearer than a caption's step
+  assert.equal(spacingProblems([grave(0.6)], STEPS).length, 1);
+  // with no list in the readout, the legend has the pair's room
+  assert.deepEqual(
+    spacingProblems([bar({ strokes: [{ kind: 'strokes', rows: [], legend: 2.63, legendLines: 1, legendLineGap: null, heading: null }] })], STEPS),
+    [],
+  );
+});

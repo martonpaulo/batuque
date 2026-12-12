@@ -639,7 +639,7 @@ const READ = {
   thirdBelow: 'uma terça abaixo',
   accents: 'acentos',
   groups: '3 + 3 + 2',
-  shake: 'resfolego',
+  shake: 'resfôlego',
   shakeValue: 'o fole vai e volta a cada semicolcheia',
   bass: 'baixos',
   chordButtons: 'acordes',

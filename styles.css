@@ -406,6 +406,12 @@ body {
   white-space: nowrap;
   word-spacing: normal;
 }
+/* under a block of one row (a card's), the legend is that row's caption, a caption's step under
+   it: nearer than two rows of a list of facts stand, so the card, its row and its legend read as
+   one group over the facts (#77) */
+.strokes:not(:has(> .seq ~ .seq)) > .legend {
+  margin-top: calc(var(--gap-caption) - var(--gap-rows));
+}
 /* the count of a part's strokes, in the card of a scene the title names: a little under the title's
    size, so the card, its rows and its legend fit the readout on a short phone (#71, #73) */
 .read .big.count {
