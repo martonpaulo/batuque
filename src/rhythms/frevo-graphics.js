@@ -34,7 +34,8 @@ const ACCIDENTAL = { gap: 0.75, stem: 0.4, width: 0.26, bar: 0.4 }; // from the 
 const CLEF = { x: 16.6, scale: 0.8, width: 0.3 }; // `scale`: of the staff's space, so two staves' clefs stand clear of each other
 const KEY_X = 20.6; // the first flat of the key signature
 const KEY_STEP = 1.9;
-const METER = { x: 25.6, size: 5.6, weight: 700 }; // the time signature's two numbers
+const METER = { x: 25.6, size: 5.6, weight: 700, advance: 0.6 }; // the time signature's two numbers; `advance`: a digit's width, of the size (JetBrains Mono)
+const METER_RIGHT = METER.x + (METER.size * METER.advance) / 2;
 // The flats of a key signature, in their order, where the treble clef writes them: B4, E5, A4, D5.
 const FLAT_ORDER = [
   { letter: 6, degree: 34 },
@@ -396,7 +397,8 @@ export function createFrevoGraphics(
         );
       const next = xIn(left, middles, piece.step + piece.steps) + (piece.step + piece.steps >= stepsPerBar ? BAR_GAP : 0);
       if (piece.tiedTo) curve(x + HEAD.rx / 2, Math.min(next - HEAD.rx / 2, STAFF.right - TIE.gap));
-      if (piece.tiedFrom && piece.step === 0 && left === barLeft(0)) curve(x - HEAD.rx - TIE.stub, x - HEAD.rx / 2);
+      // a tie from the staff before starts after the time signature, never on its numbers (#77)
+      if (piece.tiedFrom && piece.step === 0 && left === barLeft(0)) curve(Math.max(x - HEAD.rx - TIE.stub, METER_RIGHT + TIE.gap), x - HEAD.rx / 2);
     }
     const [from, to] = piece.sounds;
     return { ...drawn, band, from: bar + from / stepsPerBar, to: bar + to / stepsPerBar };

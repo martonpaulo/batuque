@@ -390,9 +390,11 @@ body {
 }
 /* the legend: one dim line under the rows, each mark with its word, the same words in every show.
    It is the block's caption: it stands a pair's step under the last row, five times as far as two
-   rows stand from each other, so it never reads as one more row (#77) */
+   rows stand from each other, so it never reads as one more row. A legend of two lines (the frevo's
+   Base, beside the small wheel on a phone) is one caption: its lines stand closer than its rows do (#77) */
 .strokes .legend {
   margin: calc(var(--gap-pair) - var(--gap-rows)) 0 0;
+  line-height: 1.1;
   word-spacing: 1.2cqw; /* between two marks; a mark and its word keep one no-break space */
   text-wrap: balance; /* a legend of two lines leaves no mark alone on the second */
   color: var(--dim);

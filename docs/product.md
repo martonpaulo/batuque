@@ -171,8 +171,9 @@ The rules every rhythm package in `src/rhythms/` follows.
   from `src/graphics.js` (`STEPS`). What belongs together stands closer than what does not: the rows
   of a block, then a caption and what it names, the rows of a list, a label beside its value, two
   groups. A block of rows and its legend are one group, and the legend stands farther under the
-  rows than two rows stand apart; a label keeps one line beside its value; a group's label stands
-  nearer its group than the group before it; a name wider than the readout is drawn smaller, never
+  rows than two rows stand apart, and a legend of two lines keeps its lines closer than its rows; a
+  label keeps one line beside its value; a group's label stands nearer its group than the group
+  before it; no two pieces of a graphic touch; a name wider than the readout is drawn smaller, never
   under the stage's label size. The page test measures each text by its own ink at a phone's, a
   tablet's and a desktop's window (`tests/support/spacing.js`). The maracatu's readout stands on
   the same scale; the insides of its own rows, swing table and waves keep the look the owner

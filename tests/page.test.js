@@ -926,6 +926,16 @@ test('every show keeps the scale’s room between groups, rows, legends and labe
       `${show}: a graphic's second group under its label`,
     );
   }
+  // two pieces of each graphic, the brega's chart too: its kit is measured lit and grown in tests/brega.test.js
+  for (const show of ['frevo', 'forro', 'manguebeat', 'brega'])
+    assert.ok(
+      seen(show, fact => fact.shapes.length),
+      `${show}: two pieces of a graphic measured`,
+    );
+  assert.ok(
+    seen('frevo', fact => fact.strokes.some(block => block.legendLineGap !== null)),
+    'frevo: a legend of two lines',
+  );
 });
 
 // #89: the fit read a name's width once, at its full size, set its size in proportion and never
@@ -1936,6 +1946,15 @@ for (const viewport of [PHONES[0], DESKTOP])
       await page.$$eval('#graphic [data-bar]', pieces => [...new Set(pieces.map(piece => Number(piece.dataset.bar)))]),
       [7, 8, 9, 10].map(bar => tune + bar),
     );
+    // #77: the tie from the page before starts after the time signature, and stood on its 4
+    const { marks: meter } = await drawnBoxes(page, '#graphic [data-graphic="partitura"] > text'),
+      { marks: ties } = await drawnBoxes(page, '#graphic [data-step] > path');
+    assert.deepEqual(
+      meter.map(number => number.name),
+      ['text 2', 'text 4'],
+    );
+    assert.ok(ties.length >= 1, 'a tie from the page before');
+    for (const tie of ties) for (const number of meter) assert.ok(apart(tie, number), `a tie stands on the time signature's ${number.name}`);
     // the last chord, held over the bar line: it lights on both sides of it
     await frevoAt(page, 'final', 19 + 1.5 / 8);
     assert.deepEqual(await nowNotes(page), [`${final + 18}:0:${B4_DEGREE}`, `${final + 19}:0:${B4_DEGREE}`]);

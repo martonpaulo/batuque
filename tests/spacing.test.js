@@ -1,0 +1,38 @@
+// The rules of tests/support/spacing.js on facts of one bar, with no browser (#77): the numbers are
+// those measured on a phone of 375 by 667 px, before and after the change.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { STEPS } from '../src/graphics.js';
+import { spacingProblems } from './support/spacing.js';
+
+const bar = facts => ({
+  scene: 'base',
+  bar: 0,
+  texts: [],
+  overlaps: [],
+  gaps: [],
+  card: [],
+  strokes: [],
+  pairs: [],
+  wheel: null,
+  graphic: [],
+  shapes: [],
+  ...facts,
+});
+const legendOf = legendLineGap => ({ kind: 'strokes', rows: [1.31, 1.31], legend: 3.15, legendLines: 2, legendLineGap, heading: null });
+
+test('a legend of two lines is one caption: its lines stand much closer than its rows', () => {
+  // the frevo's Base at line-height 1.2: the legend's lines 0.92cqw apart, its rows 1.31cqw
+  assert.equal(spacingProblems([bar({ strokes: [legendOf(0.92)] })], STEPS).length, 1);
+  assert.deepEqual(spacingProblems([bar({ strokes: [legendOf(0.64)] })], STEPS), []);
+  // a legend of one line has no gap of its own
+  assert.deepEqual(spacingProblems([bar({ strokes: [legendOf(null)] })], STEPS), []);
+});
+
+test('two pieces of a graphic that touch, or stand a hairline apart, are a problem', () => {
+  const pair = gap => bar({ shapes: [{ a: 'button maior-C of sanfona', b: 'button menor-C of sanfona', gap }] });
+  assert.match(spacingProblems([pair(-0.4)], STEPS)[0], /touch/);
+  assert.equal(spacingProblems([pair(0.1)], STEPS).length, 1);
+  // the least measured in every show: the manguebeat's fret numbers, 0.32cqw apart
+  assert.deepEqual(spacingProblems([pair(0.32)], STEPS), []);
+});

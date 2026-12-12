@@ -19,10 +19,11 @@
  *   blocks   the readout's blocks, top to bottom: `{ kind, top, bottom, left, right }`
  *   gaps     the clear ground between each block and the next: `{ over, under, kinds, gap }`
  *   card     the same between the parts of a card of what enters
- *   strokes  each block of rows: `{ rows: [gap...], legend, heading, countGap: [...] }`
+ *   strokes  each block of rows: `{ rows: [gap...], legend, legendLines, legendLineGap, heading, countGap: [...] }`
  *   pairs    each row of a label and its value: `{ label, value, labelLines, valueLines, gap }`
  *   wheel    the clear ground between the small wheel and the readout's ink, or null
  *   graphic  each group of the centre's graphic: `{ id, label, toLabel, fromBefore }`
+ *   shapes   two pieces of the centre's picture less than 2cqw apart: `{ a, b, gap }`
  *   box      the readout's own box and the lanes' top: `{ top, bottom, left, right, lanes }`
  */
 export function spacingInPage(scenes) {
@@ -109,6 +110,91 @@ export function spacingInPage(scenes) {
   const said = element => element.textContent.replace(/\s+/g, ' ').trim();
   const kindOf = element => (element.className && typeof element.className === 'string' ? element.className.split(' ')[0] : element.tagName.toLowerCase());
   const apartY = (over, under) => round(under.top - over.bottom);
+  /** The least clear ground between two lines of a text of several items (a legend), ink to ink, or null on one line. */
+  const lineGapOf = element => {
+    const lines = new Map();
+    for (const item of element.children.length ? element.children : [element]) {
+      const ink = inkOf(item);
+      if (!ink) continue;
+      const at = Math.round(item.getBoundingClientRect().top),
+        line = lines.get(at);
+      lines.set(at, line ? { top: Math.min(line.top, ink.top), bottom: Math.max(line.bottom, ink.bottom) } : { top: ink.top, bottom: ink.bottom });
+    }
+    const sorted = [...lines.values()].sort((a, b) => a.top - b.top);
+    return sorted.length > 1 ? Math.min(...sorted.slice(1).map((line, i) => apartY(sorted[i], line))) : null;
+  };
+
+  // ---- a graphic's shapes, by piece: two pieces that touch read as one (#77)
+  // A piece is a part drawn to stand alone: a cell of a chart, a piece of a kit, a valve, a button,
+  // a head of a drum, a copy of the echo, a fret number; the keys of a keyboard are one piece, and a
+  // label of the picture is one. What a graphic draws outside its pieces and labels (a staff and its
+  // notes, a neck and its strings) is its frame: a piece or a label sits on its own graphic's frame by
+  // design, so a frame is measured against the other graphics and their labels only. A note of a score
+  // is drawn of marks (`data-mark`: a head, a stem, an accidental), which its own test measures mark
+  // by mark (the frevo's, in tests/page.test.js): the boxes of a flag or a tie cross where its ink does not.
+  const PIECES = '[data-piece], [data-bar], [data-valve], [data-button], [data-head], [data-copy], [data-step][data-string]';
+  const SHAPES_REPORTED = 2; // cqw: two pieces farther apart are left out of the facts
+  const touchingShapes = (picture, letters, visible) => {
+    const pieces = new Map(); // id → { name, kind, graphic, shapes }
+    const pieceOf = shape => {
+      const found = shape.matches(PIECES) ? shape : shape.parentElement.closest(PIECES),
+        piece = found && !found.querySelector('[data-mark]') ? found : null,
+        graphic = shape.closest('[data-graphic]')?.dataset.graphic ?? null;
+      if (piece) return { id: piece, kind: 'piece', graphic };
+      if (shape.dataset.key !== undefined) return { id: `${graphic} keys`, kind: 'piece', graphic };
+      if (shape.tagName === 'text') return { id: shape, kind: 'label', graphic };
+      return { id: `${graphic} frame`, kind: 'frame', graphic };
+    };
+    const nameOf = (id, shape) =>
+      typeof id === 'string'
+        ? id
+        : id.tagName === 'text'
+          ? `«${id.textContent}»`
+          : `${Object.entries(id.dataset)
+              .slice(0, 1)
+              .map(([key, value]) => `${key} ${value}`)
+              .join('')}${shape?.closest('[data-graphic]') ? ` of ${shape.closest('[data-graphic]').dataset.graphic}` : ''}`;
+    for (const shape of picture.querySelectorAll('*')) {
+      if (shape.childElementCount || !visible(shape) || shape.closest('[opacity="0"], [display="none"]')) continue;
+      const style = getComputedStyle(shape),
+        clear = paint => style[paint] === 'none' || Number(style[`${paint}Opacity`]) === 0;
+      if (shape.tagName === 'text' ? !shape.textContent.trim() : clear('fill') && clear('stroke')) continue;
+      // a box of the geometry, and half the line drawn round it: getBoundingClientRect leaves the line out
+      const rect = shape.tagName === 'text' ? letters(shape) : shape.getBoundingClientRect(),
+        line = shape.tagName === 'text' || clear('stroke') ? 0 : (parseFloat(style.strokeWidth) * Math.abs(shape.getScreenCTM()?.a ?? 1)) / 2;
+      if (!rect || (rect.right - rect.left <= 0 && rect.bottom - rect.top <= 0)) continue;
+      const box = { left: rect.left - line, top: rect.top - line, right: rect.right + line, bottom: rect.bottom + line };
+      // a circle is measured as a circle: two buttons of a row stand apart where their boxes' corners meet
+      const disc = shape.tagName === 'circle' ? { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2, r: (box.right - box.left) / 2 } : null;
+      const { id, kind, graphic } = pieceOf(shape);
+      if (!pieces.has(id)) pieces.set(id, { name: nameOf(id, shape), kind, graphic, shapes: [] });
+      pieces.get(id).shapes.push({ box, disc });
+    }
+    const apart = (a, b) => {
+      if (a.disc && b.disc) return Math.hypot(a.disc.x - b.disc.x, a.disc.y - b.disc.y) - a.disc.r - b.disc.r;
+      const [circle, other] = a.disc ? [a.disc, b.box] : b.disc ? [b.disc, a.box] : [null, null];
+      if (circle) {
+        const x = Math.max(other.left, Math.min(circle.x, other.right)),
+          y = Math.max(other.top, Math.min(circle.y, other.bottom));
+        return Math.hypot(circle.x - x, circle.y - y) - circle.r;
+      }
+      const x = Math.max(b.box.left - a.box.right, a.box.left - b.box.right),
+        y = Math.max(b.box.top - a.box.bottom, a.box.top - b.box.bottom);
+      return x > 0 && y > 0 ? Math.hypot(x, y) : Math.max(x, y);
+    };
+    const list = [...pieces.values()],
+      found = [];
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i],
+          b = list[j];
+        if ((a.kind === 'frame' || b.kind === 'frame') && a.graphic === b.graphic) continue; // a piece sits on its own frame
+        let least = Infinity;
+        for (const one of a.shapes) for (const other of b.shapes) least = Math.min(least, apart(one, other));
+        if (least < SHAPES_REPORTED * unit) found.push({ a: a.name, b: b.name, gap: round(least) });
+      }
+    return found;
+  };
 
   const facts = [];
   for (const shot of shots) {
@@ -134,6 +220,7 @@ export function spacingInPage(scenes) {
       pairs: [],
       wheel: null,
       graphic: [],
+      shapes: [],
     };
     fact.box = {
       ...cq({ left: readBox.left, right: readBox.right, top: heightBox.top, bottom: heightBox.bottom }),
@@ -225,6 +312,7 @@ export function spacingInPage(scenes) {
         legendLines: legendBox
           ? inkOf(legend.firstElementChild || legend) && new Set([...legend.children].map(item => Math.round(item.getBoundingClientRect().top))).size
           : 0,
+        legendLineGap: legendBox ? lineGapOf(legend) : null,
         heading: headingBox && rows.length ? apartY(headingBox, rows[0]) : null,
         countGap: rows.map(row => row.countGap).filter(gap => gap !== null),
         nameGap: rows.map(row => row.nameGap).filter(gap => gap !== null),
@@ -319,6 +407,7 @@ export function spacingInPage(scenes) {
         before = box;
         label = null;
       }
+      fact.shapes = touchingShapes(picture, letters, visible);
     }
     facts.push(fact);
   }
@@ -327,6 +416,8 @@ export function spacingInPage(scenes) {
 
 const CUT = 0.2; // cqw a text may pass its box: a letter's own side bearing
 const LEGEND_APART = 1.25; // a legend stands at least this many times farther under its rows than two rows stand apart
+const LEGEND_LINES = 0.6; // a legend's own lines stand at most this share of the distance between its rows: one caption, not two more rows
+const TOUCH = 0.2; // cqw of clear ground under which two pieces of a graphic read as one: a hairline
 
 /**
  * What the facts of one show at one size break of the stage's rule for room (#77), as lines.
@@ -349,6 +440,8 @@ export function spacingProblems(facts, steps) {
       const apart = Math.max(0, ...block.rows);
       if (block.legend !== null && (block.legend < steps.list || block.legend < apart * LEGEND_APART))
         problems.add(`${at}: a legend stands ${block.legend}cqw under its rows, which stand ${apart}cqw apart`);
+      if (block.legendLineGap !== null && block.legendLineGap > (apart || steps.list) * LEGEND_LINES)
+        problems.add(`${at}: a legend's lines stand ${block.legendLineGap}cqw apart, as near as its rows (${apart || steps.list}cqw)`);
       if (block.heading !== null && block.heading >= steps.groups)
         problems.add(`${at}: a heading stands ${block.heading}cqw over its rows, as far as another group`);
     }
@@ -360,6 +453,7 @@ export function spacingProblems(facts, steps) {
       if (group.toLabel !== null && (group.toLabel < 0 || (group.fromBefore !== null && group.toLabel >= group.fromBefore)))
         problems.add(`${at}: in the centre, the label «${group.label}» stands ${group.toLabel}cqw over its group, no nearer than the group before`);
     }
+    for (const { a, b, gap } of fact.shapes) if (gap < TOUCH) problems.add(`${at}: in the centre, ${a} and ${b} touch (${gap}cqw apart)`);
   }
   return [...problems];
 }
