@@ -25,9 +25,30 @@ earlier study disagree, the recording decides and the line below says so.
   one, and 100 sits inside the researched baião range of 85 to 110
   ([`pernambuco-rhythms-feeling.md`](../research/pernambuco-rhythms-feeling.md)). The show ran at
   120 before, the top of another source's range. 2/4 on an 8-step wheel, one bar per turn: 1.2 s
-  per turn. 86 bars, 1:43.
+  per turn. 80 bars, 1:36.
+- **Form.** Round two's, which the owner approved ([#92](https://github.com/martonpaulo/batuque/issues/92)): the band is whole from the first bar, and
+  each scene brings one trait forward.
+
+  | Scene          | Bars | What plays                                                                                   |
+  | :------------- | ---: | :------------------------------------------------------------------------------------------- |
+  | Abertura       |    8 | The riff twice: the sanfona with the trio, the bass and the cavaquinho                       |
+  | Primeira parte |   16 | Part A twice; the rabeca and the bandolim join the repeat                                    |
+  | Segunda parte  |   20 | The riff, then part B twice, everyone                                                        |
+  | Jogo de fole   |    8 | No tune: the bellows shake over the trio and the bass                                        |
+  | Breque         |    4 | One bar of V7, everyone on 1 and silence, and the sanfona alone on the riff's first two bars |
+  | Baião          |   16 | Part A twice with everyone, over the zabumba's 3 + 3 + 2                                     |
+  | Final          |    8 | The riff, its first three bars again, and the A minor chord held to the show's last step     |
+
+  Every scene but the first declares how it is entered, the zabumba's fill or the tune's own
+  pick-up, and no boundary is cold (`tests/rhythms.test.js`).
+- **The riff**, the tune to sing back: four bars by the sanfona in A dorian, its accents in 3 + 3 + 2
+  (mi, sol, lá; sol, mi, ré, mi; ré, fá♯, sol; fá♯, ré, mi). It sounds four times: twice in Abertura,
+  at the head of Segunda parte and in Final, where the last chord is its answer.
 - **Swing.** None on the grid. No forró timing study exists here, so the wheel stays straight; the
-  triângulo's off-beat sixteenths sit about 10 % late in the sound only.
+  triângulo's off-beat sixteenths sit about 10 % late in the sound only (16 % was read too, and
+  moved no measure). What moves is the pattern: in every second bar the trio answers the bar before
+  it. The zabumba's pressed stroke falls a sixteenth later, the bacalhau adds a ghost stroke, and the
+  triângulo leaves its first opening closed. Which bar answers depends on the bar's number alone.
 - **Mode and harmony.** A dorian: a minor mode with a major sixth (F sharp). The reference is in a
   minor key, and the research names dorian beside mixolydian for the baião. The second part moves
   to D mixolydian, the same seven notes heard from D, whose flat seventh is C natural: the «major
@@ -37,8 +58,7 @@ earlier study disagree, the recording decides and the line below says so.
   G, E7, Am): a run of sixteenths up to a held top note that arrives a sixteenth early, with a
   slide into it; the same shape over IV; the bellows rebounding on thirds; V7 to i. Part B (D, C,
   D, C, G, D, E7, E7): the flat seventh held on the first beat, chords in 3 + 3 + 2, and two bars
-  of V7 that lead back. No bar of a part repeats another. The show plays A, B, then A and B with
-  everyone, the jogo de fole, A and B over the baião cell, the breque, and A to the end.
+  of V7 that lead back. No bar of a part repeats another.
 - **Density and register.** Measured on the reference with a transcription model: about 10 to 12
   note onsets per beat in the melodic instruments, their median pitch between F sharp 4 and B 4;
   the bass 2.5 to 3.2 notes per beat around E2. The show's tutti measures 11 notes per beat at a
@@ -46,8 +66,9 @@ earlier study disagree, the recording decides and the line below says so.
 - **Zabumba.** The maceta plays the baião cell (dotted eighth, sixteenth, eighth: steps 1, 4 and 5,
   the last one pressed, abafada) and a pick-up on the last sixteenth (step 8), as the reference's
   low drum does on every bar. The bacalhau plays the off-beats (3 and 7). The cell changes, as the
-  research asks: 3 + 3 + 2 in the Baião scene, a fill at the end of each 8-bar phrase.
-- **Triângulo.** Every sixteenth, closed by the hand, open on the off-beat eighths.
+  research asks: 3 + 3 + 2 in the Baião scene, a fill in the last bar of each phrase, and an answer
+  in every second bar (Swing).
+- **Triângulo.** Every sixteenth, closed by the hand, open on the off-beat eighths but for one in four.
 - **Sanfona.** Two voices of one instrument: the right hand (the tune) and the left hand, «fole»
   (bass button on the beat, chord button on the off-beat, with a second, lighter chord as the
   bellows come back). In the Jogo de fole the bellows shake on every sixteenth (the resfolego),
@@ -58,8 +79,9 @@ earlier study disagree, the recording decides and the line below says so.
 - **Rabeca and bandolim.** In part A the rabeca holds long notes under the tune and answers in its
   gaps; in part B it doubles the first four bars in unison. The bandolim plays the tune's eighth
   notes a diatonic third below.
-- **Breque.** One more bar of V7, then everyone on 1 and silence; the sanfona alone plays the
-  pick-up back into the tune. The end is everyone on 1, on the A minor chord, held.
+- **Breque.** One more bar of V7, then everyone on 1 and silence to the end of the bar; the sanfona
+  alone plays the riff's first two bars, and the band comes back on the Baião. The end is everyone on
+  1, on the A minor chord, held to the show's last step.
 
 ## Sounds
 
@@ -87,8 +109,14 @@ in [`CREDITS.md`](../../CREDITS.md).
 
 ### Mix
 
-The balance follows the reference, measured with a source-separation model and an audio-text model
-(CLAP) on a tutti scene. The numbers are the measures of 2026-11-17.
+The balance follows the four references, each with the same weight, read on 2026-12-22 for [#92](https://github.com/martonpaulo/batuque/issues/92) with
+`lab/mix.py rhythm forro` (no model). The low drum keeps its place under 120 Hz and gives up the band
+above it, which is cut on the zabumba alone, the voice that filled it; the sanfona's body, from 250 Hz
+to 2 kHz, is no longer cut on the whole band. The numbers are under
+[What round two built](#what-round-two-built).
+
+The first round followed one song, «Forró no Malagueta», with a source-separation model and an
+audio-text model (CLAP) on a tutti scene. Its numbers, of 2026-11-17:
 
 | Measure                                       | Before           | Now              | Reference        |
 | :-------------------------------------------- | :--------------- | :--------------- | :--------------- |
@@ -99,9 +127,6 @@ The balance follows the reference, measured with a source-separation model and a
 - Offline mixes of each instrument alone showed what moved the similarity: the triângulo 6 dB down
   and the bass 3 dB down, the cavaquinho 5 dB and the rabeca 4 dB up. The reference's melodic stem
   is itself heard by the model as plucked strings as much as accordion.
-- A tone on the whole band brings each of nine bands, 20 Hz to 16 kHz, within about 2 dB of the
-  reference's long-term spectrum; before, the band from 500 to 1000 Hz was 6 dB over and the lows
-  3 to 5 dB short.
 - The drums-bass-other row of «Now» was measured before the last balance change; the final values
   are in the change's report.
 
@@ -140,10 +165,10 @@ The zabumba leads the timing; the triângulo's off-beat sixteenths sit about 10 
   button of the jogo de fole on every sixteenth (6.7 a second), is 0.1 % of it, both far under the
   quarter of the central field a flash needs; with reduced motion nothing fades. The measure that
   follows is of the background alone, taken before the graphics. Measured in headless Chromium, 30 frames per second over
-  two bars of the Rabeca e bandolim scene: the largest change of mean relative luminance in any
+  two bars of the first round's Rabeca e bandolim scene: the largest change of mean relative luminance in any
   eighth of the screen's width and height is 0.004 per frame, far below the 0.10 of a flash.
 - **Only what sounds.** The wheel draws only the voices the scene plays, with no ghost of the ones
-  to come (the maracatu draws them faint): the parts enter one by one on the wheel too, and the key
+  to come (the maracatu draws them faint): after the breque the sanfona is alone on the wheel too, and the key
   over the lanes names at most six voices, on two lines at most
   ([#61](https://github.com/martonpaulo/batuque/issues/61)).
 - **Graphics of its own** ([#54](https://github.com/martonpaulo/batuque/issues/54),
@@ -182,7 +207,7 @@ The zabumba leads the timing; the triângulo's off-beat sixteenths sit about 10 
 The forró's reading, made on 2026-11-28 from the whole of the four recordings the owner named
 ([`references.md`](../research/references.md)), by the method of
 [`round-two.md`](../research/round-two.md#how-to-read-four-references), which also says what a reading is: a
-proposal, with nothing built. The forró's section maps are in
+proposal; what came of it is under [What round two built](#what-round-two-built). The forró's section maps are in
 [`lab/reference-sections.txt`](../../lab/reference-sections.txt) and its pulse periods and level shapes in
 [`lab/reference-pulse.txt`](../../lab/reference-pulse.txt). The first round read one
 of the four, «Forró no Malagueta».
@@ -220,13 +245,13 @@ What the reading could not do:
 - Find the bar line: the fold starts on the strongest low stroke.
 - Say which passages are the sanfona alone in three of the four songs.
 
-Against the show as it is, rendered through the page and read with the same tool: its tempo, 100
+Against the show of the first round, rendered through the page and read with the same tool: its tempo, 100
 BPM, is the middle of the four. It holds its energy from 60 to 250 Hz, 2 to 4 dB over the
 references, and is 5 to 8 dB short from 250 Hz to 2 kHz, where the sanfona's body is: the tune sits
 under the zabumba and the bass, as the first round measured. Its onsets repeat at the beat with a
 strength of 0.74, above every reference (0.31 to 0.61): it is more even than people play.
 
-The elements proposed for the forró show to exalt, which the owner has not answered yet:
+The elements for the forró show to exalt, as the owner approved them:
 
 1. **The sanfona as the singer**: one opening riff a room can sing back, stated in the first bars,
    that returns between the parts and closes the piece.
@@ -237,7 +262,35 @@ The elements proposed for the forró show to exalt, which the owner has not answ
    references are in a minor key.
 5. **The breque**: one short stop of the whole band, and the sanfona alone bringing it back.
 
-The form proposed, about 1:40 at 100 BPM: the riff with the trio from the first bar; the tune's
+The form approved, about 1:40 at 100 BPM: the riff with the trio from the first bar; the tune's
 first part; the riff again; the second part, on the flat seventh; the jogo de fole, with the
 zabumba and the triângulo in front; the breque and the sanfona's pick-up; the first part with
 everyone; the riff once more and a held chord. The tempo stays at 100 BPM.
+
+### What round two built
+
+The form above is the show's script now ([Music](#music), [#92](https://github.com/martonpaulo/batuque/issues/92)): the five elements, 80 bars at 100
+BPM. The show before and after, rendered through the page and read with the same commands
+(`lab/sections.py map` and `pulse`, `lab/mix.py rhythm forro`), beside the four references:
+
+| Fact                            | Before                 | After            | The four references         |
+| :------------------------------ | :--------------------- | :--------------- | :-------------------------- |
+| Body level held from            | 5.0 s of 104 s         | 0.0 s of 97 s    | the first 0 to 5 s          |
+| Strength at the beat, a section | 0.82, 0.72, 0.68, 0.70 | 0.76, 0.58, 0.71 | 0.31 to 0.61                |
+| Loudness                        | -13.3 LUFS             | -11.8 LUFS       | -12.3 to -7.2 LUFS          |
+| Band 60 to 120 Hz               | -4.3 dB                | -7.4 dB          | -8.0 to -5.0 dB             |
+| Band 120 to 250 Hz              | -4.6 dB                | -7.4 dB          | -9.7 to -7.5 dB             |
+| Band 250 to 500 Hz              | -10.1 dB               | -6.6 dB          | -7.5 to -5.6 dB             |
+| Band 500 Hz to 1 kHz            | -11.8 dB               | -5.9 dB          | -7.2 to -6.0 dB             |
+| Band 1 to 2 kHz                 | -15.9 dB               | -11.5 dB         | -12.3 to -7.8 dB            |
+| Band 4 to 8 kHz                 | -15.9 dB               | -16.8 dB         | -20.9 to -17.2 dB           |
+| Stops                           | one of 0.5 s           | 1.5 s and 1.0 s  | none in three; one of 0.5 s |
+
+What the reading leaves open:
+
+- **The strength at the beat is over the references in two of the three sections.** The trio's answer
+  in every second bar brought it down by 0.01 to 0.06, and the triângulo's lilt by nothing. A
+  part of it is the drums' own evenness, which four changes of pattern did not move; whether the show
+  swings is the owner's ear to say.
+- **The breque is longer than any reference's.** The bar of silence is 1.1 s, as approved, and the
+  sanfona alone after it reads as a second dip, 10 dB under the band.

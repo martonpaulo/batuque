@@ -186,7 +186,30 @@ function barsOf(part) {
     bandolim = thirdsOf(sanfona);
   return part.chords.map((chord, bar) => ({ chord, sanfona: sanfona[bar], rabeca: rabeca[bar], baixo: baixo[bar], bandolim: bandolim[bar] }));
 }
-const WRITTEN = { A: PART_A, B: PART_B, jogo: PART_JOGO, breque: PART_BREQUE };
+// The riff, the tune a room sings back: four bars in the 3 + 3 + 2 of the baião, the same climb a
+// step lower over the ♭VII, each answered by a turn. It opens the show twice, returns before the
+// second part and closes the piece (docs/rhythms/forro.md, Music).
+const PART_RIFF = {
+  chords: ['Am', 'Am', 'G', 'Am'],
+  sanfona: ['>E5 - - >G5 - - >A5 -', '- - G5 E5 >D5 - E5 -', '>D5 - - >F#5 - - >G5 -', '- - F#5 D5 >E5 - - -'],
+  rabeca: ['E4 - - - - - - -', '- - - - - - . .', 'G4 - - - - - - -', 'E4 - - - - - . .'],
+  baixo: ['A1 - . E2 A2 - . E2', 'A1 - . C2 E2 - . F#2', 'G2 - . D2 G1 - . G#1', 'A1 - . E2 A2 - . E2'],
+};
+const RIFF_BARS = PART_RIFF.chords.length;
+const firstBars = (part, bars) => Object.fromEntries(Object.entries(part).map(([line, written]) => [line, written.slice(0, bars)]));
+// The breque: one more bar of V7, the bar of the stop (the cut writes it), and the riff's first two
+// bars, which the sanfona plays alone to bring the band back.
+const PART_VOLTA = {
+  chords: [...PART_BREQUE.chords, 'Am', ...PART_RIFF.chords.slice(0, 2)],
+  sanfona: [...PART_BREQUE.sanfona, SILENT, ...PART_RIFF.sanfona.slice(0, 2)],
+  rabeca: [...PART_BREQUE.rabeca, SILENT, SILENT, SILENT],
+  baixo: [...PART_BREQUE.baixo, SILENT, SILENT, SILENT],
+};
+// The ending: the riff's first three bars; the chord of the last bar (the final cut) is its answer.
+const PART_FIM = firstBars(PART_RIFF, RIFF_BARS - 1);
+const WRITTEN = { A: PART_A, B: PART_B, jogo: PART_JOGO, breque: PART_BREQUE, riff: PART_RIFF, volta: PART_VOLTA, fim: PART_FIM };
+// The parts that are a phrase: the zabumba plays its fill in the last bar of each.
+const PHRASES = ['A', 'B', 'jogo', 'riff'];
 const PARTS = Object.fromEntries(Object.entries(WRITTEN).map(([id, part]) => [id, barsOf(part)]));
 
 // ---------- the percussion ----------
@@ -207,6 +230,17 @@ const PATTERNS = {
     ],
     bacalhau: [2, 6],
   },
+  // the answer to it, in every second bar: the pressed stroke moves off the beat, to the sixteenth after
+  baseAnswer: {
+    grave: [
+      [0, VELOCITY.strong, SAMPLE.aberto],
+      [3, VELOCITY.strong, SAMPLE.aberto],
+      [5, VELOCITY.soft, SAMPLE.abafada],
+      [7, VELOCITY.soft, SAMPLE.aberto],
+    ],
+    bacalhau: [2, 6],
+    ghosts: [3],
+  },
   // 3 + 3 + 2
   baiao: {
     grave: [
@@ -215,6 +249,17 @@ const PATTERNS = {
       [6, VELOCITY.medium, SAMPLE.aberto],
     ],
     bacalhau: [2, 4],
+  },
+  // the answer to it: a pressed stroke on beat 2, between the open ones
+  baiaoAnswer: {
+    grave: [
+      [0, VELOCITY.strong, SAMPLE.aberto],
+      [3, VELOCITY.medium, SAMPLE.aberto],
+      [4, VELOCITY.light, SAMPLE.abafada],
+      [6, VELOCITY.medium, SAMPLE.aberto],
+    ],
+    bacalhau: [2, 4],
+    ghosts: [7],
   },
   // the zabumba's fill at a phrase end
   virada: {
@@ -229,10 +274,15 @@ const PATTERNS = {
     bacalhau: [],
   },
 };
+/** The zabumba's bar: its fill at a phrase's end, else its cell and, in every second bar, the cell's answer. */
+const zabumbaBar = (cell, ends, barInScene) => PATTERNS[ends ? 'virada' : barInScene % 2 ? `${cell}Answer` : cell];
 const stepsOf = strokes => strokes.map(([step]) => step);
 const TRIANGLE_OPEN = [2, 6];
+const TRIANGLE_REST = 2; // in every second bar the hand stays closed on this off-beat: one opening in four is left out
+const triangleOpens = (step, barInScene) => TRIANGLE_OPEN.includes(step) && !(barInScene % 2 && step === TRIANGLE_REST);
 // closed strokes soft, the open off-beat the accent (brega-forro.md: closed about 60 %, open 100 %)
 const TRIANGLE_VELOCITY = [0.65, 0.45, 1, 0.5, 0.6, 0.45, 1, 0.5];
+const TRIANGLE_CLOSED = 0.65; // the off-beat the hand keeps closed, as strong as the closed stroke on the beat
 // The sanfona's left hand, two bars that alternate: bass button on the beat, chord button after it,
 // with a second, lighter chord as the bellows come back. In the jogo de fole the bellows shake on
 // every sixteenth and the accents fall in 3 + 3 + 2.
@@ -270,6 +320,7 @@ const VOICE_ORDER = Object.keys(VOICES);
 const INSTRUMENTS = [...new Set(VOICE_ORDER.map(voice => VOICES[voice].instrument))];
 
 const hit = (step, velocity, tone) => (tone ? { step, velocity, tone } : { step, velocity });
+const byStep = (a, b) => a.step - b.step;
 const silentBar = () => Object.fromEntries(VOICE_ORDER.map(voice => [voice, []]));
 const offGrid = step => step % EIGHTH === 1; // the second and fourth sixteenth of a beat
 /** A written note's velocity: its accent, else its place in the beat (head, eighth, sixteenth). */
@@ -279,13 +330,13 @@ const noteVelocity = note =>
 const noteHit = note => hit(note.step, noteVelocity(note), `${note.grace ? TOKEN.grace : ''}${note.notes.join(TOKEN.join)}${TOKEN.length}${note.steps}`);
 
 const FORMS = new Map();
-/** The bar `barInScene` of a scene: its tune's parts one after the other, repeated. */
+/** The bar `barInScene` of a scene: its tune's parts one after the other, repeated; `ends`: the last bar of a phrase. */
 function barOf(scene, barInScene) {
   const key = scene.tune.join();
   if (!FORMS.has(key))
     FORMS.set(
       key,
-      scene.tune.flatMap(part => PARTS[part]),
+      scene.tune.flatMap(part => PARTS[part].map((bar, i, bars) => ({ ...bar, ends: PHRASES.includes(part) && i === bars.length - 1 }))),
     );
   const form = FORMS.get(key);
   return form[barInScene % form.length];
@@ -293,7 +344,7 @@ function barOf(scene, barInScene) {
 
 /**
  * Every voice's hits for one bar of a scene. A voice the scene does not play has none: the wheel
- * draws no ghost of it, so the parts enter one by one on the wheel too, and the key under it names
+ * draws no ghost of it, so the sanfona is alone on the wheel too after the breque, and the key under it names
  * only what sounds (nine names do not fit its one line on a phone).
  */
 function barHits(scene, barInScene) {
@@ -307,19 +358,22 @@ function partHits(scene, barInScene) {
   if (scene.mode(barInScene) === 'cut') return cutBar(scene);
   const bar = barOf(scene, barInScene),
     [root, fifth] = CHORDS[bar.chord].left;
-  const isPhraseEnd = barInScene % PHRASE_BARS === PHRASE_BARS - 1 && scene.bars > PHRASE_BARS - 1;
-  const drum = PATTERNS[isPhraseEnd ? 'virada' : scene.zabumba];
+  const drum = zabumbaBar(scene.zabumba, bar.ends, barInScene);
   const fole = FOLE[scene.fole][barInScene % FOLE[scene.fole].length],
     shaking = scene.fole === 'jogo';
   const chordVelocity = step => (shaking ? (JOGO_ACCENTS.includes(step) ? VELOCITY.strong : VELOCITY.faint) : offGrid(step) ? VELOCITY.light : VELOCITY.medium);
   return {
     grave: drum.grave.map(([step, velocity, stroke]) => hit(step, velocity, stroke)),
-    bacalhau: drum.bacalhau.map(step => hit(step, VELOCITY.soft)),
-    triangulo: STEPS.map(step => hit(step, TRIANGLE_VELOCITY[step], TRIANGLE_OPEN.includes(step) ? SAMPLE.aberto : SAMPLE.fechado)),
+    bacalhau: [...drum.bacalhau.map(step => hit(step, VELOCITY.soft)), ...(drum.ghosts || []).map(step => hit(step, VELOCITY.faint))].sort(byStep),
+    triangulo: STEPS.map(step =>
+      triangleOpens(step, barInScene)
+        ? hit(step, TRIANGLE_VELOCITY[step], SAMPLE.aberto)
+        : hit(step, Math.min(TRIANGLE_VELOCITY[step], TRIANGLE_CLOSED), SAMPLE.fechado),
+    ),
     fole: [
       ...fole.bass.map(step => hit(step, VELOCITY.strong, `${LEFT.bass}${TOKEN.length}${step < STEPS_PER_BEAT ? root : fifth}`)),
       ...fole.chord.map(step => hit(step, chordVelocity(step), `${LEFT.chord}${TOKEN.length}${bar.chord}`)),
-    ].sort((a, b) => a.step - b.step),
+    ].sort(byStep),
     baixo: bar.baixo.map(noteHit),
     cavaquinho: CAVAQUINHO[barInScene % CAVAQUINHO.length].map(step =>
       hit(step, offGrid(step) ? VELOCITY.light : VELOCITY.medium, `${bar.chord}${TOKEN.length}${offGrid(step) ? STRUM.up : STRUM.down}`),
@@ -330,13 +384,13 @@ function partHits(scene, barInScene) {
   };
 }
 
-// The breque: everyone on 1, then silence, and the sanfona leads the band back with a pick-up into
-// the tune. The final cut: everyone on 1, on the tonic chord, held, and the end.
+// The breque: everyone on 1, then silence to the end of the bar; the sanfona leads the band back in
+// the bars after it. The final cut: everyone on 1, on the tonic chord, held to the show's last step.
 const TONIC = 'Am';
 const [CUT, FINAL, FINAL_RABECA, FINAL_BANDOLIM, CUT_BASS] = [
-  '>A4+E4 - . . . E4 A4 B4',
-  '>A5+E5+C5 - - - - - . .',
-  '>E5 - - - - - . .',
+  '>A4+E4 - . . . . . .',
+  '>A5+E5+C5 - - - - - - -',
+  '>E5 - - - - - - -',
   '>A4 - - - . . . .',
   '>A1 - - . . . . .',
 ].map(text => compile([text])[0]);
@@ -355,47 +409,67 @@ function cutBar(scene) {
 }
 
 // ---------- the show script ----------
-// Eleven scenes after docs/sketches/scripts.html: the parts enter one by one, the band plays the
-// tune's two parts, the bellows shake, the zabumba changes its cell, a breque, and the end.
-// 86 bars at 100 BPM: 1:43.
+// The form the owner approved for round two (docs/rhythms/forro.md, Music): the band plays from the
+// first bar and each scene brings one trait of the rhythm forward. A scene's `tune` lists the parts
+// it plays, one after the other; `leadIn` says how it is entered (src/show.js): the zabumba's fill
+// in the last bar of the phrase before it, or the tune's own pick-up. 80 bars at 100 BPM: 1:36.
 const always = value => () => value;
 const TRIO = ['triangulo', 'grave', 'bacalhau'];
 const LEFT_HAND = [...TRIO, 'fole'];
 const BAND = [...LEFT_HAND, 'baixo', 'cavaquinho', 'sanfona'];
 const EVERYONE = [...BAND, 'rabeca', 'bandolim'];
-const INTRO_BARS = 4;
 const TWO_PARTS = PHRASE_BARS * 2;
-const BREQUE_BARS = 2;
+const BREQUE = { bars: PART_VOLTA.chords.length, cut: PART_BREQUE.chords.length }; // the stop is the bar after the V7
 const SCENE_LIST = [
-  { id: 'triangulo', bars: INTRO_BARS, voices: always(['triangulo']), lanes: ['triangulo'] },
-  { id: 'zabumba', bars: INTRO_BARS, voices: always(['triangulo', 'grave']), lanes: ['triangulo', 'grave'] },
-  { id: 'bacalhau', bars: INTRO_BARS, voices: always(TRIO), lanes: ['triangulo', 'grave', 'bacalhau'] },
-  { id: 'trio', bars: PHRASE_BARS, voices: always(LEFT_HAND), lanes: ['fole', 'grave', 'triangulo'] },
-  { id: 'sanfona', bars: PHRASE_BARS, voices: always([...LEFT_HAND, 'sanfona']), lanes: ['sanfona', 'fole', 'grave'] },
-  { id: 'baixo', bars: PHRASE_BARS, tune: ['B'], voices: always(BAND), lanes: ['cavaquinho', 'baixo', 'grave'] },
-  { id: 'rabeca', bars: TWO_PARTS, tune: ['A', 'B'], voices: always(EVERYONE), lanes: ['sanfona', 'rabeca', 'bandolim'] },
-  { id: 'fole', bars: PHRASE_BARS, tune: ['jogo'], fole: 'jogo', voices: always([...LEFT_HAND, 'baixo']), lanes: ['fole', 'grave'] },
+  { id: 'abertura', bars: 2 * RIFF_BARS, tune: ['riff', 'riff'], voices: always(BAND), lanes: ['sanfona', 'grave', 'triangulo'] },
   {
-    id: 'baiao',
+    id: 'primeira',
     bars: TWO_PARTS,
-    tune: ['A', 'B'],
-    zabumba: 'baiao',
-    named: true,
-    pattern: 'baiao',
-    voices: bar => (bar < PHRASE_BARS ? BAND : EVERYONE), // the rabeca and the bandolim come back for the second part
-    lanes: ['grave', 'bacalhau', 'baixo'],
+    leadIn: 'fill',
+    tune: ['A', 'A'],
+    voices: bar => (bar < PHRASE_BARS ? BAND : EVERYONE), // the rabeca and the bandolim join the repeat
+    lanes: ['sanfona', 'fole', 'grave'],
+  },
+  { id: 'segunda', bars: RIFF_BARS + TWO_PARTS, leadIn: 'pickup', tune: ['riff', 'B', 'B'], voices: always(EVERYONE), lanes: ['sanfona', 'rabeca', 'baixo'] },
+  {
+    id: 'fole',
+    bars: PHRASE_BARS,
+    leadIn: 'fill',
+    tune: ['jogo'],
+    fole: 'jogo',
+    voices: always([...LEFT_HAND, 'baixo']),
+    lanes: ['fole', 'grave', 'triangulo'],
   },
   {
     id: 'breque',
-    bars: BREQUE_BARS,
-    tune: ['breque'],
-    mode: bar => (bar === BREQUE_BARS - 1 ? 'cut' : 'normal'),
-    voices: always(BAND),
-    lanes: ['grave', 'baixo', 'sanfona'],
+    bars: BREQUE.bars,
+    leadIn: 'fill',
+    tune: ['volta'],
+    mode: bar => (bar === BREQUE.cut ? 'cut' : 'normal'),
+    voices: bar => (bar <= BREQUE.cut ? BAND : ['sanfona']), // after the stop the sanfona plays alone
+    lanes: ['sanfona', 'grave', 'baixo'],
   },
-  { id: 'final', bars: PHRASE_BARS, mode: bar => (bar === PHRASE_BARS - 1 ? 'cut' : 'normal'), lanes: ['sanfona', 'fole', 'grave'], isEnd: true },
+  {
+    id: 'baiao',
+    bars: TWO_PARTS,
+    leadIn: 'pickup',
+    tune: ['A', 'A'],
+    zabumba: 'baiao',
+    named: true,
+    pattern: 'baiao',
+    voices: always(EVERYONE),
+    lanes: ['grave', 'bacalhau', 'baixo'],
+  },
+  {
+    id: 'final',
+    bars: 2 * RIFF_BARS,
+    leadIn: 'pickup',
+    tune: ['riff', 'fim'],
+    mode: bar => (bar === 2 * RIFF_BARS - 1 ? 'cut' : 'normal'),
+    lanes: ['sanfona', 'fole', 'grave'],
+    isEnd: true,
+  },
 ];
-
 // The background is drawn by forro-backdrop.js; `speed` is the only look the engine reads (the pace
 // of the visual clock), and the feedback keys stay still.
 const LOOK = { zoom: 0, rot: 0, hue: 0, keep: 0, seg: 1, warp: 0, speed: 1, pal: 0 };
@@ -427,14 +501,16 @@ const REED_BRIGHT = [5000, 18000];
 // 95 Hz and dies sooner. Played faster, the takes come up to it; the one take already there stays.
 const ZABUMBA_TUNING = 1.45;
 const ZABUMBA_IN_TUNE = 'zabumba-aberto-8';
-// The whole band against the reference's long-term spectrum: more below 120 Hz, less around 750 Hz
-// and 3 kHz, more air above 9 kHz.
+// The whole band against the four references' spectra (docs/rhythms/forro.md, Mix): the low drum's
+// place under 120 Hz, the sanfona's body from 250 Hz to 2 kHz open, less at 4 kHz, a little air on top.
 const BUS_TONE = [
-  { type: 'lowshelf', frequency: 130, gain: 5.5 },
-  { type: 'peaking', frequency: 750, gain: -3.5, Q: 0.8 },
-  { type: 'peaking', frequency: 3000, gain: -2, Q: 1 },
-  { type: 'highshelf', frequency: 9000, gain: 6 },
+  { type: 'lowshelf', frequency: 100, gain: 3 },
+  { type: 'peaking', frequency: 1300, gain: 1.5, Q: 0.7 },
+  { type: 'peaking', frequency: 4000, gain: -4, Q: 0.7 },
+  { type: 'highshelf', frequency: 9000, gain: 3 },
 ];
+// The open head is as strong from 120 to 250 Hz as under it; the references' low drum is not.
+const ZABUMBA_EQ = [{ type: 'peaking', frequency: 190, gain: -4, Q: 1 }];
 const RETURN_STRINGS = 3;
 const RING = 1.6; // a plucked note rings past its written length
 /** A hit's tone read back: its notes (MIDI), its length in sixteenths and in seconds, and whether it slides in. */
@@ -452,7 +528,7 @@ function leftHand(tone) {
 const STUDIO = {
   room: 'sala-pequena',
   roomLevel: 0.9,
-  output: 0.55, // under the master compressor, so the zabumba keeps its punch
+  output: 0.65, // under the master compressor, so the zabumba keeps its punch
   lead: 'grave',
   phraseBars: PHRASE_BARS,
   tone: BUS_TONE,
@@ -463,6 +539,7 @@ const STUDIO = {
       gain: 1.25,
       pan: 0,
       send: 0.12,
+      eq: ZABUMBA_EQ,
       bright: [1500, 12000],
       strokes: () => ({
         aberto: takes(['zabumba-aberto', { rate: ZABUMBA_TUNING }]).map(take => (take.file === ZABUMBA_IN_TUNE ? { ...take, rate: 1 } : take)),
@@ -606,8 +683,10 @@ const SOUND_CHOICES = recordedChoices(STUDIO, [
 const READ = {
   meter: 'compasso',
   meterValue: `${BEATS_PER_BAR}/4${BETWEEN}${STEPS_PER_BAR} semicolcheias`,
-  tempo: 'andamento',
-  tempoValue: `${BPM} BPM`,
+  answer: 'resposta',
+  answerValue: 'o trio varia a cada 2 compassos',
+  riff: 'chamada',
+  triangle: 'triângulo aberto',
   closed: 'fechado',
   open: 'aberto',
   onOffbeat: 'no contratempo',
@@ -634,7 +713,7 @@ const READ = {
   sanfona: 'sanfona',
   melody: 'melodia',
   rabeca: 'rabeca',
-  rabecaValue: 'sustenta, responde e dobra',
+  rabecaValue: 'dobra e sustenta',
   bandolim: 'bandolim',
   thirdBelow: 'uma terça abaixo',
   accents: 'acentos',
@@ -649,7 +728,7 @@ const READ = {
   breque: 'breque',
   brequeValue: 'todos no 1, depois silêncio',
   back: 'volta',
-  backValue: 'a sanfona puxa a volta',
+  backValue: 'a sanfona chama a banda',
   instruments: 'instrumentos',
   bars: 'compassos',
 };
@@ -664,20 +743,16 @@ const COPY = {
     rows: { baixo: 'baixos', maior: 'maior', menor: 'menor', setima: '7ª' },
   },
   selector: 'forró', // the rhythm selector's chip
-  description: 'Forró pé-de-serra: triângulo, zabumba e sanfona, um de cada vez e depois juntos, com o baião em 3 + 3 + 2.', // the page's search and preview description
+  description: 'Forró pé-de-serra: a banda inteira desde o primeiro compasso, a sanfona na frente, com triângulo, zabumba e o baião em 3 + 3 + 2.', // the page's search and preview description
   themeColor: FORRO.night, // the page's theme-color: the rhythm's own ground colour
   feminineInstruments: ['zabumba', 'sanfona', 'rabeca'], // "som da zabumba", "som do triângulo"
   scenes: {
-    triangulo: { chip: 'Triângulo', eyebrow: 'forró pé-de-serra', title: 'Triângulo' },
-    zabumba: { chip: 'Zabumba', eyebrow: 'pele grave', title: 'Zabumba' },
-    bacalhau: { chip: 'Bacalhau', eyebrow: 'bacalhau no contratempo', title: 'Bacalhau' },
-    trio: { chip: 'Trio', eyebrow: 'sanfona, zabumba e triângulo', title: 'Trio' },
-    sanfona: { chip: 'Sanfona', eyebrow: 'melodia na sanfona', title: 'Sanfona' },
-    baixo: { chip: 'Baixo e cavaquinho', eyebrow: 'a segunda parte, com a banda', title: 'Baixo e cavaquinho' },
-    rabeca: { chip: 'Rabeca e bandolim', eyebrow: 'as duas partes, melodia dobrada', title: 'Rabeca e bandolim' },
+    abertura: { chip: 'Abertura', eyebrow: 'forró pé-de-serra', title: 'Forró' },
+    primeira: { chip: 'Primeira parte', eyebrow: 'melodia na sanfona', title: 'Primeira parte' },
+    segunda: { chip: 'Segunda parte', eyebrow: 'a chamada, depois a sétima menor', title: 'Segunda parte' },
     fole: { chip: 'Fole', eyebrow: 'acentos de fole em 3 + 3 + 2', title: 'Jogo de fole' },
-    baiao: { chip: 'Baião', eyebrow: 'levada de baião na zabumba', title: 'Baião' },
     breque: { chip: 'Breque', eyebrow: 'parada', title: 'Breque' },
+    baiao: { chip: 'Baião', eyebrow: 'levada de baião na zabumba', title: 'Baião' },
     final: { chip: 'Final', eyebrow: '', title: 'Fim' },
   },
   patterns: { baiao: 'Baião' },
@@ -700,70 +775,48 @@ const COPY = {
 
 // ---------- readout layouts ----------
 const T = READ;
-const countFromOne = steps => steps.map(step => step + 1).join(' ');
 const seqRow = (name, steps, color, id) => ({ name, color, inst: id, marks: marksAt(STEPS_PER_BAR, steps), count: steps.length });
 const rows = (...list) => notation(STEPS_PER_BEAT, list);
-const CLOSED = STEPS.filter(step => !TRIANGLE_OPEN.includes(step));
 const BASE_GRAVE = stepsOf(PATTERNS.base.grave);
 const BAIAO_GRAVE = stepsOf(PATTERNS.baiao.grave);
-const [LEFT_BAR] = FOLE.base;
-const [STRUM_BAR] = CAVAQUINHO;
-const BASS_STEPS = PARTS.B[0].baixo.map(note => note.step);
 /** A part's chords, each change once, by a key of CHORDS (`name` or `degree`). */
 const changes = (part, key) =>
   part.chords
     .filter((chord, bar) => chord !== part.chords[bar - 1])
     .map(chord => CHORDS[chord][key])
     .join(BETWEEN);
+// the riff's three accented notes, as the keyboard names them
+const RIFF_CALL = PARTS.riff[0].sanfona.map(note => SOLFEGE[note.notes[0].replace(/\d/, '')]).join(' ');
 
 const LAYOUTS = {
-  triangulo: () =>
-    rows(seqRow(T.closed, CLOSED, FORRO.steel, 'triangulo'), seqRow(T.open, TRIANGLE_OPEN, FORRO.steel, 'triangulo')) +
-    row(label(T.meter), T.meterValue) +
-    row(label(T.tempo), T.tempoValue),
-  zabumba: () =>
-    rows(seqRow(T.grave, BASE_GRAVE, FORRO.leather, 'zabumba')) +
-    row(label(T.cell), T.cellValue) +
-    row(label(T.grave), T.pressed) +
-    row(label(T.pickUp), T.pickUpValue),
-  bacalhau: () =>
-    rows(seqRow(T.grave, BASE_GRAVE, FORRO.leather, 'zabumba'), seqRow(T.bacalhau, PATTERNS.base.bacalhau, FORRO.bamboo, 'zabumba')) +
-    row(label(T.onOffbeat, FORRO.bamboo), countFromOne(PATTERNS.base.bacalhau), 'zabumba'),
-  trio: () =>
-    notation(
-      STEPS_PER_BEAT,
-      [seqRow(T.bass, LEFT_BAR.bass, FORRO.pearl, 'sanfona'), seqRow(T.chordButtons, LEFT_BAR.chord, FORRO.pearl, 'sanfona')],
-      T.leftButtons,
+  abertura: () =>
+    rows(
+      seqRow(T.grave, BASE_GRAVE, FORRO.leather, 'zabumba'),
+      seqRow(T.bacalhau, PATTERNS.base.bacalhau, FORRO.bamboo, 'zabumba'),
+      seqRow(T.triangle, TRIANGLE_OPEN, FORRO.steel, 'triangulo'),
     ) +
-    row(label(T.chords), changes(PART_A, 'name')) +
-    row(label(T.degrees), changes(PART_A, 'degree')),
-  sanfona: () =>
+    row(label(T.riff, FORRO.red), `${RIFF_CALL}${BETWEEN}${T.groups}`, 'sanfona') +
+    row(label(T.answer), T.answerValue), // the rows above are the basic bar: every second one answers it
+  primeira: () =>
     row(label(T.scale), MODE.map(n => (n === SIXTH ? `<b style="color:${FORRO.red}">${SOLFEGE[n]}</b>` : SOLFEGE[n])).join(' ')) +
     row(label(T.sixth, FORRO.red), SOLFEGE[SIXTH]) +
     row(label(T.mode), T.modeValue) +
     row(label(T.phrase), T.phraseValue),
-  baixo: () =>
-    rows(seqRow(T.baixo, BASS_STEPS, FORRO.dusk, 'baixo'), seqRow(T.cavaquinho, STRUM_BAR, FORRO.teal, 'cavaquinho')) +
-    row(label(T.baixo, FORRO.dusk), T.baixoValue, 'baixo') +
+  segunda: () =>
     row(label(T.secondPart), T.secondPartValue) +
-    row(label(T.chords), changes(PART_B, 'name')),
-  rabeca: () =>
-    row(label(T.sanfona, FORRO.red), T.melody, 'sanfona') +
+    row(label(T.chords), changes(PART_B, 'name')) +
     row(label(T.rabeca, FORRO.varnish), T.rabecaValue, 'rabeca') +
     row(label(T.bandolim, FORRO.spruce), T.thirdBelow, 'bandolim'),
-  fole: () =>
-    rows(seqRow(T.accents, JOGO_ACCENTS, FORRO.pearl, 'sanfona'), seqRow(T.grave, BASE_GRAVE, FORRO.leather, 'zabumba')) +
-    row(label(T.accents), T.groups) +
-    row(label(T.shake), T.shakeValue, 'sanfona'),
+  fole: () => rows(seqRow(T.accents, JOGO_ACCENTS, FORRO.pearl, 'sanfona')) + row(label(T.accents), T.groups) + row(label(T.shake), T.shakeValue, 'sanfona'),
+  breque: () => row(label(T.breque), T.brequeValue) + row(label(T.back), T.backValue, 'sanfona'),
   baiao: () =>
     rows(seqRow(T.baseCell, BASE_GRAVE, FORRO.leather, 'zabumba'), seqRow(T.baiaoCell, BAIAO_GRAVE, FORRO.leather, 'zabumba')) +
     row(label(T.accents), T.groups),
-  breque: () => row(label(T.breque), T.brequeValue) + row(label(T.back), T.backValue, 'sanfona'),
   final: show =>
     stats('', stat(INSTRUMENTS.length, T.instruments, FORRO.red), stat(show.totalBars, T.bars, FORRO.spruce), stat(BPM, 'BPM', FORRO.steel)) +
     row(label(T.mode), T.modeValue),
 };
-const FOCUS = { triangulo: 'triangulo', zabumba: 'zabumba', bacalhau: 'zabumba', trio: 'sanfona', sanfona: 'sanfona', fole: 'sanfona', baiao: 'zabumba' };
+const FOCUS = { primeira: 'sanfona', fole: 'sanfona', baiao: 'zabumba' };
 
 /** The readout for a scene: its markup, no score, and the instrument it is about. */
 const readout = (scene, show) => ({ markup: LAYOUTS[scene.id](show), score: null, focus: FOCUS[scene.id] || '' });
