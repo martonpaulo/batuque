@@ -683,8 +683,8 @@ const SOUND_CHOICES = recordedChoices(STUDIO, [
 const READ = {
   meter: 'compasso',
   meterValue: `${BEATS_PER_BAR}/4${BETWEEN}${STEPS_PER_BAR} semicolcheias`,
-  tempo: 'andamento',
-  tempoValue: `${BPM} BPM`,
+  answer: 'resposta',
+  answerValue: 'o trio varia a cada 2 compassos',
   riff: 'chamada',
   triangle: 'triângulo aberto',
   closed: 'fechado',
@@ -713,7 +713,7 @@ const READ = {
   sanfona: 'sanfona',
   melody: 'melodia',
   rabeca: 'rabeca',
-  rabecaValue: 'sustenta, responde e dobra',
+  rabecaValue: 'dobra e sustenta',
   bandolim: 'bandolim',
   thirdBelow: 'uma terça abaixo',
   accents: 'acentos',
@@ -728,7 +728,7 @@ const READ = {
   breque: 'breque',
   brequeValue: 'todos no 1, depois silêncio',
   back: 'volta',
-  backValue: 'a sanfona chama sozinha',
+  backValue: 'a sanfona chama a banda',
   instruments: 'instrumentos',
   bars: 'compassos',
 };
@@ -743,13 +743,13 @@ const COPY = {
     rows: { baixo: 'baixos', maior: 'maior', menor: 'menor', setima: '7ª' },
   },
   selector: 'forró', // the rhythm selector's chip
-  description: 'Forró pé-de-serra: a sanfona chama e a banda inteira toca desde o primeiro compasso, com triângulo, zabumba e o baião em 3 + 3 + 2.', // the page's search and preview description
+  description: 'Forró pé-de-serra: a banda inteira desde o primeiro compasso, a sanfona na frente, com triângulo, zabumba e o baião em 3 + 3 + 2.', // the page's search and preview description
   themeColor: FORRO.night, // the page's theme-color: the rhythm's own ground colour
   feminineInstruments: ['zabumba', 'sanfona', 'rabeca'], // "som da zabumba", "som do triângulo"
   scenes: {
     abertura: { chip: 'Abertura', eyebrow: 'forró pé-de-serra', title: 'Forró' },
     primeira: { chip: 'Primeira parte', eyebrow: 'melodia na sanfona', title: 'Primeira parte' },
-    segunda: { chip: 'Segunda parte', eyebrow: 'a sétima menor', title: 'Segunda parte' },
+    segunda: { chip: 'Segunda parte', eyebrow: 'a chamada, depois a sétima menor', title: 'Segunda parte' },
     fole: { chip: 'Fole', eyebrow: 'acentos de fole em 3 + 3 + 2', title: 'Jogo de fole' },
     breque: { chip: 'Breque', eyebrow: 'parada', title: 'Breque' },
     baiao: { chip: 'Baião', eyebrow: 'levada de baião na zabumba', title: 'Baião' },
@@ -796,7 +796,7 @@ const LAYOUTS = {
       seqRow(T.triangle, TRIANGLE_OPEN, FORRO.steel, 'triangulo'),
     ) +
     row(label(T.riff, FORRO.red), `${RIFF_CALL}${BETWEEN}${T.groups}`, 'sanfona') +
-    row(label(T.tempo), T.tempoValue),
+    row(label(T.answer), T.answerValue), // the rows above are the basic bar: every second one answers it
   primeira: () =>
     row(label(T.scale), MODE.map(n => (n === SIXTH ? `<b style="color:${FORRO.red}">${SOLFEGE[n]}</b>` : SOLFEGE[n])).join(' ')) +
     row(label(T.sixth, FORRO.red), SOLFEGE[SIXTH]) +
@@ -807,10 +807,7 @@ const LAYOUTS = {
     row(label(T.chords), changes(PART_B, 'name')) +
     row(label(T.rabeca, FORRO.varnish), T.rabecaValue, 'rabeca') +
     row(label(T.bandolim, FORRO.spruce), T.thirdBelow, 'bandolim'),
-  fole: () =>
-    rows(seqRow(T.accents, JOGO_ACCENTS, FORRO.pearl, 'sanfona'), seqRow(T.grave, BASE_GRAVE, FORRO.leather, 'zabumba')) +
-    row(label(T.accents), T.groups) +
-    row(label(T.shake), T.shakeValue, 'sanfona'),
+  fole: () => rows(seqRow(T.accents, JOGO_ACCENTS, FORRO.pearl, 'sanfona')) + row(label(T.accents), T.groups) + row(label(T.shake), T.shakeValue, 'sanfona'),
   breque: () => row(label(T.breque), T.brequeValue) + row(label(T.back), T.backValue, 'sanfona'),
   baiao: () =>
     rows(seqRow(T.baseCell, BASE_GRAVE, FORRO.leather, 'zabumba'), seqRow(T.baiaoCell, BAIAO_GRAVE, FORRO.leather, 'zabumba')) +

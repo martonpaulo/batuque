@@ -29,15 +29,15 @@ earlier study disagree, the recording decides and the line below says so.
 - **Form.** Round two's, which the owner approved ([#92](https://github.com/martonpaulo/batuque/issues/92)): the band is whole from the first bar, and
   each scene brings one trait forward.
 
-  | Scene          | Bars | What plays                                                                                     |
-  | :------------- | ---: | :--------------------------------------------------------------------------------------------- |
-  | Abertura       |    8 | The riff twice: the sanfona with the trio, the bass and the cavaquinho                         |
-  | Primeira parte |   16 | Part A twice; the rabeca and the bandolim join the repeat                                      |
-  | Segunda parte  |   20 | The riff, then part B twice, everyone                                                          |
-  | Jogo de fole   |    8 | No tune: the bellows shake over the trio and the bass                                          |
-  | Breque         |    4 | One bar of V7, everyone on 1 and silence, and the sanfona alone on the riff's first two bars   |
-  | Baião          |   16 | Part A twice with everyone, over the zabumba's 3 + 3 + 2                                       |
-  | Final          |    8 | The riff, its first three bars again, and the A minor chord held to the show's last step       |
+  | Scene          | Bars | What plays                                                                                   |
+  | :------------- | ---: | :------------------------------------------------------------------------------------------- |
+  | Abertura       |    8 | The riff twice: the sanfona with the trio, the bass and the cavaquinho                       |
+  | Primeira parte |   16 | Part A twice; the rabeca and the bandolim join the repeat                                    |
+  | Segunda parte  |   20 | The riff, then part B twice, everyone                                                        |
+  | Jogo de fole   |    8 | No tune: the bellows shake over the trio and the bass                                        |
+  | Breque         |    4 | One bar of V7, everyone on 1 and silence, and the sanfona alone on the riff's first two bars |
+  | Baião          |   16 | Part A twice with everyone, over the zabumba's 3 + 3 + 2                                     |
+  | Final          |    8 | The riff, its first three bars again, and the A minor chord held to the show's last step     |
 
   Every scene but the first declares how it is entered, the zabumba's fill or the tune's own
   pick-up, and no boundary is cold (`tests/rhythms.test.js`).
@@ -273,18 +273,18 @@ The form above is the show's script now ([Music](#music), [#92](https://github.c
 BPM. The show before and after, rendered through the page and read with the same commands
 (`lab/sections.py map` and `pulse`, `lab/mix.py rhythm forro`), beside the four references:
 
-| Fact                            | Before                 | After             | The four references         |
-| :------------------------------ | :--------------------- | :---------------- | :-------------------------- |
-| Body level held from            | 5.0 s of 104 s         | 0.0 s of 97 s     | the first 0 to 5 s          |
-| Strength at the beat, a section | 0.82, 0.72, 0.68, 0.70 | 0.76, 0.58, 0.71  | 0.31 to 0.61                |
-| Loudness                        | -13.3 LUFS             | -11.8 LUFS        | -12.3 to -7.2 LUFS          |
-| Band 60 to 120 Hz               | -4.3 dB                | -7.4 dB           | -8.0 to -5.0 dB             |
-| Band 120 to 250 Hz              | -4.6 dB                | -7.4 dB           | -9.7 to -7.5 dB             |
-| Band 250 to 500 Hz              | -10.1 dB               | -6.6 dB           | -7.5 to -5.6 dB             |
-| Band 500 Hz to 1 kHz            | -11.8 dB               | -5.9 dB           | -7.2 to -6.0 dB             |
-| Band 1 to 2 kHz                 | -15.9 dB               | -11.5 dB          | -12.3 to -7.8 dB            |
-| Band 4 to 8 kHz                 | -15.9 dB               | -16.8 dB          | -20.9 to -17.2 dB           |
-| Stops                           | one of 0.5 s           | 1.5 s and 1.0 s   | none in three; one of 0.5 s |
+| Fact                            | Before                 | After            | The four references         |
+| :------------------------------ | :--------------------- | :--------------- | :-------------------------- |
+| Body level held from            | 5.0 s of 104 s         | 0.0 s of 97 s    | the first 0 to 5 s          |
+| Strength at the beat, a section | 0.82, 0.72, 0.68, 0.70 | 0.76, 0.58, 0.71 | 0.31 to 0.61                |
+| Loudness                        | -13.3 LUFS             | -11.8 LUFS       | -12.3 to -7.2 LUFS          |
+| Band 60 to 120 Hz               | -4.3 dB                | -7.4 dB          | -8.0 to -5.0 dB             |
+| Band 120 to 250 Hz              | -4.6 dB                | -7.4 dB          | -9.7 to -7.5 dB             |
+| Band 250 to 500 Hz              | -10.1 dB               | -6.6 dB          | -7.5 to -5.6 dB             |
+| Band 500 Hz to 1 kHz            | -11.8 dB               | -5.9 dB          | -7.2 to -6.0 dB             |
+| Band 1 to 2 kHz                 | -15.9 dB               | -11.5 dB         | -12.3 to -7.8 dB            |
+| Band 4 to 8 kHz                 | -15.9 dB               | -16.8 dB         | -20.9 to -17.2 dB           |
+| Stops                           | one of 0.5 s           | 1.5 s and 1.0 s  | none in three; one of 0.5 s |
 
 What the reading leaves open:
 

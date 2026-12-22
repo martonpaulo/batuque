@@ -443,3 +443,13 @@ test('with reduced motion the background holds still: the bellows rest and no fl
     globalThis.matchMedia = saved;
   }
 });
+
+// The trio answers its basic bar in every second bar, so a row of strokes drawn from the basic bar is
+// true for half of a scene: only the opening, which says so, and the Baião, whose rows name the two
+// cells it compares, draw one.
+test('a readout that draws the trio’s basic bar says that the trio varies', () => {
+  const markupOf = id => FORRO.readout(show.sceneById(id), { totalBars: show.TOTAL_BARS }).markup;
+  const drawsTrio = show.SCENES.map(scene => scene.id).filter(id => /class="seq" data-inst="(zabumba|triangulo)"/.test(markupOf(id)));
+  assert.deepEqual(drawsTrio, ['abertura', 'baiao']);
+  assert.match(markupOf('abertura'), /o trio varia a cada 2 compassos/);
+});
