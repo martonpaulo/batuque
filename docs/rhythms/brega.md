@@ -317,8 +317,8 @@ stays in its key: the step up a whole tone the show has today is in none of the 
 - The bumbo is an 808-style kick cut short and the caixa an orchestral snare; a recorded drum kit
   would be closer to a band's drummer. No CC0 kit was reachable from the cloud.
 - The guitar's takes reach C5 only, so its part sits lower than a brega guitarist plays it. Thirteen
-  clean guitar recordings that no show uses yet are on the `sound-library` branch
-  ([`CREDITS.md`](../../CREDITS.md#recordings-not-in-use-yet)), for [#80](https://github.com/martonpaulo/batuque/issues/80).
+  clean guitar recordings are on the `sound-library` branch
+  ([`CREDITS.md`](../../CREDITS.md#recordings-kept-on-a-branch)), for [#80](https://github.com/martonpaulo/batuque/issues/80).
 - Each horn fall has one recording, so it repeats.
 - «Diz na Minha Cara» was not measured, and «Ainda Bem» only on a live recording.
 - The preview of a sound picked while paused plays the Refrão final's first bar, where the tom is
