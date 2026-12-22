@@ -1,10 +1,12 @@
 // The forró pé-de-serra package: the show script, the tune's rules.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { meterOf } from '../src/music.js';
 import { FORRO_PE_DE_SERRA as FORRO, FORRO_PIECES } from '../src/rhythms/forro.js';
 import { FORRO_GRAPHICS, keysBetween, pressLight, soundingAt } from '../src/rhythms/forro-graphics.js';
 import { createShow } from '../src/show.js';
+import { planStudio } from '../src/studio.js';
 
 const show = createShow(FORRO);
 const { WRITTEN, PARTS, CHORDS, MODE, LEADING_NOTE, PATTERNS, TOKEN, midiOf, thirdBelow } = FORRO_PIECES;
@@ -17,27 +19,22 @@ const namesOf = tone => tone.split(TOKEN.length)[0].replace(TOKEN.grace, '').spl
 
 // The owner's reference («Forró no Malagueta») runs at 97 to 103 BPM; the researched baião range is
 // 85 to 110 (docs/rhythms/forro.md). The show keeps between 1:20 and 2:10.
-test('one tempo inside the researched range, 2/4 on an 8-step wheel, the eleven scenes of the script', () => {
+test('one tempo inside the researched range, 2/4 on an 8-step wheel, the seven scenes of the script, about 1:40', () => {
   assert.equal(FORRO.bpm, 100);
   assert.equal(meterOf(FORRO).stepsPerBar, STEPS_PER_BAR);
   assert.deepEqual(
     show.SCENES.map(scene => [scene.id, scene.bars]),
     [
-      ['triangulo', 4],
-      ['zabumba', 4],
-      ['bacalhau', 4],
-      ['trio', 8],
-      ['sanfona', 8],
-      ['baixo', 8],
-      ['rabeca', 16],
+      ['abertura', 8],
+      ['primeira', 16],
+      ['segunda', 20],
       ['fole', 8],
+      ['breque', 4],
       ['baiao', 16],
-      ['breque', 2],
       ['final', 8],
     ],
   );
-  assert.equal(show.TOTAL_BARS, 86);
-  assert.ok(show.TOTAL_SECONDS > 80 && show.TOTAL_SECONDS < 130, `${show.TOTAL_SECONDS} s`);
+  assert.ok(show.TOTAL_BARS >= 76 && show.TOTAL_BARS <= 88, `${show.TOTAL_BARS} bars`); // 91 to 106 s at this tempo
 });
 
 // The voice order seeds the per-hit sound variation (src/audio.js): keep it stable.
@@ -45,10 +42,72 @@ test('the voice order is pinned', () => {
   assert.deepEqual(Object.keys(FORRO.voices), ['grave', 'bacalhau', 'triangulo', 'fole', 'baixo', 'cavaquinho', 'sanfona', 'rabeca', 'bandolim']);
 });
 
-test('the parts enter one by one: the triângulo alone, then the zabumba, the bacalhau, the left hand, the tune', () => {
-  const firstBars = ['triangulo', 'zabumba', 'bacalhau', 'trio', 'sanfona'].map(id => show.barTimeline(show.sceneById(id).start).playing.length);
-  assert.deepEqual(firstBars, [1, 2, 3, 4, 5]);
-  assert.equal(show.barTimeline(show.sceneById('rabeca').start).playing.length, Object.keys(FORRO.voices).length);
+const BAND = ['grave', 'bacalhau', 'triangulo', 'fole', 'baixo', 'cavaquinho', 'sanfona'];
+const LEFT_HAND = ['grave', 'triangulo', 'fole']; // the trio with the sanfona's left hand; the bacalhau rests in a fill and in a stop
+const playingIn = bar => new Set(show.hitsInBar(bar).map(h => h.voice));
+
+test('the whole band plays from the first bar, and no scene has fewer voices than the trio with the left hand', () => {
+  for (const voice of BAND) assert.ok(playingIn(0).has(voice), `no ${voice} in the first bar`);
+  // every bar of every scene plays the trio and the left hand, but the two bars the sanfona plays alone after the breque
+  const alone = [];
+  for (let bar = 0; bar < show.TOTAL_BARS; bar++) {
+    const scene = show.sceneAt(bar);
+    if (LEFT_HAND.every(voice => playingIn(bar).has(voice))) continue;
+    alone.push(`${scene.id} ${bar - scene.start}`);
+    assert.deepEqual([...playingIn(bar)], ['sanfona'], `bar ${bar}`);
+  }
+  assert.deepEqual(alone, ['breque 2', 'breque 3']);
+  // the rabeca and the bandolim join for the repeat of the first part, and everyone plays from there
+  const primeira = show.sceneById('primeira');
+  assert.equal(playingIn(primeira.start).has('rabeca'), false);
+  assert.equal(playingIn(primeira.start + 8).size, Object.keys(FORRO.voices).length);
+  // every scene but the first declares how it is entered, and no boundary of the show is cold
+  assert.ok(show.SCENES.slice(1).every(scene => scene.leadIn !== null));
+  assert.deepEqual(
+    show.boundaries().filter(boundary => boundary.cold),
+    [],
+  );
+});
+
+// The riff: docs/rhythms/forro.md, Music. Four bars in the 3 + 3 + 2 of the baião, stated twice at the
+// start, once before the second part, and at the end, where the last chord is its answer.
+test('the riff is four bars in A dorian, stated four times: twice to open, before the second part, and to close', () => {
+  const RIFF = [
+    [0, 0, 'E5', 3],
+    [0, 3, 'G5', 3],
+    [0, 6, 'A5', 4],
+    [1, 2, 'G5', 1],
+    [1, 3, 'E5', 1],
+    [1, 4, 'D5', 2],
+    [1, 6, 'E5', 2],
+    [2, 0, 'D5', 3],
+    [2, 3, 'F#5', 3],
+    [2, 6, 'G5', 4],
+    [3, 2, 'F#5', 1],
+    [3, 3, 'D5', 1],
+    [3, 4, 'E5', 4],
+  ]; // bar of the riff, step, note, sixteenths
+  const from = (start, bars) =>
+    [...Array(bars).keys()].flatMap(bar =>
+      hitsOf(start + bar, 'sanfona').map(h => [bar, h.hit.step, namesOf(h.hit.tone)[0], Number(h.hit.tone.split(TOKEN.length)[1])]),
+    );
+  const starts = [...Array(show.TOTAL_BARS).keys()].filter(bar => isDeepStrictEqual(from(bar, 4), RIFF));
+  const [abertura, segunda, final] = ['abertura', 'segunda', 'final'].map(id => show.sceneById(id).start);
+  assert.deepEqual(starts, [abertura, abertura + 4, segunda, final]);
+  for (const [, , note] of RIFF) assert.ok(MODE.includes(note.replace(/\d/, '')), note);
+  // its accents fall in 3 + 3 + 2, and the whole band is under it
+  assert.deepEqual(
+    hitsOf(abertura, 'sanfona').map(h => h.hit.step),
+    [0, 3, 6],
+  );
+  // the last statement stops after its third bar: the held chord of the last bar is its answer
+  assert.deepEqual(
+    from(final + 4, 3),
+    RIFF.slice(0, 10).map(([bar, step, note, steps]) => [bar, step, note, bar === 2 && step === 6 ? 2 : steps]),
+  );
+  // after the breque the sanfona plays its first two bars alone
+  const breque = show.sceneById('breque').start;
+  assert.deepEqual(from(breque + 2, 2), RIFF.slice(0, 7));
 });
 
 test('every written bar has eight sixteenths, and every part is whole phrases with a chord per bar', () => {
@@ -132,7 +191,7 @@ test('the bass walks: it plays with the low head, leaves the root, and leans int
 
 test('the bandolim doubles the tune a third below, inside the mode', () => {
   assert.deepEqual(['C5', 'D5', 'E5', 'F#5', 'A4', 'B4', 'G#4'].map(thirdBelow), ['A4', 'B4', 'C5', 'D5', 'F#4', 'G4', 'E4']);
-  const bar = show.sceneById('rabeca').start;
+  const bar = show.sceneById('primeira').start + 8; // the repeat, where the bandolim plays
   const [tune] = hitsOf(bar, 'sanfona'),
     [third] = hitsOf(bar, 'bandolim');
   assert.equal(namesOf(third.hit.tone)[0], thirdBelow(namesOf(tune.hit.tone)[0]));
@@ -140,10 +199,18 @@ test('the bandolim doubles the tune a third below, inside the mode', () => {
 
 test('the zabumba plays its cell with the pick-up, a fill at each phrase end, and 3 + 3 + 2 in the Baião scene', () => {
   const steps = bar => hitsOf(bar, 'grave').map(h => h.hit.step);
-  const trio = show.sceneById('trio').start;
+  const trio = show.sceneById('primeira').start;
   assert.deepEqual(steps(trio), [0, 3, 4, 7]);
   assert.equal(hitsOf(trio, 'grave')[2].hit.tone, 'abafada');
   assert.deepEqual(steps(trio + 7), [0, 2, 3, 4, 6, 7]);
+  // the riff is a phrase of four bars: its last bar has the fill too, and the bar before it has not
+  assert.deepEqual(
+    [steps(2), steps(3)],
+    [
+      [0, 3, 4, 7],
+      [0, 2, 3, 4, 6, 7],
+    ],
+  );
   assert.deepEqual(steps(show.sceneById('baiao').start), [0, 3, 6]);
 });
 
@@ -157,21 +224,45 @@ test('in the jogo de fole the bellows shake on every sixteenth, accented in 3 + 
   );
 });
 
-test('the breque cuts on 1 and the sanfona alone leads back; the show ends on the tonic chord', () => {
-  const breque = show.sceneById('breque');
+test('the breque stops for a bar, everyone on 1 and then silence, and the sanfona alone leads back; the last chord is held to the last step', () => {
+  const breque = show.sceneById('breque'),
+    { barSeconds } = meterOf(FORRO);
+  const cuts = [...Array(breque.bars).keys()].filter(bar => breque.mode(bar) === 'cut');
+  assert.deepEqual(cuts, [1]);
   const cut = show.hitsInBar(breque.start + 1);
-  assert.deepEqual([...new Set(cut.filter(h => h.hit.step > 0).map(h => h.voice))], ['sanfona']);
+  assert.deepEqual([...new Set(cut.map(h => h.hit.step))], [0]); // nothing after the 1
+  for (const voice of BAND.filter(each => each !== 'bacalhau'))
+    assert.ok(
+      cut.some(h => h.voice === voice),
+      `${voice} is not in the stop`,
+    );
+  assert.ok(((STEPS_PER_BAR - 2) * barSeconds) / STEPS_PER_BAR >= 0.4, 'the stop is shorter than 0.4 s'); // after the chord's two sixteenths
+  // the end: every voice on 1, the tonic chord, held for the whole last bar
   const last = show.hitsInBar(show.TOTAL_BARS - 1);
   assert.ok(last.every(h => h.hit.step === 0));
-  const tonic = new Set(['A', 'C', 'E']);
-  for (const name of namesOf(last.find(h => h.voice === 'sanfona').hit.tone)) assert.ok(tonic.has(name[0]), name);
-  assert.equal(namesOf(last.find(h => h.voice === 'sanfona').hit.tone)[0][0], 'A');
+  const tonic = new Set(['A', 'C', 'E']),
+    chord = last.find(h => h.voice === 'sanfona').hit.tone;
+  for (const name of namesOf(chord)) assert.ok(tonic.has(name[0]), name);
+  assert.equal(namesOf(chord)[0][0], 'A');
+  assert.equal(Number(chord.split(TOKEN.length)[1]), STEPS_PER_BAR, 'the last chord ends before the last step');
+  assert.equal(show.sceneAt(show.TOTAL_BARS - 1).isEnd, true);
+  // the studio stops each held note of the last bar inside the show
+  const plan = planStudio(FORRO, show, Object.fromEntries(FORRO.sounds.choices.map(choice => [choice.id, choice.defaultOption]))),
+    stepSeconds = barSeconds / STEPS_PER_BAR;
+  let held = 0;
+  for (const [step, events] of plan)
+    for (const event of events) {
+      if (step < (show.TOTAL_BARS - 1) * STEPS_PER_BAR || event.length === null) continue;
+      held++;
+      assert.ok(step * stepSeconds + event.length < show.TOTAL_SECONDS, `${event.voice} rings to ${(step * stepSeconds + event.length).toFixed(2)} s`);
+    }
+  assert.ok(held >= 2, `${held} held notes in the last bar`);
 });
 
 // docs/research/brega-forro.md, «What makes it special»: triângulo closed at about 60 % under the
 // open accent. The levels between voices are the studio's (src/studio.js, docs/rhythms/forro.md).
 test('the closed triângulo strokes sit under the open accent', () => {
-  const bar = show.barTimeline(show.sceneById('bacalhau').start).voices;
+  const bar = show.barTimeline(show.sceneById('abertura').start).voices;
   const triangle = bar.triangulo.map(h => [h.hit.tone, h.hit.velocity]),
     open = Math.min(...triangle.filter(([tone]) => tone === 'aberto').map(([, v]) => v));
   assert.ok(triangle.some(([tone]) => tone === 'fechado'));
