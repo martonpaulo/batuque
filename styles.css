@@ -204,6 +204,10 @@ body {
   height: 17cqw;
   flex: none;
 }
+/* a capital's accent (Baião) stands above the title's line: it takes room, never the eyebrow's */
+.head.marked {
+  gap: var(--gap-pair);
+}
 .eyebrow {
   min-height: 1.2em;
   font-family: var(--f-mono);

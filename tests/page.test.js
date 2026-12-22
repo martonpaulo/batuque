@@ -647,6 +647,34 @@ function saidTwiceInPage(scenes) {
   return { problems: [...problems], cards };
 }
 
+/**
+ * The scenes whose title's ink reaches the eyebrow above it. A capital's accent stands over the line's
+ * box, which no rectangle of the page holds: the ink's top is the font's own, from the title's baseline.
+ */
+async function titleMarksInPage(scenes) {
+  const pen = document.createElement('canvas').getContext('2d');
+  const baseline = element => {
+    const mark = document.createElement('span');
+    mark.style.display = 'inline-block';
+    element.append(mark);
+    const { bottom } = mark.getBoundingClientRect();
+    mark.remove();
+    return bottom;
+  };
+  const problems = [];
+  for (const scene of scenes) {
+    window.baque.render(scene.start + scene.bars / 2);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const [eyebrow, title] = document.querySelector('#head').children;
+    if (!eyebrow.textContent.trim()) continue;
+    const { fontWeight, fontSize, fontFamily } = getComputedStyle(title);
+    pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+    const top = baseline(title) - pen.measureText(title.textContent.toUpperCase()).actualBoundingBoxAscent;
+    if (top <= baseline(eyebrow)) problems.push(`${scene.id}: «${title.textContent}» reaches ${(baseline(eyebrow) - top).toFixed(1)} px into the line above`);
+  }
+  return problems;
+}
+
 // One pass serves every test under it that measures each show, on one page a show: opening a page is
 // what takes the time, and a window that changes size lays the stage out as a fresh load does (the
 // test of the desktop breakpoint, below). Each page is still (openPage): a test asks for the positions it measures.
@@ -657,6 +685,7 @@ const STAGE_CHECKS = {
   saidTwice: saidTwiceInPage,
   readoutFits: readoutFitsInPage,
   spacing: spacingInPage,
+  titleMarks: titleMarksInPage,
 };
 let everyStage;
 /** What each check of STAGE_CHECKS found in every show's page at every size of STAGE_SIZES, as `{ where, found }`. */
@@ -935,6 +964,15 @@ test('every show keeps the scale’s room between groups, rows, legends and labe
   assert.ok(
     seen('frevo', fact => fact.strokes.some(block => block.legendLineGap !== null)),
     'frevo: a legend of two lines',
+  );
+});
+
+// The tilde of «Baião» stood in the letters of the line above it.
+test('no title’s accent reaches the eyebrow above it, at a phone’s, a tablet’s and a desktop’s size', async () => {
+  everyStage ??= measureEveryStage();
+  assert.deepEqual(
+    (await everyStage).flatMap(({ where, found }) => found.titleMarks.map(problem => `${where} ${problem}`)),
+    [],
   );
 });
 
@@ -1272,6 +1310,7 @@ test('?ritmo=frevo plays the frevo show on an 8-step wheel, every bar drawn with
     assert.equal(await page.evaluate(() => window.baque.TOTAL), FREVO_BARS);
     assert.equal(await page.$$eval('#scope text[fill-opacity]', texts => texts.filter(t => /^\d+$/.test(t.textContent)).length), 8);
     assert.equal(await page.$eval('#scope', svg => svg.getAttribute('aria-label')), 'Roda de 8 semicolcheias com um anel por instrumento');
+    assert.equal(await page.$eval('#stage', stage => stage.getAttribute('aria-label')), 'Animação: frevo'); // not the maracatu's, which index.html holds
     for (let at = 0; at < FREVO_BARS; at += 0.37) await page.evaluate(position => window.baque.render(position), at);
     assert.deepEqual(errors, [], 'no console error on either viewport');
     await page.close();

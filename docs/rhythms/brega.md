@@ -270,9 +270,8 @@ The brega against the literature ([`brega-forro.md`](../research/brega-forro.md)
 [`pernambuco-rhythms-feeling.md`](../research/pernambuco-rhythms-feeling.md)):
 
 - **Agrees.** The keyboard that «plays the hook in the intro and interlude» fits the opening
-  section that returns. A tempo of 130 to 150 on the quarter note, which the research marks as
-  inferred; the other document's 70 to 100 is the same music counted in half time, the slow
-  two-step.
+  section that returns. A tempo of 130 to 150 on the quarter note, which both documents
+  give and mark as inferred.
 - **Disagrees.** Both are marked as inferred in the research. The xacumbum as a kick on 1 and 9
   with a snare on 5 and 13: all five put the second bumbo on 7. Major ballad progressions with a
   key change up a step on the last chorus: all five read in a minor key, and none shows the step.
@@ -317,7 +316,9 @@ stays in its key: the step up a whole tone the show has today is in none of the 
 - The show is still far from the references by the models' measure: see the table above.
 - The bumbo is an 808-style kick cut short and the caixa an orchestral snare; a recorded drum kit
   would be closer to a band's drummer. No CC0 kit was reachable from the cloud.
-- The guitar's takes reach C5 only, so its part sits lower than a brega guitarist plays it.
+- The guitar's takes reach C5 only, so its part sits lower than a brega guitarist plays it. Thirteen
+  clean guitar recordings are on the `sound-library` branch
+  ([`CREDITS.md`](../../CREDITS.md#recordings-kept-on-a-branch)), for [#80](https://github.com/martonpaulo/batuque/issues/80).
 - Each horn fall has one recording, so it repeats.
 - «Diz na Minha Cara» was not measured, and «Ainda Bem» only on a live recording.
 - The preview of a sound picked while paused plays the Refrão final's first bar, where the tom is

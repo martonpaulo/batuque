@@ -246,9 +246,12 @@ sanfona phrase landing on the flat seventh.
 - The canonical marks of romantic brega are «the vast use of keyboards», drum _viradas_ «as
   foundations for the build-up of the choruses», and singing «with wide use of range and vibrato».
   Later arrangements add guitars and electronic drums [S, 20].
-- [I] Tempo is a mid-tempo two-step or slow bolero feel, about 70 to 100 BPM. Harmony uses major
-  ballad progressions (I, vi, IV, V), with a key change up a step for the last chorus. Sax or
-  keyboard answers each vocal line. No musicological source was found for this.
+- [I] Tempo is a mid-tempo two-step, about 130 to 150 BPM counted on the quarter note, as
+  [`brega-forro.md`](brega-forro.md) § 1c gives it. The bumbo on 1 and 3 makes a two-step of about
+  65 to 75 a minute, and the caixa on 2 and 4 and the off-beat chimbal fill each quarter: a dancer
+  steps on the quarters. The slow bolero ballads of the older strand are not this groove. Harmony
+  uses major ballad progressions (I, vi, IV, V), with a key change up a step for the last chorus.
+  Sax or keyboard answers each vocal line. No musicological source was found for this.
 
 **Social context and feeling.**
 

@@ -50,6 +50,7 @@ $('report').href = reportUrl({ version: new URL(import.meta.url).searchParams.ge
 const volume = initialVolumes(DESKTOP); // each instrument's level: the player, the wheel and the lanes read it
 const scope = createScope($('scope'), volume);
 $('scope').setAttribute('aria-label', COPY.wheel); // the rhythm's own number of steps
+stage.setAttribute('aria-label', COPY.stage); // the page is one file for every rhythm
 const readout = createReadout($('read'), volume);
 const title = createTitle($('head'));
 const background = createBackground($('fx'), $('bg'));
