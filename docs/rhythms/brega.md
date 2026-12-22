@@ -270,9 +270,8 @@ The brega against the literature ([`brega-forro.md`](../research/brega-forro.md)
 [`pernambuco-rhythms-feeling.md`](../research/pernambuco-rhythms-feeling.md)):
 
 - **Agrees.** The keyboard that «plays the hook in the intro and interlude» fits the opening
-  section that returns. A tempo of 130 to 150 on the quarter note, which the research marks as
-  inferred; the other document's 70 to 100 is the same music counted in half time, the slow
-  two-step.
+  section that returns. A tempo of 130 to 150 on the quarter note, which both documents
+  give and mark as inferred.
 - **Disagrees.** Both are marked as inferred in the research. The xacumbum as a kick on 1 and 9
   with a snare on 5 and 13: all five put the second bumbo on 7. Major ballad progressions with a
   key change up a step on the last chorus: all five read in a minor key, and none shows the step.
