@@ -32,6 +32,8 @@ const GLITCH_FADE = 0.25; // opacity lost at full glitch
 
 const REDUCED_MOTION = window.matchMedia(REDUCED_MOTION_QUERY);
 
+const MARK_ABOVE = /[\u0300-\u0303\u0308]/; // grave, acute, circumflex, tilde and diaeresis, apart from their letter
+
 const scramble = (text, revealed, position, salt) =>
   [...text]
     .map((ch, i) =>
@@ -69,6 +71,7 @@ export function createTitle(head) {
   function build(scene) {
     const { eyebrow, title } = COPY.scenes[scene.id];
     head.innerHTML = `<div class="eyebrow">${eyebrow}</div><div class="title">${title}</div>`;
+    head.classList.toggle('marked', MARK_ABOVE.test(title.normalize('NFD')));
     eyebrowEl = head.firstElementChild;
     titleEl = head.lastElementChild;
     fit();
