@@ -214,6 +214,32 @@ test('the zabumba plays its cell with the pick-up, a fill at each phrase end, an
   assert.deepEqual(steps(show.sceneById('baiao').start), [0, 3, 6]);
 });
 
+// The swing (docs/rhythms/forro.md, Music): in every second bar the trio answers, so a bar is not the
+// bar before it; what a bar plays depends on its number in the scene alone.
+test('two bars in a row of the trio differ, and a bar plays the same each time it is read', () => {
+  const trio = bar => ['grave', 'bacalhau', 'triangulo'].map(voice => hitsOf(bar, voice).map(h => [h.hit.step, h.hit.velocity, h.hit.tone]));
+  for (const id of ['abertura', 'primeira', 'segunda', 'fole', 'baiao', 'final']) {
+    const { start } = show.sceneById(id);
+    const [call, answer] = [trio(start), trio(start + 1)];
+    call.forEach((voice, index) => {
+      assert.notDeepEqual(voice, answer[index], `${id}: voice ${index} of the trio repeats its bar`);
+    });
+    assert.deepEqual(trio(start), call, `${id}: the bar changes when it is read again`);
+    if (id !== 'fole') assert.deepEqual(trio(start + 2)[2], call[2], `${id}: the triângulo's two bars do not alternate`);
+  }
+  // one opening in four of the triângulo is left out, and the zabumba keeps the 1 and the pick-up of its cell
+  const { start } = show.sceneById('primeira');
+  const opens = bar => hitsOf(bar, 'triangulo').filter(h => h.hit.tone === 'aberto');
+  assert.deepEqual(
+    [opens(start), opens(start + 1)].map(list => list.map(h => h.hit.step)),
+    [[2, 6], [6]],
+  );
+  assert.deepEqual(
+    hitsOf(start + 1, 'grave').map(h => h.hit.step),
+    [0, 3, 5, 7],
+  );
+});
+
 test('in the jogo de fole the bellows shake on every sixteenth, accented in 3 + 3 + 2', () => {
   const chords = hitsOf(show.sceneById('fole').start, 'fole').filter(h => h.hit.tone.startsWith('a'));
   assert.equal(chords.length, STEPS_PER_BAR);

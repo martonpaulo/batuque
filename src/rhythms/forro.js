@@ -230,6 +230,17 @@ const PATTERNS = {
     ],
     bacalhau: [2, 6],
   },
+  // the answer to it, in every second bar: the pressed stroke moves off the beat, to the sixteenth after
+  baseAnswer: {
+    grave: [
+      [0, VELOCITY.strong, SAMPLE.aberto],
+      [3, VELOCITY.strong, SAMPLE.aberto],
+      [5, VELOCITY.soft, SAMPLE.abafada],
+      [7, VELOCITY.soft, SAMPLE.aberto],
+    ],
+    bacalhau: [2, 6],
+    ghosts: [3],
+  },
   // 3 + 3 + 2
   baiao: {
     grave: [
@@ -238,6 +249,17 @@ const PATTERNS = {
       [6, VELOCITY.medium, SAMPLE.aberto],
     ],
     bacalhau: [2, 4],
+  },
+  // the answer to it: a pressed stroke on beat 2, between the open ones
+  baiaoAnswer: {
+    grave: [
+      [0, VELOCITY.strong, SAMPLE.aberto],
+      [3, VELOCITY.medium, SAMPLE.aberto],
+      [4, VELOCITY.light, SAMPLE.abafada],
+      [6, VELOCITY.medium, SAMPLE.aberto],
+    ],
+    bacalhau: [2, 4],
+    ghosts: [7],
   },
   // the zabumba's fill at a phrase end
   virada: {
@@ -252,10 +274,15 @@ const PATTERNS = {
     bacalhau: [],
   },
 };
+/** The zabumba's bar: its fill at a phrase's end, else its cell and, in every second bar, the cell's answer. */
+const zabumbaBar = (cell, ends, barInScene) => PATTERNS[ends ? 'virada' : barInScene % 2 ? `${cell}Answer` : cell];
 const stepsOf = strokes => strokes.map(([step]) => step);
 const TRIANGLE_OPEN = [2, 6];
+const TRIANGLE_REST = 2; // in every second bar the hand stays closed on this off-beat: one opening in four is left out
+const triangleOpens = (step, barInScene) => TRIANGLE_OPEN.includes(step) && !(barInScene % 2 && step === TRIANGLE_REST);
 // closed strokes soft, the open off-beat the accent (brega-forro.md: closed about 60 %, open 100 %)
 const TRIANGLE_VELOCITY = [0.65, 0.45, 1, 0.5, 0.6, 0.45, 1, 0.5];
+const TRIANGLE_CLOSED = 0.65; // the off-beat the hand keeps closed, as strong as the closed stroke on the beat
 // The sanfona's left hand, two bars that alternate: bass button on the beat, chord button after it,
 // with a second, lighter chord as the bellows come back. In the jogo de fole the bellows shake on
 // every sixteenth and the accents fall in 3 + 3 + 2.
@@ -293,6 +320,7 @@ const VOICE_ORDER = Object.keys(VOICES);
 const INSTRUMENTS = [...new Set(VOICE_ORDER.map(voice => VOICES[voice].instrument))];
 
 const hit = (step, velocity, tone) => (tone ? { step, velocity, tone } : { step, velocity });
+const byStep = (a, b) => a.step - b.step;
 const silentBar = () => Object.fromEntries(VOICE_ORDER.map(voice => [voice, []]));
 const offGrid = step => step % EIGHTH === 1; // the second and fourth sixteenth of a beat
 /** A written note's velocity: its accent, else its place in the beat (head, eighth, sixteenth). */
@@ -316,7 +344,7 @@ function barOf(scene, barInScene) {
 
 /**
  * Every voice's hits for one bar of a scene. A voice the scene does not play has none: the wheel
- * draws no ghost of it, so the parts enter one by one on the wheel too, and the key under it names
+ * draws no ghost of it, so the sanfona is alone on the wheel too after the breque, and the key under it names
  * only what sounds (nine names do not fit its one line on a phone).
  */
 function barHits(scene, barInScene) {
@@ -330,18 +358,22 @@ function partHits(scene, barInScene) {
   if (scene.mode(barInScene) === 'cut') return cutBar(scene);
   const bar = barOf(scene, barInScene),
     [root, fifth] = CHORDS[bar.chord].left;
-  const drum = PATTERNS[bar.ends ? 'virada' : scene.zabumba];
+  const drum = zabumbaBar(scene.zabumba, bar.ends, barInScene);
   const fole = FOLE[scene.fole][barInScene % FOLE[scene.fole].length],
     shaking = scene.fole === 'jogo';
   const chordVelocity = step => (shaking ? (JOGO_ACCENTS.includes(step) ? VELOCITY.strong : VELOCITY.faint) : offGrid(step) ? VELOCITY.light : VELOCITY.medium);
   return {
     grave: drum.grave.map(([step, velocity, stroke]) => hit(step, velocity, stroke)),
-    bacalhau: drum.bacalhau.map(step => hit(step, VELOCITY.soft)),
-    triangulo: STEPS.map(step => hit(step, TRIANGLE_VELOCITY[step], TRIANGLE_OPEN.includes(step) ? SAMPLE.aberto : SAMPLE.fechado)),
+    bacalhau: [...drum.bacalhau.map(step => hit(step, VELOCITY.soft)), ...(drum.ghosts || []).map(step => hit(step, VELOCITY.faint))].sort(byStep),
+    triangulo: STEPS.map(step =>
+      triangleOpens(step, barInScene)
+        ? hit(step, TRIANGLE_VELOCITY[step], SAMPLE.aberto)
+        : hit(step, Math.min(TRIANGLE_VELOCITY[step], TRIANGLE_CLOSED), SAMPLE.fechado),
+    ),
     fole: [
       ...fole.bass.map(step => hit(step, VELOCITY.strong, `${LEFT.bass}${TOKEN.length}${step < STEPS_PER_BEAT ? root : fifth}`)),
       ...fole.chord.map(step => hit(step, chordVelocity(step), `${LEFT.chord}${TOKEN.length}${bar.chord}`)),
-    ].sort((a, b) => a.step - b.step),
+    ].sort(byStep),
     baixo: bar.baixo.map(noteHit),
     cavaquinho: CAVAQUINHO[barInScene % CAVAQUINHO.length].map(step =>
       hit(step, offGrid(step) ? VELOCITY.light : VELOCITY.medium, `${bar.chord}${TOKEN.length}${offGrid(step) ? STRUM.up : STRUM.down}`),
@@ -469,14 +501,16 @@ const REED_BRIGHT = [5000, 18000];
 // 95 Hz and dies sooner. Played faster, the takes come up to it; the one take already there stays.
 const ZABUMBA_TUNING = 1.45;
 const ZABUMBA_IN_TUNE = 'zabumba-aberto-8';
-// The whole band against the reference's long-term spectrum: more below 120 Hz, less around 750 Hz
-// and 3 kHz, more air above 9 kHz.
+// The whole band against the four references' spectra (docs/rhythms/forro.md, Mix): the low drum's
+// place under 120 Hz, the sanfona's body from 250 Hz to 2 kHz open, less at 4 kHz, a little air on top.
 const BUS_TONE = [
-  { type: 'lowshelf', frequency: 130, gain: 5.5 },
-  { type: 'peaking', frequency: 750, gain: -3.5, Q: 0.8 },
-  { type: 'peaking', frequency: 3000, gain: -2, Q: 1 },
-  { type: 'highshelf', frequency: 9000, gain: 6 },
+  { type: 'lowshelf', frequency: 100, gain: 3 },
+  { type: 'peaking', frequency: 1300, gain: 1.5, Q: 0.7 },
+  { type: 'peaking', frequency: 4000, gain: -4, Q: 0.7 },
+  { type: 'highshelf', frequency: 9000, gain: 3 },
 ];
+// The open head is as strong from 120 to 250 Hz as under it; the references' low drum is not.
+const ZABUMBA_EQ = [{ type: 'peaking', frequency: 190, gain: -4, Q: 1 }];
 const RETURN_STRINGS = 3;
 const RING = 1.6; // a plucked note rings past its written length
 /** A hit's tone read back: its notes (MIDI), its length in sixteenths and in seconds, and whether it slides in. */
@@ -494,7 +528,7 @@ function leftHand(tone) {
 const STUDIO = {
   room: 'sala-pequena',
   roomLevel: 0.9,
-  output: 0.55, // under the master compressor, so the zabumba keeps its punch
+  output: 0.65, // under the master compressor, so the zabumba keeps its punch
   lead: 'grave',
   phraseBars: PHRASE_BARS,
   tone: BUS_TONE,
@@ -505,6 +539,7 @@ const STUDIO = {
       gain: 1.25,
       pan: 0,
       send: 0.12,
+      eq: ZABUMBA_EQ,
       bright: [1500, 12000],
       strokes: () => ({
         aberto: takes(['zabumba-aberto', { rate: ZABUMBA_TUNING }]).map(take => (take.file === ZABUMBA_IN_TUNE ? { ...take, rate: 1 } : take)),
@@ -708,7 +743,7 @@ const COPY = {
     rows: { baixo: 'baixos', maior: 'maior', menor: 'menor', setima: '7ª' },
   },
   selector: 'forró', // the rhythm selector's chip
-  description: 'Forró pé-de-serra: triângulo, zabumba e sanfona, um de cada vez e depois juntos, com o baião em 3 + 3 + 2.', // the page's search and preview description
+  description: 'Forró pé-de-serra: a sanfona chama e a banda inteira toca desde o primeiro compasso, com triângulo, zabumba e o baião em 3 + 3 + 2.', // the page's search and preview description
   themeColor: FORRO.night, // the page's theme-color: the rhythm's own ground colour
   feminineInstruments: ['zabumba', 'sanfona', 'rabeca'], // "som da zabumba", "som do triângulo"
   scenes: {
