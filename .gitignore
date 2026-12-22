@@ -11,3 +11,7 @@ node_modules/
 # the sound lab's reference audio, stems and caches (copyrighted previews, never versioned)
 lab/.data/
 lab/__pycache__/
+lan/
+cloud/
+.cache/
+/notes
