@@ -5,7 +5,7 @@
 // velocity layer of each. Encode the new masters after: node tools/encode-sounds.mjs <names>.
 //
 // Usage: node tools/prepare-takes.mjs --library <dir> --vsco <dir> --vcsl <dir> --coco <dir> [group…]
-//   --library: the sounds/library folder of the old sound-library branch (Freesound previews)
+//   --library: the sounds/library folder of the sound-library branch (Freesound previews)
 //   --vsco:    a checkout of github.com/sgossner/VSCO-2-CE
 //   --vcsl:    a checkout of github.com/sgossner/VCSL (the brega groups)
 //   --coco:    the sounds/incoming-coco folder of the old coco-sounds branch
