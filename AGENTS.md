@@ -15,6 +15,7 @@
 - Development language: English. One exception the owner set ([#38](https://github.com/martonpaulo/baque-virado/issues/38)): `README.md` is in Brazilian Portuguese, for readers who do not program.
 - Product copy: Brazilian Portuguese only; dynamic copy lives in `src/copy.js` and, for a rhythm's own words, in its package under `src/rhythms/`; static copy in `index.html`; no localization.
 - Branch policy: work directly on `main`; a branch only when the owner asks.
+- Published branch: `sound-library`. It keeps the sound library, so no cleanup deletes it.
 - Commit policy: the agent commits each verified change, signed, Conventional Commits.
 - Push policy: automatic: push to `main` after the local `pnpm validate` passes. A cloud session pushes `main` too, only for a `runs: cloud` issue whose gates all ran there (the owner's choice, 2026-11-13: «continuar o trabalho em nuvem e terminar tudo por lá»).
 - Cloud hand-off: on (owner, 2026-11-28): a cloud session also delivers the `[cloud]` Tasks of a split issue, on `cloud/<issue>` when it cannot push `main`.

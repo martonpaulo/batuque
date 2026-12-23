@@ -2,7 +2,7 @@
 torch==2.15.0
 torchaudio==2.11.1
 demucs==4.1.0
-transformers==5.23.0
+transformers==5.27.1
 librosa==1.0.1
 soundfile==0.14.0
 pyloudnorm==0.2.0
