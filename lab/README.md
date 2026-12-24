@@ -27,7 +27,9 @@ public hosts. Everything runs on a CPU.
 
 Round two reads the whole of each reference
 ([`docs/research/round-two.md`](../docs/research/round-two.md#how-to-read-four-references)). The
-full recordings are on the owner's Mac only, as YouTube refuses a cloud session:
+full recordings are in the project's `cloud/refs-full/` folder, copied to the owner's private Google Drive, as
+YouTube refuses a cloud session. `lab/.data/refs-full` is a link to it. On a new computer, run
+`bench cloud start batuque`, then `mkdir -p lab/.data && ln -s ../../cloud/refs-full lab/.data/refs-full`:
 
 - `lab/.data/refs-full/<rhythm>/<NN>-<name> [<YouTube id>].webm`: Opus at 48 kHz, as
   `yt-dlp -f bestaudio` saved it. A number that ends in «x» is an extra version of a song and is
