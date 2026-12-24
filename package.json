@@ -2,7 +2,7 @@
   "name": "batuque",
   "private": true,
   "type": "module",
-  "description": "An interactive, animated explainer of maracatu de baque virado with real drum samples.",
+  "description": "See and hear what each instrument plays in seven rhythms of Pernambuco, from maracatu to bregafunk, in short animated shows.",
   "scripts": {
     "serve": "node tools/static-server.mjs",
     "test": "node --test tests/*.test.js",

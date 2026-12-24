@@ -1,4 +1,18 @@
+<!-- header:start: written by readme_header.py from product.json; never edit by hand -->
+
+<div align="center">
+
+<img src="social-card.jpg" width="100%" alt="Batuque&#x27;s icon and name, the seven rhythms maracatu, coco, frevo, forró, manguebeat, brega and bregafunk, and a phone screen of the maracatu show with its wheel, score and lanes.">
+
 # Batuque
+
+See and hear what each instrument plays in seven rhythms of Pernambuco, from maracatu to bregafunk, in short animated shows.
+
+<a href="https://batuque.martonpaulo.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/open-in-your-browser-dark.svg"><img src="docs/readme/header/open-in-your-browser-light.svg" height="66" align="middle" alt="Open in your Browser"></picture></a>
+
+</div>
+
+<!-- header:end -->
 
 Batuque é um site que mostra e toca ritmos de Pernambuco. Cada ritmo é um show animado de um a
 dois minutos. Você vê o que cada instrumento toca, ouve um de cada vez e depois todos juntos.

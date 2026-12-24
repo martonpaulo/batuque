@@ -1,0 +1,22 @@
+{
+  "id": "batuque",
+  "model": "browser",
+  "colors": {
+    "action": {
+      "fill": "#ffc53d",
+      "text": "#07060b"
+    },
+    "brand": "#996b00"
+  },
+  "sentence": "See and hear what each instrument plays in seven rhythms of Pernambuco, from maracatu to bregafunk, in short animated shows.",
+  "cover": {
+    "path": "social-card.jpg",
+    "alt": "Batuque's icon and name, the seven rhythms maracatu, coco, frevo, forró, manguebeat, brega and bregafunk, and a phone screen of the maracatu show with its wheel, score and lanes."
+  },
+  "ways": [
+    {
+      "words": "Open in your Browser",
+      "url": "https://batuque.martonpaulo.com/"
+    }
+  ]
+}
