@@ -9,10 +9,12 @@ import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync }
 import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { chromePath } from '../tests/support/browser.js';
 import { startStaticServer } from './static-server.mjs';
+import { encodersOf, videoEncoder } from './video-encoder.mjs';
 
-// Override with CHROME_PATH and FFMPEG_PATH on another machine.
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+// CHROME_PATH and FFMPEG_PATH choose others.
+const CHROME = chromePath();
 const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg';
 const FPS = 30,
   WIDTH = 1080,
@@ -122,6 +124,7 @@ async function normaliseLoudness(video, wav, start, duration) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!existsSync(args.page)) die(`page not found: ${args.page}`);
+  const videoOptions = videoEncoder(encodersOf(FFMPEG));
   const tempDir = mkdtempSync(path.join(os.tmpdir(), 'baque-export-'));
   mkdirSync(path.dirname(args.out), { recursive: true });
 
@@ -216,16 +219,7 @@ async function main() {
     encoderArgs.push('-map', '0:v:0');
     if (wav) encoderArgs.push('-map', '1:a:0', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-shortest');
     encoderArgs.push(
-      '-c:v',
-      'libx264',
-      '-preset',
-      'slow',
-      '-crf',
-      '16',
-      '-profile:v',
-      'high',
-      '-level',
-      '4.2',
+      ...videoOptions,
       '-pix_fmt',
       'yuv420p',
       '-color_primaries',

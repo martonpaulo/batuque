@@ -10,11 +10,12 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { RHYTHMS, ROUTES, rhythmChoices } from '../src/rhythms/index.js';
 import { createShow } from '../src/show.js';
+import { chromePath } from '../tests/support/browser.js';
 import { icoOf } from './ico.mjs';
 import { startStaticServer } from './static-server.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const CHROME = chromePath();
 const SOCIAL = { width: 1200, height: 630 }; // the size Open Graph previews expect
 // Each PNG fallback of icon.svg: the browser tab, the iOS home screen, and the two Android sizes.
 const ICONS = [
