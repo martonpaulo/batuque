@@ -41,13 +41,27 @@ export function spacingInPage(scenes) {
     }
     return true;
   };
+  // A canvas gives the ink's height in whole pixels, which each browser and system rounds its own way, so
+  // one legend passed in one browser and failed in another (#110). It is read at this size, as shares of the font's.
+  const RULER_PX = 100;
+  const inkHeights = new Map();
+  const inkHeightOf = (text, style) => {
+    const font = `${style.fontStyle} ${style.fontWeight} ${RULER_PX}px ${style.fontFamily}`,
+      kept = `${font} ${text}`;
+    if (!inkHeights.has(kept)) {
+      canvas.font = font;
+      const { actualBoundingBoxAscent: over, actualBoundingBoxDescent: under } = canvas.measureText(text);
+      inkHeights.set(kept, { over: over / RULER_PX, under: under / RULER_PX });
+    }
+    return inkHeights.get(kept);
+  };
   /** The ink of an element's own text nodes, in px: null when it draws no letter. */
   const inkOf = element => {
     const style = getComputedStyle(element);
     const upper = style.textTransform === 'uppercase';
     // a desktop zooms its stage: the rectangles are in zoomed px, and the canvas measures at the computed size
     const zoom = element.currentCSSZoom ?? 1;
-    canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const size = parseFloat(style.fontSize) * zoom;
     let left = Infinity,
       top = Infinity,
       right = -Infinity,
@@ -57,27 +71,28 @@ export function spacingInPage(scenes) {
     for (const node of element.childNodes) {
       if (node.nodeType !== Node.TEXT_NODE || !node.data.trim()) continue;
       const letters = upper ? node.data.toUpperCase() : node.data,
-        measured = canvas.measureText(letters.trim()),
-        measure = Object.fromEntries(
-          ['fontBoundingBoxAscent', 'fontBoundingBoxDescent', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent'].map(name => [name, measured[name] * zoom]),
-        );
+        { over, under } = inkHeightOf(letters.trim(), style);
+      canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const measured = canvas.measureText(letters.trim()),
+        ascent = measured.fontBoundingBoxAscent * zoom,
+        descent = measured.fontBoundingBoxDescent * zoom;
       const range = document.createRange();
       range.selectNodeContents(node);
       for (const line of range.getClientRects()) {
         if (line.width <= 0) continue;
         // the line's box starts the font's ascent over the baseline: the letters reach less far
-        const baseline = line.top + (line.height - (measure.fontBoundingBoxAscent + measure.fontBoundingBoxDescent)) / 2 + measure.fontBoundingBoxAscent;
+        const baseline = line.top + (line.height - (ascent + descent)) / 2 + ascent;
         left = Math.min(left, line.left);
         right = Math.max(right, line.right);
-        top = Math.min(top, baseline - measure.actualBoundingBoxAscent);
-        bottom = Math.max(bottom, baseline + measure.actualBoundingBoxDescent);
+        top = Math.min(top, baseline - over * size);
+        bottom = Math.max(bottom, baseline + under * size);
         if (!tops.some(seen => Math.abs(seen - line.top) < 1)) {
           tops.push(line.top);
           lines++;
         }
       }
     }
-    return lines ? { left, top, right, bottom, lines, size: parseFloat(style.fontSize) * zoom } : null;
+    return lines ? { left, top, right, bottom, lines, size } : null;
   };
   /** The ink of everything an element draws: its texts, and its pictures by their boxes. */
   const drawnBox = element => {

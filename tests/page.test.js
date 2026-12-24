@@ -456,18 +456,34 @@ function keyInPage(scenes) {
 
 /** In the page, before anything is measured: keep the ink box of every text the lanes draw. */
 function keepLaneTexts() {
+  // A canvas gives the ink's height in whole pixels, rounded one way or the other by the browser and the
+  // system: at 8 px a rounded accent read as an overlap (#110). The height is read many times larger.
+  const LARGER = 100;
+  const heights = new Map(), // by font, baseline and text: the same few names are drawn thousands of times
+    ruler = document.createElement('canvas').getContext('2d');
+  const heightOf = (text, font, baseline) => {
+    const kept = `${font} ${baseline} ${text}`;
+    if (!heights.has(kept)) {
+      ruler.font = font.replace(/([\d.]+)px/, (_, size) => `${size * LARGER}px`);
+      ruler.textBaseline = baseline;
+      const { actualBoundingBoxAscent: over, actualBoundingBoxDescent: under } = ruler.measureText(text);
+      heights.set(kept, { over: over / LARGER, under: under / LARGER });
+    }
+    return heights.get(kept);
+  };
   window.__laneTexts = [];
   const fillText = CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
     if (this.canvas.id === 'lanes') {
-      const ink = this.measureText(text);
+      const ink = this.measureText(text),
+        { over, under } = heightOf(text, this.font, this.textBaseline);
       window.__laneTexts.push({
         text,
         size: parseFloat(this.font),
         left: x - ink.actualBoundingBoxLeft,
         right: x + ink.actualBoundingBoxRight,
-        top: y - ink.actualBoundingBoxAscent,
-        bottom: y + ink.actualBoundingBoxDescent,
+        top: y - over,
+        bottom: y + under,
       });
     }
     return fillText.call(this, text, x, y, ...rest);
@@ -1082,7 +1098,7 @@ for (const [show, query] of [
 ])
   test(`a resize blip during an export leaves the background unchanged, in ${show}`, async () => {
     const { page, errors } = await openPage(DESKTOP, { query });
-    const { before, after, mark } = await page.evaluate(async () => {
+    const { before, after, mark, markAfter } = await page.evaluate(async () => {
       const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const step = 1 / 30 / window.baque.BAR;
       for (let i = 0; i < 30; i++) window.baque.render(20 + i * step); // a trail builds up
@@ -1092,16 +1108,20 @@ for (const [show, query] of [
       lanes.fillStyle = '#010203';
       lanes.fillRect(0, 0, 1, 1);
       lanes.restore();
+      const readMark = () => [...lanes.getImageData(0, 0, 1, 1).data].join();
+      const drawn = readMark();
       const snapshot = bg.toDataURL();
       const stage = document.getElementById('stage');
       stage.style.display = 'none';
       await frame();
       stage.style.display = '';
       await frame();
-      return { before: snapshot, after: bg.toDataURL(), mark: [...lanes.getImageData(0, 0, 1, 1).data].join() };
+      return { before: snapshot, after: bg.toDataURL(), mark: drawn, markAfter: readMark() };
     });
     assert.ok(before === after, 'the background canvas changed after the blip');
-    assert.equal(mark, '1,2,3,255', 'the lanes canvas was sized again after the blip');
+    // against its own first reading: Brave changes a read pixel by a step, the same way each time (#110)
+    assert.match(mark, /,255$/, 'the mark was drawn');
+    assert.equal(markAfter, mark, 'the lanes canvas was sized again after the blip');
     assert.deepEqual(errors, []);
     await page.close();
   });
