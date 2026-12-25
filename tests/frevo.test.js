@@ -433,10 +433,19 @@ test('a note shows its accidental where it leaves the key or returns to it, and 
   // a bar with no sign next to a neighbour, and an eighth before its bar line, is spaced evenly («d5 - - f5 - - d5 -»)
   const even = barLayout(shown(startOf('segunda') + 1), STEPS_PER_BAR);
   for (const [step, middle] of even.entries()) assert.ok(Math.abs(middle - (step + 1 / 2) / STEPS_PER_BAR) < 1e-9, `step ${step} at ${middle}`);
-  // «- - - - . g4 b4 d5»: the natural stands after a sixteenth whose flags reach right, so its sixteenth is wider
+  // «- - - - . g4 b4 d5»: the natural stands after a sixteenth whose flags reach right, so its sixteenth is wider,
+  // and the sixteenth after the rest is wider too, so the rest stands clear of the next head (#103)
   const wide = barLayout(shown(palhetas + 7), STEPS_PER_BAR),
     gaps = wide.slice(1).map((middle, step) => middle - wide[step]);
-  assert.ok(gaps[5] > 2 * gaps[0] && gaps[5] < 2.3 * gaps[0], `the natural's sixteenth is ${(gaps[5] / gaps[0]).toFixed(2)} of a plain one`);
-  for (const step of [0, 1, 2, 3, 4, 6]) assert.ok(Math.abs(gaps[step] - gaps[0]) < 1e-9, `step ${step}`);
+  assert.ok(gaps[5] > 2 * gaps[0] && gaps[5] < 2.5 * gaps[0], `the natural's sixteenth is ${(gaps[5] / gaps[0]).toFixed(2)} of a plain one`);
+  assert.ok(gaps[4] > gaps[0] && gaps[4] < gaps[5], `the rest's sixteenth is ${(gaps[4] / gaps[0]).toFixed(2)} of a plain one`);
+  for (const step of [0, 1, 2, 3, 6]) assert.ok(Math.abs(gaps[step] - gaps[0]) < 1e-9, `step ${step}`);
   assert.ok(wide[STEPS_PER_BAR - 1] < 1, 'the last note stands inside its bar');
+  // #103: the room every bar of the show gives its signs leaves two pieces at least three quarters of an even sixteenth apart
+  for (let bar = 0; bar < show.TOTAL_BARS; bar++) {
+    const pieces = shown(bar),
+      middles = barLayout(pieces, STEPS_PER_BAR),
+      nearest = Math.min(...pieces.slice(1).map((piece, i) => middles[piece.step] - middles[pieces[i].step]));
+    assert.ok(nearest >= 0.75 / STEPS_PER_BAR, `bar ${bar}: two pieces ${(nearest * STEPS_PER_BAR).toFixed(2)} of an even sixteenth apart`);
+  }
 });

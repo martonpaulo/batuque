@@ -9,6 +9,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { COPY } from '../src/copy.js';
 import { STEPS } from '../src/graphics.js';
+import { BARS_PER_PAGE } from '../src/rhythms/frevo-graphics.js';
 import { RHYTHMS, redirectFor } from '../src/rhythms/index.js';
 import { createShow, SCENES } from '../src/show.js';
 import { REDUCED_MOTION_QUERY } from '../src/theme.js';
@@ -1977,6 +1978,66 @@ const valveNote = page => page.$eval('#graphic [data-note]', name => name.textCo
 const cursorOf = page => page.$eval('#graphic [data-cursor]', cursor => [cursor.dataset.staff, Number(cursor.getAttribute('x1'))]);
 const [F_SHARP_4, G4_DEGREE, B4_DEGREE, D5_DEGREE] = [31, 32, 34, 36]; // a note's place among the seven of each octave
 const HEADS_ON_BUSIEST_PAGE = 14; // a quarter tied to a sixteenth and two sixteenths; three; six; and a half note
+// The least ink, in SVG units (a hundredth of the main square, on a phone under 3 CSS px), between a
+// sign (a rest, an accidental or a dot) and a mark of another note, an accidental and its own head, and
+// two noteheads (#103).
+const INK_CLEARANCE = { sign: 1, own: 0.4, head: 0.2 };
+/**
+ * On the frevo's score page shown, every rest, accidental or dot whose ink comes nearer than
+ * `clearance.sign` to a mark of another note, every accidental nearer than `clearance.own` to its own
+ * head, and every notehead nearer than `clearance.head` to another (#103), with how many signs it
+ * measured. Each mark's ink is sampled along its outline and strokes, a tenth of a unit apart, so a
+ * flag's, a tie's or a tilted head's box, which crosses where its ink does not, counts for nothing.
+ */
+const crowdedInk = (page, clearance) =>
+  page.evaluate(clearance => {
+    const svg = document.querySelector('#graphic svg'),
+      unit = svg.getBoundingClientRect().width / 100,
+      SAMPLE = 0.1,
+      SIGNS = ['rest', 'accidental', 'dot'];
+    const inkOf = mark =>
+      (mark instanceof SVGGeometryElement ? [mark] : [...mark.querySelectorAll('path, line, circle, ellipse, rect')]).flatMap(part => {
+        const matrix = part.getScreenCTM(),
+          scale = Math.sqrt(Math.abs(matrix.a * matrix.d - matrix.b * matrix.c)) / unit,
+          style = getComputedStyle(part),
+          reach = style.stroke === 'none' ? 0 : (parseFloat(style.strokeWidth) * scale) / 2,
+          length = part.getTotalLength(),
+          count = Math.ceil((length * scale) / SAMPLE);
+        return Array.from({ length: count + 1 }, (_, i) => {
+          const point = part.getPointAtLength((length * i) / count).matrixTransform(matrix);
+          return [point.x / unit, point.y / unit, reach];
+        });
+      });
+    const marks = [...svg.querySelectorAll('[data-mark]:not([data-mark=""])')].map(mark => {
+      const piece = mark.closest('[data-step]');
+      return { kind: mark.dataset.mark, piece: `${piece.dataset.bar}:${piece.dataset.step}`, box: mark.getBoundingClientRect(), mark };
+    });
+    /** The least ink two marks may keep, or null for a pair not measured; each pair once. */
+    const least = (a, b, later) => {
+      const own = a.piece === b.piece;
+      if (own) return a.kind === 'accidental' && b.kind === 'head' ? clearance.own : null;
+      if (SIGNS.includes(a.kind)) return SIGNS.includes(b.kind) && !later ? null : clearance.sign;
+      return a.kind === 'head' && b.kind === 'head' && later ? clearance.head : null;
+    };
+    const near = (a, b, pad) => a.left - pad < b.right && b.left - pad < a.right && a.top - pad < b.bottom && b.top - pad < a.bottom,
+      gap = (a, b) => {
+        let nearest = Infinity;
+        for (const [x, y, r] of a) for (const [u, v, s] of b) nearest = Math.min(nearest, Math.hypot(x - u, y - v) - r - s);
+        return nearest;
+      };
+    const crowded = [];
+    for (const [i, mark] of marks.entries())
+      for (const [j, other] of marks.entries()) {
+        const want = i === j ? null : least(mark, other, j > i);
+        if (want === null || !near(mark.box, other.box, want * unit)) continue;
+        const ink = gap(inkOf(mark.mark), inkOf(other.mark));
+        if (ink < want)
+          crowded.push(
+            `the ${mark.kind} of ${mark.piece} is ${ink.toFixed(2)} from the ${other.kind} of ${mark.piece === other.piece ? 'its own note' : other.piece}`,
+          );
+      }
+    return { signs: marks.filter(mark => SIGNS.includes(mark.kind)).length, crowded };
+  }, clearance);
 
 for (const viewport of [PHONES[0], DESKTOP])
   test(`the frevo draws the tune's score and the trompete's valves in the main square, at ${viewport.width} px`, async () => {
@@ -2028,32 +2089,28 @@ for (const viewport of [PHONES[0], DESKTOP])
     await frevoAt(page, 'la-e-ca', 4 + 5.5 / 8);
     assert.deepEqual([await pressedValves(page), await valveNote(page)], [[2, 3], 'FÁ♯']);
     await assertLabelSizes(page);
-    // the page of the busiest bar of the tune (six notes, two accidentals): no notehead on another, and nothing outside the main circle
+    // the page of the busiest bar of the tune (six notes, two accidentals): every head drawn, and nothing outside the main circle
     await frevoAt(page, 'entrada', 14 + 0.5 / 8);
     const { marks: heads } = await drawnBoxes(page, '#graphic [data-degree] > ellipse');
     assert.equal(heads.length, HEADS_ON_BUSIEST_PAGE);
-    await assertClear(page, heads, 'noteheads');
-    // no accidental and no rest stands on a sign of another note: on this page, on the one with a rest after a flag
-    // and on the one with a natural after a flag
-    for (const [bar, at] of [
-      [14, 0.5 / 8],
-      [4, 0.5 / 8],
-      [8, 0.5 / 8],
-    ]) {
-      await frevoAt(page, 'entrada', bar + at);
-      const marks = await page.$$eval('#graphic [data-mark]:not([data-mark=""])', all =>
-        all.map(mark => {
-          const { left, right, top, bottom } = mark.getBoundingClientRect(),
-            piece = mark.closest('[data-step]');
-          return { left, right, top, bottom, kind: mark.dataset.mark, piece: `${piece.dataset.bar}:${piece.dataset.step}` };
-        }),
-      );
-      const signs = marks.filter(mark => mark.kind === 'accidental' || mark.kind === 'rest');
-      assert.ok(signs.length >= 2, `bar ${bar + 1}: only ${signs.length} accidentals and rests on its page`);
-      for (const sign of signs)
-        for (const other of marks.filter(mark => mark.piece !== sign.piece))
-          assert.ok(apart(sign, other), `bar ${bar + 1}: the ${sign.kind} of ${sign.piece} stands on the ${other.kind} of ${other.piece}`);
-    }
+    await assertInsideMainCircle(page);
+    // #103: on every page of the show, no rest, accidental or dot stands on a mark of another note, no accidental on its
+    // own head and no notehead on another
+    const crowded = [],
+      signs = new Set();
+    for (const scene of FREVO_SCENES)
+      for (let first = 0; first < scene.bars; first += BARS_PER_PAGE) {
+        await frevoAt(page, scene.id, first + 0.5 / 8);
+        const found = await crowdedInk(page, INK_CLEARANCE);
+        if (found.signs > 0) signs.add(scene.id);
+        for (const problem of found.crowded) crowded.push(`${scene.id}, bar ${first + 1}'s page: ${problem}`);
+      }
+    assert.deepEqual(crowded, []);
+    assert.deepEqual(
+      [...signs],
+      FREVO_SCENES.map(scene => scene.id),
+      'every scene has a sign to measure',
+    );
     assert.deepEqual(errors, []);
     await page.close();
   });

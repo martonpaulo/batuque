@@ -21,6 +21,7 @@ const STAFF_LINES = 5;
 const STAFF = { left: 13, right: 87, tops: [34, 52], line: 0.35, bar: 0.4 }; // `tops`: each staff's top line
 const NOTES_LEFT = 28.8; // after the clef, the key and the time signature
 const BAR_GAP = 1.6; // between the last sixteenth of a bar and the first of the next
+const BAR_WIDTH = (STAFF.right - NOTES_LEFT - BAR_GAP) / BARS_PER_STAFF;
 const BOTTOM_LINE = 30; // E4, as a diatonic degree (7 an octave, C0 is 0)
 const MIDDLE_LINE = 34; // B4: a note on it or above has its stem down
 const DEGREES_PER_OCTAVE = 7;
@@ -30,7 +31,9 @@ const FLAG = { scale: 0.8, narrow: 0.72, step: 1.7 }; // `narrow`: of its width,
 const DOT = { radius: 0.34, gap: 0.95 };
 const TIE = { rise: 1.5, width: 0.3, gap: 0.5, stub: 2.2 }; // `stub`: a tie that comes from, or goes to, another staff
 const LEDGER = { reach: 0.75, width: 0.3 }; // past the head on each side
-const ACCIDENTAL = { gap: 0.75, stem: 0.4, width: 0.26, bar: 0.4 }; // from the head's edge to its accidental's middle; `bar`: a sharp's two thick strokes
+const ACCIDENTAL = { gap: 0.45, width: 0.26, bar: 0.4 }; // `gap`: from the head's ink, or a stem down on that side, to its accidental's ink (#103); `bar`: a sharp's two thick strokes
+// How far each accidental reaches from its middle, in staff spaces, as its path below draws it: [left, right, up, down].
+const ACCIDENTAL_SIDES = { '-1': [0.3, 0.75, 1.7, 0.55], 0: [0.25, 0.25, 1.4, 1.4], 1: [0.45, 0.45, 1.2, 1.2] };
 const CLEF = { x: 16.6, scale: 0.8, width: 0.3 }; // `scale`: of the staff's space, so two staves' clefs stand clear of each other
 const KEY_X = 20.6; // the first flat of the key signature
 const KEY_STEP = 1.9;
@@ -51,10 +54,16 @@ const HALF = 8;
 const DOTTED = [6, 3];
 const ONE_FLAG = 3; // a dotted eighth or shorter has a flag
 const TWO_FLAGS = 1;
-// The room a piece needs before it when the piece before it is one sixteenth long, in sixteenths: an
-// accidental after a flag that reaches right, an accidental or a rest in the next slot; and the room
-// a flag, or a note on the bar's last sixteenth, needs before the bar line.
-const ROOM = { afterFlag: 1.15, tight: 0.6, end: 0.45 };
+// How far a rest reaches from its middle, by its length in sixteenths, in the percussion score's units
+// (src/score.js draws it, around its staff line): [left, right, up, down], its strokes' ink included.
+const REST_SIDES = { 1: [4.05, 3.18, 6.93, 6.93], 2: [3.5, 2.63, 4.33, 5.43], 4: [3.2, 2.9, 8.7, 8.33] };
+const FLAG_SIZE = { right: 5, along: 12.4 }; // the percussion score's flag in its units (src/score.js): its curve's reach right of its stem, and along it
+// The least ink, in SVG units, `barLayout` keeps between a sign (a rest, an accidental or a dot) and a
+// mark of another note, and between two other marks of two notes or a mark and its bar line, by the
+// boxes they stand in (#103).
+const SIGN_ROOM = 1.05;
+const MARK_ROOM = 0.3;
+const LAYOUT = { passes: 50, settled: 1e-9 }; // a bar's room narrows its sixteenths, so it is worked out again until it grows by no more than `settled` sixteenths, in a few passes of the `passes` it may take
 const CURSOR = { width: 0.4, reach: 1.6 * SPACE };
 // The trompete's valves: three casings, each with its button on a stem, the first nearest the mouthpiece.
 const VALVES_LABEL_Y = 73.9; // a group's step under the score's lowest note (#77)
@@ -86,9 +95,6 @@ export function spell(steps, values = NOTE_VALUES) {
   return out;
 }
 
-/** Does a piece's flag reach to its right, into the next sixteenth? An up-stem's does. */
-const flagsRight = piece => !piece.rest && piece.steps <= ONE_FLAG && piece.degree < MIDDLE_LINE;
-
 /**
  * A bar's pieces with the accidental each note shows (`accidental`: -1, 0, 1 or null): where its
  * alter differs from the key (`flatLetters`: the letters the key flattens, 0 for C to 6 for B) or
@@ -105,22 +111,100 @@ export function withAccidentals(pieces, flatLetters) {
   });
 }
 
+const hasAccidental = piece => !piece.rest && (piece.accidental ?? null) !== null;
+/** Half the width of an accidental's thickest stroke: a sharp's bar, or the line of the others. */
+const accidentalInk = kind => (kind === 1 ? ACCIDENTAL.bar : ACCIDENTAL.width) / 2;
+const TILT = (HEAD.tilt * Math.PI) / 180;
+const HEAD_SIDES = [Math.hypot(HEAD.rx * Math.cos(TILT), HEAD.ry * Math.sin(TILT)), Math.hypot(HEAD.rx * Math.sin(TILT), HEAD.ry * Math.cos(TILT))]; // the tilted head's half width and half height
+const STEM_SIDE = HEAD.rx * STEM.inset + STEM.width / 2; // how far a stem's ink stands from its head's middle
+/** How far a note's accidental stands left of the note's middle, to its own middle: clear of the head, and of the stem when it goes down on that side. */
+const accidentalOffset = piece =>
+  Math.max(HEAD_SIDES[0], piece.degree >= MIDDLE_LINE ? STEM_SIDE : 0) +
+  ACCIDENTAL.gap +
+  ACCIDENTAL_SIDES[piece.accidental][1] * SPACE +
+  accidentalInk(piece.accidental);
+const FLAG_UNIT = (FLAG.scale * SPACE) / SHAPE;
+
 /**
- * Where each sixteenth of a bar stands, as shares of the bar's width: `middles[step]`, the middle of
- * that sixteenth, for 0 to `stepsPerBar` (the last is the sixteenth after the bar). A sixteenth is
- * wider by the room the piece on it needs before it (ROOM), so no sign stands on its neighbour.
+ * The boxes a piece's ink stands in, in SVG units from its middle and from its staff's bottom line,
+ * each { left, right, top, bottom, sign }: `sign` for a rest, an accidental or a dot. A whole bar's rest stands alone.
  */
-export function barLayout(pieces, stepsPerBar) {
-  const before = pieces.map((piece, i) => {
-    const previous = pieces[i - 1];
-    if (!previous || previous.steps > 1) return 0;
-    if (!piece.rest && piece.accidental !== null) return flagsRight(previous) ? ROOM.afterFlag : ROOM.tight;
-    return flagsRight(previous) && piece.rest ? ROOM.tight : 0;
-  });
-  const last = pieces.at(-1),
-    end = last && !last.rest && (flagsRight(last) || last.steps === 1) ? ROOM.end : 0,
-    total = stepsPerBar + before.reduce((sum, room) => sum + room, 0) + end,
-    middles = [];
+function inkBoxes(piece, stepsPerBar) {
+  const box = (left, right, top, bottom, sign = false) => ({ left, right, top, bottom, sign });
+  if (piece.rest) {
+    if (piece.steps === stepsPerBar) return [];
+    const [left, right, up, down] = REST_SIDES[piece.steps].map(side => (side * SPACE) / SHAPE),
+      middle = -((MIDDLE_LINE - BOTTOM_LINE) * SPACE) / 2;
+    return [box(-left, right, middle - up, middle + down, true)];
+  }
+  const y = -((piece.degree - BOTTOM_LINE) * SPACE) / 2,
+    side = piece.degree >= MIDDLE_LINE ? -1 : 1,
+    stemX = side * HEAD.rx * STEM.inset,
+    tip = y - side * STEM.length,
+    [headX, headY] = HEAD_SIDES,
+    boxes = [box(-headX, headX, y - headY, y + headY), box(stemX - STEM.width / 2, stemX + STEM.width / 2, Math.min(y, tip), Math.max(y, tip))];
+  if (piece.steps <= ONE_FLAG) {
+    const along = FLAG_SIZE.along * FLAG_UNIT + (piece.steps === TWO_FLAGS ? FLAG.step : 0);
+    boxes.push(box(stemX, stemX + FLAG_SIZE.right * FLAG_UNIT * FLAG.narrow, Math.min(tip, tip + side * along), Math.max(tip, tip + side * along)));
+  }
+  const ledgers = [BOTTOM_LINE - 2, BOTTOM_LINE + 2 * STAFF_LINES].filter(degree => (degree < BOTTOM_LINE ? piece.degree <= degree : piece.degree >= degree));
+  for (const degree of ledgers) {
+    const line = -((degree - BOTTOM_LINE) * SPACE) / 2;
+    boxes.push(box(-HEAD.rx - LEDGER.reach, HEAD.rx + LEDGER.reach, Math.min(line, y) - LEDGER.width / 2, Math.max(line, y) + LEDGER.width / 2));
+  }
+  if (DOTTED.includes(piece.steps)) {
+    const dotX = HEAD.rx + DOT.gap,
+      dotY = y - ((piece.degree - BOTTOM_LINE) % 2 === 0 ? SPACE / 2 : 0);
+    boxes.push(box(dotX - DOT.radius, dotX + DOT.radius, dotY - DOT.radius, dotY + DOT.radius, true));
+  }
+  if (hasAccidental(piece)) {
+    const [left, right, up, down] = ACCIDENTAL_SIDES[piece.accidental].map(reach => reach * SPACE + accidentalInk(piece.accidental)),
+      middle = -accidentalOffset(piece);
+    boxes.push(box(middle - left, middle + right, y - up, y + down, true));
+  }
+  return boxes;
+}
+
+/**
+ * Where each sixteenth of a bar stands, as shares of the bar's width (`width`, in SVG units):
+ * `middles[step]`, the middle of that sixteenth, for 0 to `stepsPerBar` (the last is the sixteenth
+ * after the bar). A sixteenth is wider by the room its piece needs before it, by the boxes the
+ * pieces' ink stands in: a sign (a rest, an accidental, a dot) stands SIGN_ROOM clear of every mark of
+ * another piece, and any other mark MARK_ROOM clear of another piece's and of the bar lines (#103).
+ */
+export function barLayout(pieces, stepsPerBar, width = BAR_WIDTH) {
+  const boxes = pieces.map(piece => inkBoxes(piece, stepsPerBar));
+  // the width, in SVG units, piece `j`'s middle needs after piece `i`'s: each mark clear of what stands beside it
+  const apart = (i, j) => {
+    let need = -Infinity;
+    for (const a of boxes[i])
+      for (const b of boxes[j]) {
+        const room = a.sign || b.sign ? SIGN_ROOM : MARK_ROOM;
+        if (a.top - room < b.bottom && b.top - room < a.bottom) need = Math.max(need, a.right - b.left + room);
+      }
+    return need;
+  };
+  const widths = pieces.map((_, j) => pieces.slice(0, j).map((_, i) => apart(i, j))),
+    // and from the bar line before the piece's middle, and from its middle to the bar line after
+    edges = boxes.map(inks => [Math.max(...inks.map(box => -box.left)), Math.max(...inks.map(box => box.right))].map(reach => reach - BAR_GAP / 2 + MARK_ROOM));
+  // A piece's place, in sixteenths: its middle is (place + 1/2) / total of the bar, its line at -1/2 and total - 1/2.
+  let total = stepsPerBar,
+    before = pieces.map(() => 0);
+  for (let pass = 0; pass < LAYOUT.passes; pass++) {
+    const sixteenth = width / total,
+      at = [];
+    let room = 0;
+    before = pieces.map((piece, j) => {
+      const need = Math.max(0, edges[j][0] / sixteenth - 1 / 2 - piece.step, ...widths[j].map((apartBy, i) => at[i] + apartBy / sixteenth - piece.step - room));
+      room += need;
+      at.push(piece.step + room);
+      return need;
+    });
+    const next = Math.max(stepsPerBar + room, ...at.map((place, j) => place + 1 / 2 + edges[j][1] / sixteenth));
+    if (next - total < LAYOUT.settled) break;
+    total = next;
+  }
+  const middles = [];
   let room = 0;
   for (let step = 0; step <= stepsPerBar; step++) {
     const index = pieces.findIndex(piece => piece.step === step);
@@ -188,15 +272,15 @@ export function createFrevoGraphics(
   const words = copy.graphics;
   const { svg, label, resize } = createGraphicImage(element, words.label, labelPixels);
   const signature = FLAT_ORDER.slice(0, flats);
-  const barWidth = (STAFF.right - NOTES_LEFT - BAR_GAP) / BARS_PER_STAFF,
+  const barWidth = BAR_WIDTH,
     slot = barWidth / stepsPerBar,
     barLeft = inStaff => NOTES_LEFT + inStaff * (barWidth + BAR_GAP),
     bottomOf = staff => STAFF.tops[staff] + (STAFF_LINES - 1) * SPACE,
     yOf = (staff, degree) => bottomOf(staff) - ((degree - BOTTOM_LINE) * SPACE) / 2;
   const line = (x1, y1, x2, y2, width, parent, attributes = {}) =>
     svgElement('line', { x1, y1, x2, y2, stroke: INK, 'stroke-width': width, 'stroke-linecap': 'round', ...attributes }, parent);
-  const path = (d, width, parent) =>
-    svgElement('path', { d, fill: 'none', stroke: INK, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+  const path = (d, width, parent, attributes = {}) =>
+    svgElement('path', { d, fill: 'none', stroke: INK, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...attributes }, parent);
   /** A shape of the percussion score's own (src/score.js), drawn at (x, y) at this staff's size; `flip` turns it upside down. */
   const shape = (markup, x, y, parent, { flip = false, scale = 1, narrow = 1, mark = '' } = {}) => {
     const k = (scale * SPACE) / SHAPE,
@@ -354,10 +438,11 @@ export function createFrevoGraphics(
       group,
     );
     // short lines for a note under or over the staff
+    const ledger = { 'data-mark': 'ledger' };
     for (let degree = BOTTOM_LINE - 2; degree >= piece.degree; degree -= 2)
-      line(x - HEAD.rx - LEDGER.reach, yOf(staff, degree), x + HEAD.rx + LEDGER.reach, yOf(staff, degree), LEDGER.width, group);
+      line(x - HEAD.rx - LEDGER.reach, yOf(staff, degree), x + HEAD.rx + LEDGER.reach, yOf(staff, degree), LEDGER.width, group, ledger);
     for (let degree = BOTTOM_LINE + 2 * STAFF_LINES; degree <= piece.degree; degree += 2)
-      line(x - HEAD.rx - LEDGER.reach, yOf(staff, degree), x + HEAD.rx + LEDGER.reach, yOf(staff, degree), LEDGER.width, group);
+      line(x - HEAD.rx - LEDGER.reach, yOf(staff, degree), x + HEAD.rx + LEDGER.reach, yOf(staff, degree), LEDGER.width, group, ledger);
     const hollow = piece.steps === HALF;
     svgElement(
       'ellipse',
@@ -380,11 +465,14 @@ export function createFrevoGraphics(
     if (piece.steps === TWO_FLAGS) shape(SCORE_SHAPES.flag(0, SCORE_SHAPES.line, INK), stemX, tip + side * FLAG.step, group, flag);
     // a dot stands in a space: beside the head, or just above a head that sits on a line
     if (DOTTED.includes(piece.steps))
-      svgElement('circle', { cx: x + HEAD.rx + DOT.gap, cy: y - ((piece.degree - BOTTOM_LINE) % 2 === 0 ? SPACE / 2 : 0), r: DOT.radius, fill: INK }, group);
+      svgElement(
+        'circle',
+        { cx: x + HEAD.rx + DOT.gap, cy: y - ((piece.degree - BOTTOM_LINE) % 2 === 0 ? SPACE / 2 : 0), r: DOT.radius, fill: INK, 'data-mark': 'dot' },
+        group,
+      );
     // the accidental it shows, with room of its own before the head (barLayout)
     if (piece.accidental !== null) {
-      // clear of the head, and of the stem when it goes down on that side
-      ACCIDENTALS[piece.accidental](x - HEAD.rx - ACCIDENTAL.gap - (down ? ACCIDENTAL.stem : 0), y, svgElement('g', { 'data-mark': 'accidental' }, group));
+      ACCIDENTALS[piece.accidental](x - accidentalOffset(piece), y, svgElement('g', { 'data-mark': 'accidental' }, group));
       setAttr(group, 'data-accidental', piece.accidental);
     }
     // a tie to the piece after it, on the side away from the stem; into the next staff it is cut short
@@ -394,6 +482,7 @@ export function createFrevoGraphics(
           `M${from.toFixed(2)} ${(y + side * (HEAD.ry + TIE.gap)).toFixed(2)} Q${((from + to) / 2).toFixed(2)} ${(y + side * (HEAD.ry + TIE.gap + TIE.rise)).toFixed(2)} ${to.toFixed(2)} ${(y + side * (HEAD.ry + TIE.gap)).toFixed(2)}`,
           TIE.width,
           group,
+          { 'data-mark': 'tie' },
         );
       const next = xIn(left, middles, piece.step + piece.steps) + (piece.step + piece.steps >= stepsPerBar ? BAR_GAP : 0);
       if (piece.tiedTo) curve(x + HEAD.rx / 2, Math.min(next - HEAD.rx / 2, STAFF.right - TIE.gap));
