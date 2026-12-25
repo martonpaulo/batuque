@@ -11,7 +11,7 @@ deck="${SKILL_DECK:-$parent/workbench}"
 if [[ -z "${SKILL_DECK:-}" && ! -d "$deck" ]]; then
   deck="$parent/skill-deck"
 fi
-engine="$deck/skills/project-setup/scripts/cloud_setup.py"
+engine="$deck/skills/bench-setup/scripts/cloud_setup.py"
 if [[ ! -f "$engine" ]]; then
   echo "cloud-setup: no Skill Deck at $deck; attach martonpaulo/workbench to the session" >&2
   exit 2

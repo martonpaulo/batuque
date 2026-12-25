@@ -1,4 +1,5 @@
 {
   "packages": [],
-  "mac_paths": []
+  "mac_paths": [],
+  "browser": "node tools/install-browser.mjs"
 }
