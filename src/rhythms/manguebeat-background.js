@@ -12,7 +12,7 @@
 // Reduced motion drops the bloom, the jitter, the grain's change, the tide, the swing and the heave,
 // and halves the travel.
 import { alphaOf, REDUCED_MOTION_QUERY } from '../theme.js';
-import { hash, lerp } from '../util.js';
+import { clipAround, hash, lerp } from '../util.js';
 
 export const MANGUE_PALETTE = {
   ground: '#0b0a07', // the dark of the mud at night
@@ -219,6 +219,13 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
       flow = frame.flow ?? 0,
       beat = position * beatsPerBar;
     field(ctx, g, look('mud'), calm() ? 0 : HEAVE.reach * energy * (1 - (beat - Math.floor(beat))) ** HEAVE.settle);
+    // the lines and the grain stay off the title and the readout: the cables ran through the
+    // readout's rows (#87); the antenna is the one exception (docs/answered-suspicions.md)
+    const clearOfWords = () => {
+      ctx.save();
+      clipAround(ctx, g.width, g.height, g.words);
+    };
+    clearOfWords();
     if (!calm()) tide(ctx, g, flow, lerp(TIDE.bare, 1, look('mud')) * lerp(TIDE.calm, 1, energy));
     grain(ctx, g, look('grain'), Math.floor(beat));
     let shake = 0,
@@ -229,7 +236,9 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
     }
     const swing = CABLE.swing * (CABLE.calm + (1 - CABLE.calm) * energy);
     cables(ctx, g, look('cables'), shake, i => swing * Math.sin((flow * CABLE.swings + hash(i)) * TAU));
+    ctx.restore();
     antenna(ctx, g, pulse);
+    clearOfWords();
     const fury = look('fury');
     for (const h of recent) {
       const echo = typeof h.hit.tone === 'string' && h.hit.tone.endsWith('eco');
@@ -250,6 +259,7 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
         ctx.fill();
       }
     ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   /** Darken top and bottom, where the title and the lanes sit, in the mud's own dark. */

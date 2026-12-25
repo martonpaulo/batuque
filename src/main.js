@@ -29,6 +29,7 @@ const AUDIO_LEAD_IN = 0.03; // seconds of silence before the first hit in the of
 const MIN_VISUAL_SPEED = 0.55; // slowest background speed, as a multiple of real time
 const MAX_DPR = 2; // canvases never render above 2× device pixels
 const FEEDBACK_DEVICE_SCALE = 0.5; // live, the feedback canvases render at half the device resolution (#8)
+const WORDS_MARGIN = 4; // CSS px around the title's band and the readout's box kept clear of the background's shapes (#87)
 const LIVE_MAX_STEP = 0.1; // seconds; a longer frame gap (tab hidden) advances the visuals this much only
 const END_EPSILON = 1e-6; // bars; keeps the last position inside the final bar
 const REWIND_AT_END = 0.01; // bars from the end where Play starts over
@@ -91,6 +92,7 @@ function measure() {
   const box = stage.getBoundingClientRect(),
     wheel = mainSquare.getBoundingClientRect();
   measuredSize = sizeKey(box);
+  feedbackScale = feedback;
   background.resize({
     width: Math.round(box.width * feedback),
     height: Math.round(box.height * feedback),
@@ -103,6 +105,24 @@ function measure() {
   lanes.resize(dpr);
   graphic?.resize();
   clock.reset();
+}
+
+let feedbackScale = 1; // the background's canvas pixels per CSS pixel, as measure() last set it
+/** The box around `elements` in the background's canvas pixels, with WORDS_MARGIN around it; boxes with no size (display: contents) add nothing. */
+function canvasBoxOf(elements) {
+  const box = stage.getBoundingClientRect(),
+    rects = elements.map(element => element.getBoundingClientRect()).filter(rect => rect.width && rect.height);
+  const left = Math.min(...rects.map(rect => rect.left)) - box.left - WORDS_MARGIN,
+    top = Math.min(...rects.map(rect => rect.top)) - box.top - WORDS_MARGIN,
+    right = Math.max(...rects.map(rect => rect.right)) - box.left + WORDS_MARGIN,
+    bottom = Math.max(...rects.map(rect => rect.bottom)) - box.top + WORDS_MARGIN;
+  return { x: left * feedbackScale, y: top * feedbackScale, width: (right - left) * feedbackScale, height: (bottom - top) * feedbackScale };
+}
+const rowsOf = element => [...element.children].flatMap(child => (child.getClientRects().length ? [child] : rowsOf(child))); // through display: contents
+/** The title's band and the readout's box, which a background's shapes stay off (#87). The readout's box is the one around its rows, which may stand past the element or leave much of it empty; read again on each bar, as the rows change. */
+function measureWords() {
+  const rows = rowsOf($('read'));
+  background.setWords([canvasBoxOf([$('head')]), canvasBoxOf(rows.length ? rows : [$('read')])]);
 }
 
 // ---------- visual clock ----------
@@ -173,6 +193,7 @@ function render(at, force = false) {
     scope.build(scene, barInScene);
     readout.onBar(scene, barInScene);
     key.update(bar);
+    measureWords();
   }
   readout.update(sixteenth, barInScene);
   graphic?.update(p, heard);

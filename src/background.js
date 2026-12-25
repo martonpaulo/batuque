@@ -213,7 +213,8 @@ export function createBackground(fxCanvas, feedbackCanvas) {
     filterInterval = LIVE_FILTER_INTERVAL,
     hasFrame = false,
     pendingHue = 0, // degrees of hue rotation owed since the filter last ran
-    pendingPasses = 0;
+    pendingPasses = 0,
+    words = []; // the title's band and the readout's box, which a rhythm's shapes stay off (#87)
   // shader pixels per feedback-canvas pixel: the shader keeps its own resolution, set in CSS pixels
   const fxRatio = () => ((geometry.shaderPixelRatio || geometry.dpr) / geometry.dpr) * shaderScale;
 
@@ -369,6 +370,7 @@ export function createBackground(fxCanvas, feedbackCanvas) {
         fresh,
         energy: energyOf(recent),
         flow: flowAt(position),
+        words,
       };
       layer.draw(ctx, { ...frame, mode: scene.mode(bar - scene.start), barStart: bar });
     } else {
@@ -402,6 +404,10 @@ export function createBackground(fxCanvas, feedbackCanvas) {
   return {
     resize,
     draw,
+    /** The title's band and the readout's box ({ x, y, width, height } in the canvas's pixels), which a rhythm's shapes stay off (#87). */
+    setWords(next) {
+      words = next;
+    },
     /** Shader resolution relative to the canvas (lower on phones, full for video export). */
     setShaderScale(scale) {
       shaderScale = scale;

@@ -8,7 +8,7 @@
 // Reduced motion drops the LEDs and the turn, and keeps the lean at half, whatever the energy.
 // Palette and reasons: docs/rhythms/bregafunk.md.
 import { alphaOf, REDUCED_MOTION_QUERY } from '../theme.js';
-import { hash, lerp } from '../util.js';
+import { clipAround, hash, lerp } from '../util.js';
 
 export const PALETTE = {
   ground: '#0d0612', // the night
@@ -150,6 +150,10 @@ export function createBregafunkBackground() {
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
     }
+
+    // every shape from here on stays off the title and the readout: a ray thrown at 45° ended in
+    // the title's first letter (#87)
+    clipAround(ctx, width, height, frame.words);
 
     // the hips: rings that lean wide over beats 1 and 2 and tall over 3 and 4
     const lean = Math.sin((Math.PI * position * BEATS_PER_BAR) / BEATS_PER_LEAN) * RINGS.sway * (reduced ? calm : lerp(RINGS.calm, RINGS.full, energy)),

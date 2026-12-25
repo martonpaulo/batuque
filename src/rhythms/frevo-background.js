@@ -8,7 +8,7 @@
 // Safety (docs/research/colour-and-visuals.md, rule 6): no full-screen flash; the beat is carried by
 // motion (the sombrinhas snap forward on each beat), never by a change of brightness.
 import { REDUCED_MOTION_QUERY } from '../theme.js';
-import { hash, lerp } from '../util.js';
+import { clipAround, hash, lerp } from '../util.js';
 
 export const FREVO_PALETTE = {
   ground: '#0a1230', // night blue
@@ -212,6 +212,9 @@ export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
     const beat = position * beatsPerBar,
       jump = calm() || held ? 0 : JUMP.height * energy * (1 - (beat - Math.floor(beat))) ** JUMP.settle,
       spin = calm() ? 0 : flow * SPIN_FLOW;
+    // the sombrinhas, the serpentinas and the brass stay off the title and the readout (#87)
+    ctx.save();
+    clipAround(ctx, g.width, g.height, g.words);
     if (!calm()) streamers(ctx, g, flow, energy);
     ring(ctx, g, OUTER, look('outer'), { beats, fury, jitterSeed, jump, spin });
     ring(ctx, g, INNER, look('inner'), { beats, fury, jitterSeed: jitterSeed + SEED_STEP, jump, spin });
@@ -245,6 +248,7 @@ export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
       }
       ctx.globalAlpha = 1;
     }
+    ctx.restore();
   }
 
   /** Darken top and bottom, where the title and the lanes sit, in the frevo's own ground colour. */
