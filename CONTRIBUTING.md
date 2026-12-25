@@ -6,8 +6,9 @@ deterministic. Read [`docs/product.md`](docs/product.md) for what belongs in it.
 ## Report a bug
 
 Open an [issue](https://github.com/martonpaulo/baque-virado/issues) with the browser, the device
-and the scene where it happened. Report a vulnerability through GitHub's private advisory form,
-never in a public issue.
+and the scene where it happened. Report a vulnerability by email to
+[info+batuque@martonpaulo.com](mailto:info+batuque@martonpaulo.com), never in a public issue; the
+site's `/.well-known/security.txt` names this policy.
 
 ## Local setup
 

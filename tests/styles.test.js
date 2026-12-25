@@ -20,7 +20,7 @@ test('the stage is sized from the small viewport height', () => {
 
 // #11: the fonts are served from the site; no page asks another origin for them.
 test('no page loads a font from Google', () => {
-  for (const file of ['../index.html', '../404.html', '../styles.css']) {
+  for (const file of ['../index.html', '../tools/template-pages.mjs', '../styles.css']) {
     assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), 'utf8'), /fonts\.(googleapis|gstatic)\.com/, file);
   }
   assert.match(css, /src: url\("fonts\/space-grotesk-latin\.woff2"\)/);

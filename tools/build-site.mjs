@@ -1,9 +1,12 @@
 // Builds the deployed site: only what the browser loads, plus one page per rhythm path.
 //   node tools/build-site.mjs <out>   → writes the site into <out> (which must not exist)
-// `/` is index.html (the first rhythm). Each route in src/rhythms/index.js gets `<id>.html`, which
-// GitHub Pages serves at `/<id>` with status 200: a shipped rhythm's page is index.html with its own
-// title and address (the page reads the rhythm from its path); a rhythm being prepared gets a page
-// with the selector and one line, and no show. Assets stay at the root, so the relative links work.
+// `/` is index.html (the first rhythm). Each route in src/rhythms/index.js gets `<id>/index.html`,
+// which GitHub Pages serves at `/<id>/` with status 200, and `/<id>` answers 301 to it (url-standard.md
+// section 2, #102): a shipped rhythm's page is index.html with its own title and address (the page
+// reads the rhythm from its path); a rhythm being prepared gets a page with the selector and one line,
+// and no show. Assets stay at the root; index.html's `<base href="/">` keeps the relative links there.
+// The template pages (/privacy/, 404.html) and /.well-known/security.txt come from product.json
+// through tools/template-pages.mjs.
 //   node tools/build-site.mjs <out> <commit>  → also versions every module, the stylesheet and the
 // sounds with `?v=<commit>` and writes build.txt, so a page never runs assets cached from another
 // build (#35). The repository's own pages stay unversioned for the dev server.
@@ -15,14 +18,17 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COPY } from '../src/copy.js';
-import { MOVED, RHYTHMS, ROUTES, rhythmChoices } from '../src/rhythms/index.js';
+import { MOVED, RHYTHMS, ROUTES, rhythmChoices, routePath } from '../src/rhythms/index.js';
 import { PREPARING, preparingLine } from '../src/rhythms/preparing.js';
+import { notFoundPage, privacyPage, securityTxt } from './template-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE_NAME = 'Batuque';
+const TITLE_SEPARATOR = ' | '; // public-pages.md section 2: the page first, the brand last (#102)
+const PRIVACY_PATH = '/privacy/';
+const pageTitle = title => `${title}${TITLE_SEPARATOR}${SITE_NAME}`;
 const COPIED = [
   'index.html',
-  '404.html',
   'styles.css',
   'src',
   'social-card.jpg',
@@ -55,15 +61,15 @@ const cardOf = (id, title) => ({ file: `social/${id}.png`, type: 'image/png', al
 
 /** index.html with the title, description, address, preview and structured data of one route (#31). */
 function withRoute(html, { id, title, description, origin, image, themeColor }) {
-  const fullTitle = escapeHtml(`${title} · ${SITE_NAME}`);
-  const url = `${origin}/${id}`;
+  const fullTitle = escapeHtml(pageTitle(title));
+  const url = `${origin}${routePath(id)}`;
   const text = escapeHtml(description);
   // the page of a rhythm being prepared has no structured data: preparingPage drops it
   const site = LD_JSON.test(html) ? siteData(html) : null;
   const data = site && {
     '@context': site['@context'], // index.html's structured data owns the vocabulary
     '@type': 'WebPage',
-    name: `${title} · ${SITE_NAME}`,
+    name: pageTitle(title),
     description,
     url,
     inLanguage: site.inLanguage,
@@ -88,11 +94,12 @@ function withRoute(html, { id, title, description, origin, image, themeColor }) 
 /** index.html's own structured data: the site as a schema.org WebSite. */
 const siteData = html => JSON.parse(html.match(LD_JSON)[1]);
 
-/** The sitemap (tools/sitemap-template.xml): the home page and every route's own address. Moved paths are left out. */
+/** The sitemap (tools/sitemap-template.xml): the home page, every route's own address and the privacy
+ * page, each answering 200. Moved paths and the noindex 404 page are left out. */
 export const sitemap = origin =>
   readFileSync(path.join(ROOT, 'tools', 'sitemap-template.xml'), 'utf8').replace(
     '<!-- urls -->',
-    ['', ...ROUTES].map(id => `  <url><loc>${origin}/${id}</loc></url>`).join('\n'),
+    ['/', ...ROUTES.map(routePath), PRIVACY_PATH].map(at => `  <url><loc>${origin}${at}</loc></url>`).join('\n'),
   );
 
 /** robots.txt: everything may be crawled, and the sitemap is named. */
@@ -127,18 +134,19 @@ export function preparingPage(html, id) {
 /** The page at a moved path: it sends the viewer to the new route at once, the query and the fragment
  * kept, and tells search engines the new address. Without JavaScript the refresh still moves (#37). */
 export function movedPage(to, origin) {
-  const url = `${origin}/${to}`;
+  const target = routePath(to);
+  const url = `${origin}${target}`;
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>${escapeHtml(capitalized(to))} · ${SITE_NAME}</title>
+<title>${escapeHtml(pageTitle(capitalized(to)))}</title>
 <meta name="robots" content="noindex">
 <link rel="canonical" href="${url}">
-<meta http-equiv="refresh" content="0; url=/${to}">
-<script>location.replace('/${to}' + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=${target}">
+<script>location.replace('${target}' + location.search + location.hash);</script>
 </head>
-<body><p><a href="/${to}">${escapeHtml(capitalized(to))}</a></p></body>
+<body><p><a href="${target}">${escapeHtml(capitalized(to))}</a></p></body>
 </html>
 `;
 }
@@ -161,8 +169,17 @@ export function versioned(html, version, modules) {
   return firstModule < 0 ? page : page.slice(0, firstModule) + importMap + page.slice(firstModule);
 }
 
-/** Write the whole site into `out`; with a `version`, every page loads only that build's assets. */
-export function buildSite(out, root = ROOT, version = '') {
+/** Write `text` at `out`/`relative`, making its folders: a route's page is `<id>/index.html`. */
+const writePage = (out, relative, text) => {
+  mkdirSync(path.dirname(path.join(out, relative)), { recursive: true });
+  writeFileSync(path.join(out, relative), text);
+};
+/** The file GitHub Pages serves at a route's own address, `/<id>/`. */
+export const routeFile = id => `${id}/index.html`;
+
+/** Write the whole site into `out`; with a `version`, every page loads only that build's assets; `now`
+ * dates security.txt's Expires. */
+export function buildSite(out, root = ROOT, version = '', now = new Date()) {
   if (existsSync(out)) throw new Error(`${out} already exists`);
   mkdirSync(out, { recursive: true });
   for (const entry of COPIED) cpSync(path.join(root, entry), path.join(out, entry), { recursive: true });
@@ -186,13 +203,15 @@ export function buildSite(out, root = ROOT, version = '') {
     const rhythm = RHYTHMS.find(candidate => candidate.id === id);
     if (rhythm) {
       const title = capitalized(rhythm.copy.selector || rhythm.copy.name);
-      writeFileSync(
-        path.join(out, `${id}.html`),
+      writePage(
+        out,
+        routeFile(id),
         finish(withRoute(html, { id, title, description: rhythm.copy.description, origin, themeColor: rhythm.copy.themeColor, image: cardOf(id, title) })),
       );
     } else if (PREPARING[id]) {
-      writeFileSync(
-        path.join(out, `${id}.html`),
+      writePage(
+        out,
+        routeFile(id),
         finish(withRoute(preparingPage(html, id), { id, title: PREPARING[id].name, description: PREPARING[id].description, origin })),
       );
     } else {
@@ -201,7 +220,11 @@ export function buildSite(out, root = ROOT, version = '') {
   }
   writeFileSync(path.join(out, 'sitemap.xml'), sitemap(origin));
   writeFileSync(path.join(out, 'robots.txt'), robots(origin));
-  for (const [from, to] of Object.entries(MOVED)) writeFileSync(path.join(out, `${from}.html`), movedPage(to, origin));
+  for (const [from, to] of Object.entries(MOVED)) writePage(out, routeFile(from), movedPage(to, origin));
+  const product = JSON.parse(readFileSync(path.join(root, 'product.json'), 'utf8'));
+  writePage(out, '404.html', notFoundPage(SITE_NAME, origin));
+  writePage(out, `${PRIVACY_PATH.slice(1)}index.html`, privacyPage(product, SITE_NAME, origin));
+  writePage(out, '.well-known/security.txt', securityTxt(product, origin, now));
 }
 
 // the platform's own flag, never a comparison of paths: called through a linked folder, the path Node

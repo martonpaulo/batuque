@@ -1,5 +1,20 @@
 {
   "id": "batuque",
+  "form": "public-site",
+  "paths": ["/", "/privacy/", "/404.html", "/robots.txt", "/sitemap.xml", "/.well-known/security.txt", "/build.txt"],
+  "privacy": {
+    "summary": "O Batuque não coleta dados pessoais: não tem conta, cookie nem contador de visitas. No computador, guarda no navegador só os sons e volumes que você escolhe.",
+    "collected": [],
+    "kept": "No computador, o som e o volume que você escolhe para cada instrumento ficam no armazenamento local do seu navegador (localStorage), para o próximo show começar como você deixou. No celular, nada é guardado. Esses valores não saem do navegador.",
+    "services": [
+      "GitHub Pages, que hospeda o site: como todo servidor, ele recebe o endereço IP e o navegador de cada visita e registra esses dados para a segurança do serviço, como diz a Declaração de Privacidade do GitHub.",
+      "GitHub, só se você usar o link «relatar um problema»: ele abre um formulário do GitHub com a versão do site e a identificação do navegador (user agent) já preenchidas, e nada é enviado até você enviar o formulário."
+    ],
+    "retention": "As suas escolhas ficam no navegador até você limpar os dados do site nas configurações dele.",
+    "rights": "Para apagar tudo, limpe os dados de batuque.martonpaulo.com no seu navegador. O Batuque não tem nenhum outro dado seu para mostrar, corrigir ou apagar.",
+    "contact": "info+batuque@martonpaulo.com",
+    "changed": "2026-12-25"
+  },
   "model": "browser",
   "colors": {
     "action": {

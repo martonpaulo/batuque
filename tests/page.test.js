@@ -1343,13 +1343,13 @@ test('an unknown ?ritmo= shows maracatu, marked in the selector of every rhythm 
     const { page, errors } = await openPage(viewport, { query: '?ritmo=desconhecido' });
     assert.equal(await page.evaluate(() => window.baque.TOTAL), SCENES.at(-1).start + SCENES.at(-1).bars);
     assert.deepEqual(await page.$$eval('.rhythms-stage a', links => links.map(a => [a.getAttribute('href'), a.getAttribute('aria-current')])), [
-      ['/maracatu', 'true'],
-      ['/coco', null],
-      ['/frevo', null],
-      ['/forro', null],
-      ['/manguebeat', null],
-      ['/brega', null],
-      ['/bregafunk', null],
+      ['/maracatu/', 'true'],
+      ['/coco/', null],
+      ['/frevo/', null],
+      ['/forro/', null],
+      ['/manguebeat/', null],
+      ['/brega/', null],
+      ['/bregafunk/', null],
     ]);
     assert.deepEqual(errors, []);
     await page.close();
@@ -1385,9 +1385,9 @@ test('?ritmo=forro shows the forró on an 8-step wheel, over its own background,
   }
 });
 
-test('?ritmo=coco moves to /coco and shows the coco on an 8-step wheel, its 13 scenes and the selector', async () => {
+test('?ritmo=coco moves to /coco/ and shows the coco on an 8-step wheel, its 13 scenes and the selector', async () => {
   const { page, errors } = await openPage(DESKTOP, { query: '?ritmo=coco' });
-  assert.equal(await page.evaluate(() => location.pathname + location.search), '/coco');
+  assert.equal(await page.evaluate(() => location.pathname + location.search), '/coco/');
   const steps = await page.$$eval('#scope text[fill-opacity]', texts => texts.map(t => t.textContent).filter(t => /^\d+$/.test(t)));
   assert.equal(steps.length, 8);
   assert.equal(await page.evaluate(() => window.baque.TOTAL), 112);
@@ -1405,9 +1405,9 @@ test('?ritmo=coco moves to /coco and shows the coco on an 8-step wheel, its 13 s
   await page.close();
 });
 
-test('?ritmo=brega-funk moves to /bregafunk and plays its recorded sounds through the studio, with no error', async () => {
+test('?ritmo=brega-funk moves to /bregafunk/ and plays its recorded sounds through the studio, with no error', async () => {
   const { page, errors } = await openPage(DESKTOP, { query: '?ritmo=brega-funk' });
-  assert.equal(await page.evaluate(() => location.pathname), '/bregafunk');
+  assert.equal(await page.evaluate(() => location.pathname), '/bregafunk/');
   await page.click('#tap');
   await page.waitForFunction(() => document.getElementById('tap').dataset.state === 'pause');
   assert.ok(await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('/sounds/sala-viva'))));
@@ -1436,8 +1436,8 @@ test('with a second rhythm, ?ritmo= plays it on its own wheel and the selector s
   // phones: under Play on the stopped stage, the current rhythm marked; hidden while playing
   assert.ok(await visible(page, '.rhythms-stage'));
   assert.deepEqual(await page.$$eval('.rhythms-stage a', links => links.map(a => [a.getAttribute('href'), a.getAttribute('aria-current')])), [
-    ['/maracatu', null],
-    ['/dois-por-quatro', 'true'],
+    ['/maracatu/', null],
+    ['/dois-por-quatro/', 'true'],
   ]);
   await page.click('#tapLabel'); // the rhythm links fill the middle of the stopped stage
   await page.waitForFunction(() => document.getElementById('tap').dataset.state === 'pause');

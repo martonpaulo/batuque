@@ -1,12 +1,12 @@
-// The site icon (#30): every icon each built page links (index.html, 404.html and every rhythm path
+// The site icon (#30): every icon each built page links (index.html, 404.html, the privacy page and every rhythm path
 // tools/build-site.mjs writes; a moved path's page only redirects and is never shown) answers 200 from the built site, and a PNG has the size its link declares.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { MOVED } from '../src/rhythms/index.js';
-import { buildSite } from '../tools/build-site.mjs';
+import { MOVED, ROUTES } from '../src/rhythms/index.js';
+import { buildSite, routeFile } from '../tools/build-site.mjs';
 import { icoOf, icoPictures } from '../tools/ico.mjs';
 import { startStaticServer } from '../tools/static-server.mjs';
 
@@ -19,8 +19,10 @@ test('every page of the built site links icons that it serves, at their declared
   buildSite(out);
   const server = await startStaticServer(out, 0);
   try {
-    const redirects = Object.keys(MOVED).map(id => `${id}.html`);
-    for (const page of readdirSync(out).filter(name => name.endsWith('.html') && !redirects.includes(name))) {
+    const redirects = Object.keys(MOVED).map(routeFile);
+    const pages = readdirSync(out, { recursive: true }).filter(name => name.endsWith('.html') && !name.startsWith('src/') && !redirects.includes(name));
+    assert.ok(pages.includes('404.html') && pages.includes(routeFile(ROUTES[0])), pages.join(' '));
+    for (const page of pages) {
       const links = [...readFileSync(path.join(out, page), 'utf8').matchAll(ICON_LINK)];
       assert.ok(
         links.some(([tag]) => tag.includes('image/svg+xml')),

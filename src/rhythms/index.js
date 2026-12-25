@@ -1,5 +1,5 @@
 // The rhythms the site can show, and the one this page load shows. Each route id has its own path
-// (`/<id>`, a page tools/build-site.mjs writes at deploy time); `?ritmo=<id>` still picks a rhythm
+// (`/<id>/`, a page tools/build-site.mjs writes at deploy time; `/<id>` answers 301 to it, #102); `?ritmo=<id>` still picks a rhythm
 // and redirects to its path. An unknown or missing id falls back to the first (maracatu), which `/`
 // shows. Add a rhythm by adding its package here; a route id with no package yet is a rhythm being
 // prepared (`preparing.js`): its path shows the selector and one line, no show.
@@ -44,7 +44,10 @@ export function rhythmFor(search, rhythms = RHYTHMS, pathname = '/') {
 /** The route ids that have no rhythm package yet. */
 export const preparingIds = (rhythms = RHYTHMS, routes = ROUTES) => routes.filter(id => !rhythms.some(rhythm => rhythm.id === id));
 
-/** The path a location moves to, the rest of the query kept: `?ritmo=<id>` moves to `/<id>`, and a
+/** A route's own address: a page path ends in a slash (url-standard.md section 2, #102). */
+export const routePath = id => `/${id}/`;
+
+/** The path a location moves to, the rest of the query kept: `?ritmo=<id>` moves to `/<id>/`, and a
  * moved path (`MOVED`) to its new route. Null when the location is already a route's own address. */
 export function redirectFor(search, routes = ROUTES, pathname = '/') {
   const params = new URLSearchParams(search);
@@ -55,7 +58,7 @@ export function redirectFor(search, routes = ROUTES, pathname = '/') {
   if (!target) return null;
   params.delete(RHYTHM_PARAMETER);
   const rest = params.toString();
-  return `/${target}${rest ? `?${rest}` : ''}`;
+  return `${routePath(target)}${rest ? `?${rest}` : ''}`;
 }
 
 /**
@@ -71,7 +74,7 @@ export function rhythmChoices(currentId, rhythms = RHYTHMS, routes = ROUTES) {
     return {
       id,
       label: rhythm ? rhythm.copy.selector || rhythm.copy.name : PREPARING[id].selector,
-      href: `/${id}`,
+      href: routePath(id),
       current: id === currentId,
     };
   });

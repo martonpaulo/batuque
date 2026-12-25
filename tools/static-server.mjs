@@ -1,8 +1,10 @@
 // Minimal static file server for local preview, tests and the video exporter (no dependencies).
 //   node tools/static-server.mjs [port]   → serves the repository root
-// As GitHub Pages does, `/<name>` serves `<name>.html` when there is no `<name>` file. On the
-// repository root, which has no per-rhythm pages (tools/build-site.mjs writes them at deploy time),
-// a rhythm's path (`ROUTES`) serves index.html, which reads the rhythm from the path.
+// As GitHub Pages does, `/<name>` serves `<name>.html` when there is no `<name>` file, and a folder
+// named without its final slash answers 301 to `/<name>/`, the query kept. On the repository root,
+// which has no per-rhythm pages (tools/build-site.mjs writes them at deploy time), a rhythm's path
+// (`ROUTES`) serves index.html at `/<id>/`, which reads the rhythm from the path, and `/<id>` answers
+// 301 to it, as the built site's `<id>/index.html` does (#102).
 
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -11,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { MOVED, ROUTES } from '../src/rhythms/index.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MOVED_PERMANENTLY = 301; // a folder or route named without its final slash (#102)
 const OK = 200,
   FORBIDDEN = 403,
   NOT_FOUND = 404;
@@ -40,18 +43,23 @@ const exists = file =>
     () => true,
     () => false,
   );
-/** The file a request path names: a folder's index.html, `<name>.html`, or index.html for a route. */
-async function resolveFile(base, file, routes) {
-  if (await exists(file)) return (await stat(file)).isDirectory() ? path.join(file, 'index.html') : file;
-  if (path.extname(file) === '' && (await exists(`${file}.html`))) return `${file}.html`;
-  if (path.dirname(file) === base && routes.includes(path.basename(file))) return path.join(base, 'index.html');
-  return file; // missing: the read fails and the request gets 404
+/** What a request path names: `{ file }` (a folder's index.html, `<name>.html`, or index.html for a
+ * route) or `{ slash: true }` for a folder or route named without its final slash. */
+async function resolveFile(base, file, routes, slashed) {
+  const route = path.dirname(file) === base && routes.includes(path.basename(file));
+  if (await exists(file)) {
+    if (!(await stat(file)).isDirectory()) return { file };
+    return slashed ? { file: path.join(file, 'index.html') } : { slash: true };
+  }
+  if (path.extname(file) === '' && !slashed && (await exists(`${file}.html`))) return { file: `${file}.html` };
+  if (route) return slashed ? { file: path.join(base, 'index.html') } : { slash: true };
+  return { file }; // missing: the read fails and the request gets 404
 }
 
 /**
  * Serve `root` on 127.0.0.1. Resolves to { url, close() } once listening. Only requests addressed to
  * this server by name (127.0.0.1 or localhost) are answered, so a page that rebinds its own domain
- * to 127.0.0.1 cannot read the working tree. A missing `/<id>` for an id in `routes` serves index.html.
+ * to 127.0.0.1 cannot read the working tree. A missing `/<id>/` for an id in `routes` serves index.html.
  */
 export function startStaticServer(root = REPO_ROOT, port = 0, { routes = [] } = {}) {
   const base = path.resolve(root);
@@ -62,13 +70,18 @@ export function startStaticServer(root = REPO_ROOT, port = 0, { routes = [] } = 
         response.writeHead(FORBIDDEN).end();
         return;
       }
-      const urlPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-      let file = path.resolve(base, `.${urlPath}`);
-      if (!isInside(base, file) || hasHiddenSegment(urlPath)) {
+      const url = new URL(request.url, 'http://localhost');
+      const urlPath = decodeURIComponent(url.pathname);
+      const asked = path.resolve(base, `.${urlPath}`);
+      if (!isInside(base, asked) || hasHiddenSegment(urlPath)) {
         response.writeHead(FORBIDDEN).end();
         return;
       }
-      file = await resolveFile(base, file, routes);
+      const { file, slash } = await resolveFile(base, asked, routes, urlPath.endsWith('/'));
+      if (slash) {
+        response.writeHead(MOVED_PERMANENTLY, { Location: `${url.pathname}/${url.search}` }).end();
+        return;
+      }
       const body = await readFile(file);
       response.writeHead(OK, { 'Content-Type': CONTENT_TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
       response.end(request.method === 'HEAD' ? undefined : body);

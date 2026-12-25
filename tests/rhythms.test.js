@@ -49,37 +49,39 @@ test('seven paths, in the order the owner set; the ones with no package yet are 
 });
 
 test('?ritmo=<id> of a route redirects to its path and keeps the rest of the query', () => {
-  assert.equal(redirectFor('?ritmo=coco'), '/coco');
-  assert.equal(redirectFor('?ritmo=frevo&x=1'), '/frevo?x=1');
+  assert.equal(redirectFor('?ritmo=coco'), '/coco/');
+  assert.equal(redirectFor('?ritmo=frevo&x=1'), '/frevo/?x=1');
   assert.equal(redirectFor('?ritmo=desconhecido'), null);
   assert.equal(redirectFor(''), null);
 });
 
 test('the paths that were live before the rename move to the new ones, the query kept (#37)', () => {
-  assert.equal(redirectFor('', ROUTES, '/brega-funk'), '/bregafunk');
-  assert.equal(redirectFor('?x=1', ROUTES, '/brega-romantico.html'), '/brega?x=1');
-  assert.equal(redirectFor('?ritmo=brega-funk'), '/bregafunk');
-  assert.equal(redirectFor('?ritmo=brega-romantico&x=1'), '/brega?x=1');
+  assert.equal(redirectFor('', ROUTES, '/brega-funk'), '/bregafunk/');
+  assert.equal(redirectFor('?x=1', ROUTES, '/brega-romantico.html'), '/brega/?x=1');
+  assert.equal(redirectFor('?ritmo=brega-funk'), '/bregafunk/');
+  assert.equal(redirectFor('?ritmo=brega-romantico&x=1'), '/brega/?x=1');
   assert.equal(redirectFor('', ROUTES, '/bregafunk'), null);
+  assert.equal(redirectFor('', ROUTES, '/brega-funk/'), '/bregafunk/'); // #102: the moved path ends in a slash too
+  assert.equal(rhythmFor('', RHYTHMS, '/frevo/'), FREVO);
   assert.equal(rhythmFor('', RHYTHMS, '/brega-funk').id, 'bregafunk');
 });
 
 test('the selector has no entry with one route, and one link per route with two or more', () => {
   assert.deepEqual(rhythmChoices('maracatu', [MARACATU], ['maracatu']), []);
   assert.deepEqual(rhythmChoices('dois-por-quatro', BOTH, ['maracatu', 'dois-por-quatro']), [
-    { id: 'maracatu', label: 'maracatu', href: '/maracatu', current: false },
-    { id: 'dois-por-quatro', label: 'dois por quatro', href: '/dois-por-quatro', current: true },
+    { id: 'maracatu', label: 'maracatu', href: '/maracatu/', current: false },
+    { id: 'dois-por-quatro', label: 'dois por quatro', href: '/dois-por-quatro/', current: true },
   ]);
   assert.deepEqual(
     rhythmChoices('frevo').map(choice => [choice.label, choice.href, choice.current]),
     [
-      ['maracatu', '/maracatu', false],
-      ['coco', '/coco', false],
-      ['frevo', '/frevo', true],
-      ['forró', '/forro', false],
-      ['manguebeat', '/manguebeat', false],
-      ['brega', '/brega', false],
-      ['bregafunk', '/bregafunk', false],
+      ['maracatu', '/maracatu/', false],
+      ['coco', '/coco/', false],
+      ['frevo', '/frevo/', true],
+      ['forró', '/forro/', false],
+      ['manguebeat', '/manguebeat/', false],
+      ['brega', '/brega/', false],
+      ['bregafunk', '/bregafunk/', false],
     ],
   );
 });
