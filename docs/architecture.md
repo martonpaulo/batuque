@@ -63,13 +63,18 @@ in different layers, told apart by their suffix. `<id>.js` is data; `<id>-sounds
 ## Where the code stands today
 
 Read on `main` at `35ca493` (2026-11-17), with all seven rhythm packages shipped and recorded instruments played through the studio. Each line breaks a rule
-above and becomes one allowlist entry of the check until its step lands.
+above; the imports and browser globals the check reads are its allowlist entries until their step
+lands.
 
 - Data imports presentation: `src/rhythms/maracatu.js` imports `readout-markup.js` and
   `score.js`; `coco-xamba.js`, `forro.js` and `bregafunk.js` import `readout-markup.js`;
   `frevo.js`, `manguebeat.js` and `brega.js` import `roll.js` (rule 4).
 - Data imports a background: `forro.js` imports `forro-backdrop.js`, and `bregafunk.js`,
   `frevo.js`, `manguebeat.js` and `brega.js` import their `<id>-background.js` (rule 1).
+- Data imports graphics: `forro.js`, `frevo.js`, `manguebeat.js` and `brega.js` import their
+  `<id>-graphics.js` (rule 1).
+- Data imports the engine: `coco-xamba.js` imports `util.js`, and `bregafunk.js` imports its synth,
+  `bregafunk-synth.js` (rule 1).
 - The route lives in the data layer: `src/rhythms/index.js` reads `globalThis.location` (path and
   query) to export the `RHYTHM` singleton (rules 2 and 3).
 - The engine is a singleton of that route: `src/music.js` exports the meter of `RHYTHM`, and
@@ -143,22 +148,24 @@ Not taken, and why:
 
 ## The automatic check
 
-`tools/layers.mjs [--root DIR]`, run by `pnpm validate` and so by CI:
+`tools/layers.mjs [--root DIR]`, run by `pnpm validate` and so by CI
+([#99](https://github.com/martonpaulo/batuque/issues/99)):
 
 - A table maps each file of `src/` to its layer (by name, and by suffix inside `src/rhythms/`). A
-  file the table does not name fails, so a new file states its layer.
-- It reads every relative `import` and `export … from` target and fails when a file imports a
-  higher layer (rule 1).
-- It fails when a tokens, data or engine file names a browser global of rule 2, skipping comment
-  lines.
-- It fails when a file other than `src/main.js` and the platform imports the `RHYTHM` singleton
-  (rule 3), once that singleton moves to the app.
-- Each finding prints `path:line: rule: text`; exit 0 clean, 1 with findings, 2 on a bad root.
-- `layers-allowed.json` lists each known break of [Where the code stands today](#where-the-code-stands-today)
-  with its count and the step that removes it; a count above or below the listed one fails, as
-  Panoram's ratchet does.
-- `tests/layers.test.js` runs it over fixture trees (one break per rule, one clean tree) and over
-  the real repository.
+  file the table does not name fails, so a new file, a new rhythm's `<id>.js` too, states its layer.
+- It reads every relative `import` and `export … from` target, `import()` too, and fails when a file
+  imports a higher layer (rule 1).
+- It fails when a tokens, data or engine file names a browser global of rule 2, outside comments and
+  strings.
+- Each finding prints `path:line: rule: text`; exit 0 clean, 1 with findings, 2 on a bad root or a
+  bad allowlist.
+- `tools/layers-allowed.json` lists each known break of
+  [Where the code stands today](#where-the-code-stands-today), one per line, with its count and the
+  step that removes it; a count above or below the listed one fails, as Panoram's ratchet does.
+- `tests/layers.test.js` runs it over fixture trees and over the real repository.
+
+It does not check rule 3 yet: the check that only `src/main.js` and the platform import the
+`RHYTHM` singleton lands when the singleton moves to the app.
 
 Biome's `noRestrictedImports` and `noRestrictedGlobals` were weighed and set aside: they match an
 import string, not a resolved layer, so `../theme.js` and `./theme.js` need separate entries per
@@ -172,8 +179,8 @@ merge. Every step must keep each rhythm's audio and stage identical, proved by s
 1. **Goldens.** Add a test that renders each rhythm's whole show with `renderShowWav` and pins
    its hash, and a page test that pins the stage markup and the background's pixels at three
    positions per rhythm. No source change.
-2. **The checker.** Add `tools/layers.mjs`, its test and `layers-allowed.json` listing today's
-   breaks. No source change.
+2. **The checker.** Done ([#99](https://github.com/martonpaulo/batuque/issues/99)):
+   `tools/layers.mjs`, its test and `tools/layers-allowed.json` listing today's breaks.
 3. **Route to the app.** `src/main.js` reads `location.pathname` and `location.search` and calls
    `rhythmFor`; `src/rhythms/index.js` keeps the list, `ROUTES`, `rhythmFor` and `redirectFor`, with
    no global. Modules that need the
@@ -187,5 +194,6 @@ merge. Every step must keep each rhythm's audio and stage identical, proved by s
 7. **Storage.** `localStorage` access moves from `controls.js` to `src/storage.js` (platform),
    keeping the `baque-virado:` prefix.
 8. **Readouts out of the data.** Each rhythm's readout layouts move to `<id>-readout.js`; one
-   pull request per rhythm, so each is small. The background and backdrop imports move with them.
+   pull request per rhythm, so each is small. The background, backdrop, graphics and synth imports move with them, and
+   the coco's use of `util.js`.
 9. **Close.** `layers-allowed.json` is empty and removed; the checker fails on any new break.

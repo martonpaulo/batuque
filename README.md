@@ -72,8 +72,8 @@ pnpm serve
 
 Depois abra <http://127.0.0.1:8000>.
 
-- `pnpm validate` roda as mesmas verificações do CI: Biome, os testes, `scripts/text_check.py` e
-  `scripts/dry_check.py`. Os testes de página usam o Chromium sem janela: `CHROME_PATH`, se
+- `pnpm validate` roda as mesmas verificações do CI: Biome, a regra das camadas
+  (`tools/layers.mjs`), os testes, `scripts/text_check.py` e `scripts/dry_check.py`. Os testes de página usam o Chromium sem janela: `CHROME_PATH`, se
   definido, ou o que `node tools/install-browser.mjs` baixa.
 - `node tools/build-site.mjs <pasta> <commit>` monta o site publicado, com uma página por ritmo
   e cada arquivo marcado com o commit, para que uma página nunca misture duas versões.

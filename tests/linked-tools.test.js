@@ -16,6 +16,7 @@ after(() => rmSync(folder, { recursive: true }));
 // a command line each tool refuses: only a tool that ran says so
 const REFUSED = [
   { tool: 'tools/render-stage.mjs', words: ['--out'], status: 2, says: /render-stage: --out needs a folder/ },
+  { tool: 'tools/layers.mjs', words: ['--root'], status: 2, says: /usage: node tools\/layers\.mjs/ },
   { tool: 'tools/build-site.mjs', words: [], status: 1, says: /usage: node tools\/build-site\.mjs/ },
   { tool: 'lab/motion.mjs', words: [], status: 2, says: /usage: node lab\/motion\.mjs/ },
   { tool: 'lab/render.mjs', words: [], status: 2, says: /usage: node lab\/render\.mjs/ },
