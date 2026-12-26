@@ -30,6 +30,11 @@ const deploy = job('deploy'),
   deploySteps = steps(deploy),
   tries = deploySteps.filter(step => /uses: actions\/deploy-pages@/.test(step));
 
+test('the upload keeps the dot folders, so /.well-known/security.txt is served (#102)', () => {
+  const upload = deploySteps.find(step => /uses: actions\/upload-pages-artifact@/.test(step));
+  assert.equal(field(upload, 'include-hidden-files'), 'true');
+});
+
 test('a deployment that failed is tried again, a bounded number of times', () => {
   assert.ok(tries.length > 1, 'the deployment has a single try');
   assert.ok(tries.length <= MAX_TRIES, `${tries.length} tries: the retry is not bounded at ${MAX_TRIES}`);
