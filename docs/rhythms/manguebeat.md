@@ -7,7 +7,8 @@ The spec is [`expansion-decisions.md`](../research/expansion-decisions.md), the 
 [`backgrounds.html`](../sketches/backgrounds.html). This page records each choice the build made and
 why ([#24](https://github.com/martonpaulo/baque-virado/issues/24)). On 2026-11-17 the music and the
 mix were rewritten against the owner's reference recordings, measured: see
-[Measured against the references](#measured-against-the-references).
+[Measured against the references](#measured-against-the-references). The riff and the form are round
+two's ([#93](https://github.com/martonpaulo/batuque/issues/93)): see [What round two built](#what-round-two-built).
 
 ## Contents
 
@@ -40,31 +41,41 @@ main reference.
   range of [`pernambuco-rhythms-feeling.md`](../research/pernambuco-rhythms-feeling.md), § 4
   («Tempo is about 90 to 105 BPM»), and the nearest to the main reference, which a beat tracker
   reads at 107 («Meu Maracatu Pesa uma Tonelada» also reads near 107). It was 100. 4/4 on a
-  16-step wheel, one bar per turn: 2.29 s per turn. 52 bars, 1:59.
-- **One track, not a roll call.** The owner's direction of 2026-11-17: the band plays from the
-  start, as a real track of the genre does, with the full texture most of the time, and each scene
-  brings one characteristic of the rhythm forward, not one instrument entering alone. The show does
-  it the way a band does: the other parts drop back (a scene's `gain`: 1.2 for its subject, 0.8
-  for the rest), thin out or stop for a few bars, then the full band returns. After the two-bar
-  introduction no bar has fewer than three instruments, and 40 of the 52 bars have six voices or
-  more (`tests/manguebeat.test.js`).
-- **Scenes.** Thirteen:
+  16-step wheel, one bar per turn: 2.29 s per turn. 49 bars, 1:52.
+- **The hook.** One riff of two bars, played by the bass and the guitar in unison, an octave apart, over
+  one key centre, E minor. The first bar asks and ends up on the seventh, D; the second answers,
+  comes home to E and leaves its last three sixteenths empty. In that hole the drums play a pick-up
+  and, in the loudest round, the clean guitar answers. Every accent is a stroke of the cell, so the
+  whole band says one rhythm. The guitar plays power chords by their root, with muted chugs between.
 
-  | Scene          | Bars | What it brings forward                 | How the band does it                                                 |
-  | :------------- | :--- | :------------------------------------- | :------------------------------------------------------------------- |
-  | Introdução     | 2    | the sampler and the echo               | the record's noise, one stroke thrown, a guitar's feedback           |
-  | Célula         | 4    | the cell, 3 + 3 + 2 twice a bar        | the whole band in; both alfaia hands hit it together, in front       |
-  | Mãos           | 4    | the main hand and the answer's pick-up | guitar and bass hold one chord a bar; caixa and ganzá drop back      |
-  | Caixa          | 4    | syncopated accents and ghost notes     | the riff is back; the caixa in front, a throw closes the phrase      |
-  | Baixo          | 4    | how the bass locks with the alfaia     | the guitars stop; the bass riff over the drums                       |
-  | Riff           | 4    | the guitar on the cell's accents       | the whole band, the guitar in front                                  |
-  | Dub            | 4    | the drop and the echo                  | the band stops: bass, one stroke a bar, throws, the clean guitar     |
-  | Retorno        | 4    | the way back from the drop             | the layers return one per bar                                        |
-  | Conversa       | 4    | call and response                      | the riff asks in the first half of the bar, the clean guitar answers |
-  | Corte          | 2    | the break                              | a stop into the echo, then a stop-time bar                           |
-  | Parte B        | 4    | the second part                        | the riffs move to the fourth and climb back                          |
-  | Banda completa | 8    | everything                             | the riff twice, the clean guitar answering                           |
-  | Final          | 4    | the dub ending                         | one stroke for all, its echo, silence                                |
+  | Sixteenth | 1 | 4 | 7 | 9 | 12 | 15 |
+  | :-------- | :- | :- | :- | :- | :- | :------- |
+  | Bar 1     | E | E | A | G | E  | D, above |
+  | Bar 2     | E | G | A | G | E  | silence  |
+
+  It is original: written from the approved elements, with no phrase taken from a reference. The guitar
+  states it eleven times at its own pitch and the bass thirteen (`tests/manguebeat.test.js` pins the notes
+  and each bar where it starts).
+- **One track, not a roll call.** The drum section opens alone for four bars, which the owner approved
+  with the form; from bar 5 the band is whole, and each scene brings one characteristic of the rhythm
+  forward, not one instrument entering alone. The other parts drop back (a scene's `gain`: 1.2 for its
+  subject, 0.8 for the rest), thin out or stop for a few bars.
+- **Scenes.** Eleven. Each is led into by the bar before it (`leadIn`), so none arrives cold on the
+  bar line ([#46](https://github.com/martonpaulo/batuque/issues/46)):
+
+  | Scene          | Bars | Entered by           | What it brings forward           | How the band does it                                                      |
+  | :------------- | :--- | :------------------- | :------------------------------- | :------------------------------------------------------------------------ |
+  | Abertura       | 4    |                      | the drum section                 | alfaias, caixa and ganzá alone, over the record's noise                   |
+  | Riff           | 4    | a fill               | the hook                         | the bass and the guitar come in, and the band is whole                    |
+  | Célula         | 4    | a fill               | the cell, 3 + 3 + 2 twice a bar  | both alfaia hands and the caixa hit it together, in front                 |
+  | Caixa          | 4    | a fill               | the ghost notes                  | the caixa in front, the answer hand and the guitar back                   |
+  | Baixo          | 4    | a fill               | the bass under the alfaia        | the guitar stops; the bass plays the riff with its octave between         |
+  | Guitarra       | 4    | a fill               | the guitar on the cell's accents | the guitar in front; the last bar asks again and nobody answers           |
+  | Dub            | 4    | the echo ringing over | the drop and the echo           | bass, one stroke a bar, throws; the clean guitar ends on the riff, thin   |
+  | Retorno        | 4    | the hand's pick-up   | the way back from the drop       | one layer a bar, the bass first with the riff                             |
+  | Parte B        | 4    | a fill               | the second part                  | the riff a fourth up, and a turn on B back to E                           |
+  | Banda completa | 8    | a fill               | everything, the loudest round    | the riff four times, the clean guitar answering in its hole               |
+  | Final          | 5    | a fill               | the drums' last word             | one stroke for all, two bars of drums alone, their last stroke, its echo  |
 
 - **The cell.** The drums of the main reference were separated and folded on the sixteenth grid:
   the low, middle and high bands are all strong on sixteenths 1, 4 and 7 of each half bar, with a
@@ -72,31 +83,25 @@ main reference.
   whole drum section, with no backbeat. The show's first version had 3 + 3 + 4 + 3 + 3 for the
   alfaia and a backbeat on beats 2 and 4: the reference disagrees, and the reference wins.
 - **Alfaias.** The main hand plays the cell (sixteenths 1, 4, 7, 9, 12, 15), heavy. In Célula
-  the answer hand plays it too, in unison; from Mãos on it plays the pick-ups before beats 3 and 1
-  (sixteenths 8 and 16) and soft strokes between, rolls into every second bar, and fills at the
-  end of each four-bar phrase.
+  the answer hand plays it too, in unison; elsewhere it plays the pick-ups before beats 3 and 1
+  (sixteenths 8 and 16) and soft strokes between, answers the riff in its hole in every second bar,
+  and fills at the end of each four-bar phrase.
 - **Caixa.** The same cell, its loudest strokes the syncopated ones (sixteenths 7 and 15), never
   the first beat, with ghost notes around them, two alternating bars and a fill that closes each
-  phrase. The studio adds ghosts that come and go.
+  phrase. In Célula it leaves the ghost notes out. The studio adds ghosts that come and go.
 - **Ganzá.** Every sixteenth, the accents on the cell (it was the third sixteenth of each beat).
-- **Bass.** A four-bar riff of its own in E minor, short notes and rests, as the reference's bass
-  (a median note of about a quarter of a beat): the tonic and its octave, the seventh and the fifth
-  in bars 1 to 3, then the fourth, the third and the flat seventh. A second part starts on the
-  fourth and climbs back. It no longer doubles the main hand stroke for stroke; it starts each bar
-  with it, an octave under the guitar's first chord.
-- **Guitar riff.** Original, four bars: power-chord stabs on strokes of the cell (E5, E5, G5, then
-  a rest, then D5 or A5 and G5 leading back), palm-muted chugs between, and rests; the last bar
-  goes A5, G5, D5. The second part: A5 and C5, G5 and D5, the tonic bar, then G5 climbing to A5.
-  Every chord is one the recorded takes can vary: see Sound.
-- **Second guitar.** Clean, in the echo: short answers in E minor pentatonic in the second half
-  of the bar, where the riff rests, with one bar of silence in four for the echo to ring. It
-  leads in the Dub and answers from Conversa to the end.
+- **Bass.** The riff, short notes and rests. Alone under the drums, in Baixo, it adds its octave between
+  the accents and runs home through the hole, a note on each stroke of the main hand.
+- **Second part.** The riff a fourth up: A, A, D, C, A, and its seventh, G, an octave down, where the
+  recorded chords are. Its last bar turns on B, the fifth, back to E.
+- **Second guitar.** Clean, in the echo. It leads in the Dub, and in Banda completa it answers in the
+  riff's hole: once down (B, A, G) to E, once up (E, G, A) to B, each landing on the next first beat.
 - **Dub.** The band stops. One stroke of the alfaia a bar, thrown into the echo, whose repeats play
   the cell (each is three sixteenths after the one before); a bass line with long notes; a
   caixa throw in every bar; the clean guitar's phrases. The bass drops out in the last bar, where
   the answer hand picks the band up.
   It is entered over the echo ([#79](https://github.com/martonpaulo/batuque/issues/79)): the
-  Guitarra scene's last bar throws its two loudest caixa strokes and its guitar chords into the
+  Guitarra scene's last bar, the riff's question, throws its two loudest caixa strokes and its guitar chords into the
   echo, whose repeats cross the bar line (`leadIn: 'ringOver'`). In the Dub the bass holds its
   notes longer, the caixa throws one accent in every bar, and the clean guitar answers in the
   second bar, which was empty. Read as the reference's drop was (the level of 250 ms windows in
@@ -105,16 +110,16 @@ main reference.
   window was 36.4 dB under and is 16.4 dB; the reference reads 13.8 dB. Over 2.5 kHz the Dub is
   still 8 to 24 dB under its body in most windows, where the reference stays 2 to 7 dB under:
   the ganzá stops with the band, as the script wants.
+  Its first two bars are as the owner accepted them. In the last two the clean guitar plays the riff's
+  rhythm in the echo, so the hook is heard far away before the band brings it back.
 - **Echo.** A dotted eighth: three sixteenths, 429 ms at 105 BPM. It is a real delay in the studio
   (feedback 0.55, each repeat darker and thinner, a little to the left, into the room), fed by
-  throws: single strokes sent into it (the first stroke of the show, the alfaia and the caixa in
-  the dub, the last caixa accents of a phrase, the stop, the final stroke). The clean guitar always
+  throws: single strokes sent into it (the last bar before the Dub, the alfaia and the caixa in it, the
+  drums' last stroke). The clean guitar always
   feeds it. The parts still write each repeat as a mark, softer each time, inside its own scene,
   so the wheel and the lanes show the echo as smaller dots; the marks make no sound of their own.
-- **Corte and Final.** Corte: everyone on 1, the caixa and the guitar thrown into the echo, and a
-  bar of silence; then the band plays only the cell's strokes, together. Final: the band once
-  more, one stroke for all with the guitar and the bass held, then only that stroke's echo, then a
-  bar of silence.
+- **Final.** One stroke for all, the guitars and the bass held; two bars of the drum section alone, the
+  second a fill; then one stroke of the alfaias and the caixa into the echo, seven repeats, and silence.
 
 ## Sound
 
@@ -134,10 +139,13 @@ and a small room (`sala-pequena`). Sources are in [`CREDITS.md`](../../CREDITS.m
 
 - **Balance.** The drums lead, the bass sits under them, the guitars are wide: the measured balance
   of the references. The first version was the reverse: the bass was the loudest thing, the
-  top end was 5 to 9 dB short from 1 kHz up, and the mix was almost mono.
+  top end was 5 to 9 dB short from 1 kHz up, and the mix was almost mono. Round two found the
+  alfaias 8 dB over every other voice, which hid the riff and the caixa: they came down about 5 dB,
+  and the guitar and the caixa up 4 and 3. They are still the loudest voice.
 - **Alfaias.** Tuned down three semitones (the main hand) and about two (the answer), because the
   references' drums carry their weight an octave band under the repository's recordings; a peak at
-  3.5 kHz brings out the stick. The answer hand sits to the right.
+  3.5 kHz brings out the stick. The answer hand sits to the right. The wall: each hand is played by
+  two drums (`double`), two different takes 12 ms apart on the two sides.
 - **Caixa.** Louder and brighter (its low-pass opens to 19 kHz, a shelf above 5 kHz, less box at
   480 Hz), a soft drive, and two takes a few milliseconds apart.
 - **Bass.** About 5 dB lower than before against the drums, round (low-pass at 3.2 kHz for the
@@ -149,7 +157,7 @@ and a small room (`sala-pequena`). Sources are in [`CREDITS.md`](../../CREDITS.m
   riffs use the chords the takes can vary (E5, G5 and A5 freely; D5 and C5 only between other
   chords), so no chord repeats the same pair of recordings at once. The clean guitar's low-pass
   follows its velocity, as a wah pedal opens.
-- **Bus.** A shelf of +6 dB under 60 Hz, −2 dB around 600 Hz and −1.5 dB above 2.5 kHz, set by
+- **Bus.** A shelf of +5 dB under 60 Hz, −1 dB around 600 Hz and +1 dB above 2 kHz, set by
   the measured difference to the references.
 - Timing templates (ms per sixteenth of the beat): the alfaias, the bass and the guitars share
   2, −5, −9, −8 (the off-beats a little early, milder than the maracatu's measured alfaias); the
@@ -161,6 +169,9 @@ and a small room (`sala-pequena`). Sources are in [`CREDITS.md`](../../CREDITS.m
   guitar's nine takes added 82 KB; the four echo returns are no longer downloaded.
 
 ## Measured against the references
+
+These are the first round's numbers, kept as its record; round two's are under
+[What round two built](#what-round-two-built).
 
 Measured with the sound lab of 2026-11-17 (Demucs stems, CLAP embeddings, long-term spectrum), on
 the full band (bars 37 to 48: Parte B and Banda completa) and on the whole show's loudest windows.
@@ -273,18 +284,16 @@ What the numbers do not show: whether it grooves. No number here replaces the ow
 
 | Scene          | Widget                                                    | Why                                   |
 | :------------- | :-------------------------------------------------------- | :------------------------------------ |
-| Introdução     | tempo, metre, bar length, the echo's length, instruments  | one tempo; the dub delay              |
-| Célula         | one row of marks, the cell, the strokes counted from 1    | both hands in unison on 3 + 3 + 2     |
-| Mãos           | the two hands' rows, the held chords                      | the answer plays the pick-ups         |
-| Caixa          | the main hand's row over the caixa's, accents and ghosts  | the caixa accents the alfaia's cell   |
-| Baixo          | a roll of the bass riff, where it meets the alfaia, notes | together on beat 1, then rests        |
-| Riff           | a roll of the riff over the bass, key and chords          | the riff and the bass under it        |
+| Abertura       | tempo, metre, bar length, who plays, the record's noise   | the drum section alone                |
+| Riff           | a roll of the riff over the bass, its question and answer | the hook, two bars                    |
+| Célula         | one row of marks, the cell, the strokes counted from 1    | both hands and the caixa on 3 + 3 + 2 |
+| Caixa          | the caixa's two bars, accents and ghosts                  | the caixa accents the alfaia's cell   |
+| Baixo          | a roll of the bass, where it meets the alfaia, notes      | a note on each stroke of the alfaia   |
+| Guitarra       | a roll of the riff over the bass, key and chords          | the guitar and the bass under it      |
 | Dub            | the main hand's row with the echo's repeats, the space    | the echo plays the cell; the band out |
 | Retorno        | the entering instrument                                   | the layers return one per bar         |
-| Conversa       | a roll of the two guitars, who asks and who answers       | call and response inside the bar      |
-| Corte          | stop bars and strokes together                            | the break                             |
-| Parte B        | a roll of the second part over the bass, its chords       | the variation                         |
-| Banda completa | a roll of the riff over the bass for the 8 bars           | the whole band                        |
+| Parte B        | a roll of the second part over the bass, its chords       | the riff a fourth up                  |
+| Banda completa | a roll of the riff and the clean guitar for the 8 bars    | who answers, and where                |
 | Final          | scenes, instruments, bars                                 | the totals                            |
 
 ## Round two: a first reading of the references
@@ -292,7 +301,7 @@ What the numbers do not show: whether it grooves. No number here replaces the ow
 The manguebeat's reading, made on 2026-11-28 from the whole of the four recordings the owner named
 ([`references.md`](../research/references.md)), by the method of
 [`round-two.md`](../research/round-two.md#how-to-read-four-references), which also says what a reading is: a
-proposal, with nothing built. The manguebeat's section maps are in
+proposal; what came of it is under [What round two built](#what-round-two-built). The manguebeat's section maps are in
 [`lab/reference-sections.txt`](../../lab/reference-sections.txt) and its pulse periods and level shapes in
 [`lab/reference-pulse.txt`](../../lab/reference-pulse.txt). The four weigh the same
 now: [References](#references) above still calls «Coco Dub» the main one, as the first round did.
@@ -326,13 +335,13 @@ What the reading could not do:
   dotted value of 108 in the first and may be double the felt tempo in the second.
 - Read the riffs: their notes and their length before they repeat.
 
-Against the show as it is, rendered through the page and read with the same tool: its tempo, 105
+Against the show of the first round, rendered through the page and read with the same tool: its tempo, 105
 BPM, is inside the three songs' 98 to 108, and its onsets repeat at the same two periods as «Coco
 Dub»'s (430 ms and 1144 ms against 412 and 1109). It is 3 dB over the references under 120 Hz and
 5 to 7 dB short from 500 Hz to 4 kHz, where the guitars and the caixa are; its percussive share is
 0.16 against 0.22 to 0.27. It is whole from its fourth second, where three references open thin.
 
-The elements proposed for the manguebeat show to exalt, which the owner has not answered yet:
+The elements for the manguebeat show to exalt, as the owner approved them on 2026-11-28 ([#47](https://github.com/martonpaulo/batuque/issues/47)):
 
 1. **The wall**: several alfaias and the bass as one weight, the loudest thing in the mix.
 2. **One riff with an identity**: guitar and bass on one chord, two bars long, repeated until it
@@ -342,14 +351,18 @@ The elements proposed for the manguebeat show to exalt, which the owner has not 
    and the band returns whole.
 5. **The drums alone at the edges**: the drum section opens the piece and has the last word.
 
-The form proposed, about 1:55 at 105 BPM: four bars of the drum section alone, over the record's
+The form, approved with them, about 1:55 at 105 BPM: four bars of the drum section alone, over the record's
 noise; the riff enters with the bass and the band is whole; rounds of the riff, each bringing one
 thing forward (the cell, the caixa's ghost notes, the bass under the alfaia, the guitar); the drop
 into the echo; the return, one layer a bar; the second part, the riff a fourth up; the whole band
 with the clean guitar answering, the loudest round; one stroke for everyone, two bars of the drums
 alone, and the last stroke into the echo. The four bars of drums alone are an exception to «the
 band plays from the start» ([`../product.md`](../product.md), Rhythm shows), as the bregafunk's
-bars of teasing are: the owner decides.
+bars of teasing are; the owner approved it with the form.
+
+### What round two built
+
+BUILT
 
 ## Open points
 
