@@ -270,7 +270,7 @@ export const TAKES = {
   'rabeca-arco': [
     {
       file: 'rabeca-arco-1',
-      root: 49.9,
+      root: 55,
       layer: 0.5,
     },
     {
@@ -561,7 +561,7 @@ export const TAKES = {
     },
     {
       file: 'baixo-11',
-      root: 27.7,
+      root: 45.18,
     },
     {
       file: 'baixo-12',
