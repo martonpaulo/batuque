@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { CAP_HEIGHT, lightOf, room } from '../src/graphics.js';
 import { meterOf } from '../src/music.js';
 import { ACCENT_BARS, BEAT, BREGA, BREGA_LINES, COMP, chordSymbolAt, HEARTBEAT, parseBar, THEME, thirdBelow } from '../src/rhythms/brega.js';
@@ -14,7 +13,7 @@ import { midiOf } from '../src/rhythms/studio-kit.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
 import { COLORS } from '../src/theme.js';
-import { openBrowser } from './support/browser.js';
+import { assertMotionFloor } from './support/motion-floor.js';
 
 const show = createShow(BREGA);
 const meter = meterOf(BREGA);
@@ -375,22 +374,12 @@ test('in the page the lights are drawn from sprites, at the same places: none re
 // margin under the target.
 const MOVING_FLOOR = 0.45;
 const SECONDS_PER_SCENE = 1.5;
-test('every scene of the brega moves in nearly half of the picture, inside the flash limit', async () => {
-  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
-  try {
-    const rows = await measureShow(browser, server.url, BREGA.id, { seconds: SECONDS_PER_SCENE }, () => {});
-    assert.deepEqual(
-      rows.map(row => row.id),
-      show.SCENES.map(scene => scene.id),
-    );
-    for (const row of rows) {
-      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
-      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
-    }
-  } finally {
-    await close();
-  }
-});
+test('every scene of the brega moves in nearly half of the picture, inside the flash limit', () =>
+  assertMotionFloor(
+    BREGA.id,
+    show.SCENES.map(scene => scene.id),
+    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE },
+  ));
 
 // Found by the desktop page test: the vinheta's roll read a melodic line the horns do not have.
 test('every scene renders its readout; the rolls keep a cursor', () => {
