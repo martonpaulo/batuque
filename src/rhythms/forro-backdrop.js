@@ -92,6 +92,8 @@ const PLASTER = {
   calm: 0.8,
   dusk: 0.3, // as the warm light leaves over the show, the wall dims to this much of it
   fade: 0.3,
+  dim: 0.4, // the faintest grain, of the brightest
+  draws: 3, // hash draws per grain
   sway: 0.05,
   drift: 0.02,
   colours: [FORRO.paper, FORRO.leather, FORRO.flame],
@@ -123,6 +125,9 @@ const COUPLES = {
   draws: 5,
 };
 const SPRITE = 64; // px: a dancer's disc, drawn once per colour
+// A dancer's disc: solid to `core` of its radius at `coreAlpha`, then soft to its edge.
+const DISC = { core: 0.7, coreAlpha: 0.9 };
+const ALPHA_DECIMALS = 3; // an rgba() alpha's digits
 // Top to bottom, how much of the night covers the stage, so the title and the lanes stay readable:
 // lighter at the bottom than the stage's own (src/background.js), so the heat, the plaster and the
 // couples show faintly behind the readout and the lanes (#83).
@@ -234,10 +239,10 @@ function heat(ctx, frame, position, flow, glow) {
     stops = Math.ceil(bands * HEAT.stops);
   for (let k = 0; k <= stops; k++) {
     const offset = k / stops,
-      wave = 0.5 - 0.5 * Math.cos((offset * bands - phase) * TAU),
+      wave = (1 - Math.cos((offset * bands - phase) * TAU)) / 2,
       // no band at the rim itself: it rises out of the night under the wheel's numbers
       rise = Math.min(1, offset * HEAT.stops);
-    gradient.addColorStop(offset, alphaOf(HEAT.colour, (HEAT.alpha * glow * wave * rise).toFixed(3)));
+    gradient.addColorStop(offset, alphaOf(HEAT.colour, (HEAT.alpha * glow * wave * rise).toFixed(ALPHA_DECIMALS)));
   }
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
@@ -259,12 +264,12 @@ function plasterOf(frame) {
   const canvas = new OffscreenCanvas(half * 2, half * 2),
     sprite = canvas.getContext('2d');
   for (let i = 0; i < PLASTER.count; i++) {
-    const seed = PLASTER.seed + i * 3,
+    const seed = PLASTER.seed + i * PLASTER.draws,
       a = hash(seed) * TAU,
       // even over the area: the square root of a uniform draw
       out = Math.sqrt(lerp((PLASTER.from * scopeRadius) ** 2, half ** 2, hash(seed + 1))),
       far = (out - PLASTER.from * scopeRadius) / (half - PLASTER.from * scopeRadius);
-    sprite.globalAlpha = PLASTER.alpha * (1 - PLASTER.fade * far) * (0.4 + 0.6 * hash(seed + 2));
+    sprite.globalAlpha = PLASTER.alpha * (1 - PLASTER.fade * far) * lerp(PLASTER.dim, 1, hash(seed + 2));
     sprite.fillStyle = PLASTER.colours[i % PLASTER.colours.length];
     sprite.beginPath();
     sprite.arc(half + Math.cos(a) * out, half + Math.sin(a) * out, (PLASTER.size + PLASTER.sizes * hash(seed + 2)) * dpr, 0, TAU);
@@ -290,7 +295,7 @@ function plaster(ctx, frame, angle, glow) {
 const discGradient = (ctx, colour, x, y, radius) => {
   const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
   gradient.addColorStop(0, alphaOf(colour, 1));
-  gradient.addColorStop(0.7, alphaOf(colour, 0.9));
+  gradient.addColorStop(DISC.core, alphaOf(colour, DISC.coreAlpha));
   gradient.addColorStop(1, alphaOf(colour, 0));
   return gradient;
 };
@@ -341,11 +346,11 @@ function couples(ctx, frame, position, flow, amount, step) {
       // the middle of the pair, stepped across its way
       x = centreX + Math.cos(a) * out - Math.sin(a) * side,
       y = centreY + Math.sin(a) * out + Math.cos(a) * side,
-      turn = (position * COUPLES.turn + hash(seed + 3)) * TAU,
+      turn = (position * COUPLES.turn + hash(seed + COUPLES.draws - 2)) * TAU,
       dx = Math.cos(turn) * COUPLES.apart * scopeRadius,
       dy = Math.sin(turn) * COUPLES.apart * scopeRadius;
     ctx.globalAlpha = COUPLES.alpha * lerp(COUPLES.calm, 1, amount) * Math.min(1, dancing - i, way / COUPLES.fadeIn, (1 - way) / COUPLES.fadeOut);
-    dancer(ctx, COUPLES.ladies[Math.floor(hash(seed + 4) * COUPLES.ladies.length)], x + dx, y + dy, radius);
+    dancer(ctx, COUPLES.ladies[Math.floor(hash(seed + COUPLES.draws - 1) * COUPLES.ladies.length)], x + dx, y + dy, radius);
     dancer(ctx, COUPLES.gent, x - dx, y - dy, radius);
   }
   ctx.globalAlpha = 1;
