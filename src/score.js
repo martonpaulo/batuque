@@ -32,7 +32,13 @@ const THIN = 1.1,
 const BAR_TOP = L - 10,
   BAR_BOT = L + 10;
 const DOT_R = 1.15;
-const ACCENT_Y = 12;
+const ACCENT_Y = 13;
+// An accent and the repeat count stay at the stage's label size once a two-bar score fills the readout's width (#104):
+// an accent as tall as a «>» of the label, narrow enough that two on neighbouring sixteenths keep apart.
+const ACCENT_HALF_W = 2.7,
+  ACCENT_HALF_H = 4,
+  ACCENT_W = 1.1;
+const REPEAT_SIZE = 11.5;
 
 // Low to high: answer in the space below, stick on the line, main above.
 const HANDS = [
@@ -72,6 +78,10 @@ function circle(cx, cy, r, color) {
 }
 function strokePath(d, w, color) {
   return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+// A sign read as text (an accent, the time signature, the repeat count): the stage's label size is its least (#104).
+function sign(kind, markup) {
+  return `<g data-sign="${kind}">${markup}</g>`;
 }
 // Point helper for shapes drawn in staff-space units around (cx, cy).
 function P(cx, cy, x, y) {
@@ -173,7 +183,14 @@ function flag(sx, ty, color) {
 }
 
 function accent(x, color) {
-  return strokePath(`M${n(x - 2.8)} ${n(ACCENT_Y - 2.1)} L${n(x + 2.8)} ${n(ACCENT_Y)} L${n(x - 2.8)} ${n(ACCENT_Y + 2.1)}`, 1.0, color);
+  return sign(
+    'accent',
+    strokePath(
+      `M${n(x - ACCENT_HALF_W)} ${n(ACCENT_Y - ACCENT_HALF_H)} L${n(x + ACCENT_HALF_W)} ${n(ACCENT_Y)} L${n(x - ACCENT_HALF_W)} ${n(ACCENT_Y + ACCENT_HALF_H)}`,
+      ACCENT_W,
+      color,
+    ),
+  );
 }
 
 /* ---------- rests (drawn shapes, no music font) ---------- */
@@ -362,7 +379,7 @@ function svg(opts) {
   if (opts.timeSig) {
     body += rect(x + 2, L - 5.5, 2.2, 11, C.ink) + rect(x + 6.2, L - 5.5, 2.2, 11, C.ink);
     x += 13;
-    body += four(x, L - 10.6, C.ink) + four(x, L + 0.6, C.ink);
+    body += sign('time', four(x, L - 10.6, C.ink) + four(x, L + 0.6, C.ink));
     x += 11;
   }
   if (repeat != null) {
@@ -404,9 +421,11 @@ function svg(opts) {
     body += repeatDots(x + 1.6, C.ink) + barline(x + 4.6, C.ink) + thickBar(x + 6.7, C.ink);
     end = x + 6.7 + THICK;
     body +=
-      '<text x="' +
+      '<text data-sign="repeat" x="' +
       n(end) +
-      '" y="8.6" text-anchor="end" font-size="10" font-weight="700" ' +
+      '" y="8.6" text-anchor="end" font-size="' +
+      REPEAT_SIZE +
+      '" font-weight="700" ' +
       'font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="' +
       C.ink +
       '">×' +

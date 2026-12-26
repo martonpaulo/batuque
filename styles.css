@@ -1251,9 +1251,12 @@ html:not(.video-export) .read > .score {
 .score.roll svg {
   height: 11cqw;
 }
-/* a melody roll is a strip across the readout, never the baque score's narrow column */
+/* a melody roll is a strip across the readout, never the baque score's narrow column; nor is a score
+   of two bars, whose accents and repeat count would draw under the stage's label size there (#104) */
 .read > .score.roll,
-html:not(.video-export) .read > .score.roll {
+html:not(.video-export) .read > .score.roll,
+.read > .score.wide,
+html:not(.video-export) .read > .score.wide {
   width: 100%;
 }
 html:not(.video-export) .stats.small b {

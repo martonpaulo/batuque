@@ -492,7 +492,7 @@ function baqueLayout(scene) {
     accentOffbeats: true,
     height: SCORE_HEIGHT,
   });
-  return { markup: `${markup}<div class="score">${score.markup}<i class="scur"></i></div><div class="wave" hidden></div>`, score };
+  return { markup: `${markup}<div class="score${bars > 1 ? ' wide' : ''}">${score.markup}<i class="scur"></i></div><div class="wave" hidden></div>`, score };
 }
 
 /**
