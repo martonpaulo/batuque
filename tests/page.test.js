@@ -1053,7 +1053,7 @@ test('every show keeps the scale’s room between groups, rows, legends and labe
   }
   // what the check must have seen: each name a card can show, the blocks of rows, the small wheel and the graphics' groups
   const seen = (show, find) => results.filter(result => result.show === show).every(({ facts }) => facts.some(find));
-  for (const name of ['sampler', 'guitarra'])
+  for (const name of ['baixo', 'guitarra'])
     assert.ok(
       seen('manguebeat', fact => fact.texts.some(text => text.kind === 'big' && text.text === name)),
       name,
@@ -1135,7 +1135,7 @@ test('a card’s name is fitted by measure: it stays inside its box when its wid
     [],
   );
   // what the test must have seen: the two names that are wider than the readout, each drawn smaller
-  for (const name of ['sampler', 'guitarra'])
+  for (const name of ['baixo', 'guitarra'])
     assert.ok(
       names.some(fitted => fitted.name === name && fitted.fit < 1),
       `«${name}» was not drawn smaller`,
