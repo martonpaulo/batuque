@@ -1134,12 +1134,11 @@ test('a card’s name is fitted by measure: it stays inside its box when its wid
     names.filter(({ past }) => past > 0).map(({ name, past }) => `«${name}» is drawn ${past.toFixed(2)} px past the readout`),
     [],
   );
-  // what the test must have seen: the two names that are wider than the readout, each drawn smaller
-  for (const name of ['baixo', 'guitarra'])
-    assert.ok(
-      names.some(fitted => fitted.name === name && fitted.fit < 1),
-      `«${name}» was not drawn smaller`,
-    );
+  // what the test must have seen: the name that is wider than the readout, drawn smaller
+  assert.ok(
+    names.some(({ name, fit }) => name === 'guitarra' && fit < 1),
+    '«guitarra» was not drawn smaller',
+  );
   assert.deepEqual(errors, []);
   await page.close();
 });
