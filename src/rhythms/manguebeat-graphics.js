@@ -33,7 +33,10 @@ const TAB = { left: 24, right: 79, top: 42.5, gap: 4.3, line: 0.4, hold: 0.9 };
 const NAME_X = 19.5; // the strings' names, left of the tablature; the neck above it has the same strings in the same order
 const NUMBER_SIZE = 4;
 const NUMBER_WEIGHT = 700; // bold, as the stage's figures
-const NUMBER_BOX = { width: 3, height: 4, radius: 0.8 };
+// A number's box hides the staff line under it and no more: a figure's ink is half its size wide, so
+// between two numbers of neighbouring sixteenths (3.44 units apart) the line still shows for a caption's
+// step, and two open strings read «0–0», as a tablature writes them, never «00» (#105)
+const NUMBER_BOX = { width: 2.3, height: 4, radius: 0.8 };
 const NUMBER_BASELINE = 1.4; // from a line down to its number's baseline
 const NAME_BASELINE = 1; // from a line down to the baseline of its string's name
 const MID_STEP = 0.5; // a note's number stands in the middle of its sixteenth

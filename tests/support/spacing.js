@@ -21,6 +21,7 @@
  *   card     the same between the parts of a card of what enters
  *   strokes  each block of rows: `{ rows: [gap...], legend, legendLines, legendLineGap, heading, countGap: [...] }`
  *   pairs    each row of a label and its value: `{ label, value, labelLines, valueLines, gap }`
+ *   stats    two figures' labels side by side: `{ a, b, gap }`, ink to ink
  *   wheel    the clear ground between the small wheel and the readout's ink, or null
  *   graphic  each group of the centre's graphic: `{ id, label, toLabel, fromBefore }`
  *   shapes   two pieces of the centre's picture less than 2cqw apart: `{ a, b, gap }`
@@ -233,6 +234,7 @@ export function spacingInPage(scenes) {
       strokes: [],
       card: [],
       pairs: [],
+      stats: [],
       wheel: null,
       graphic: [],
       shapes: [],
@@ -346,6 +348,18 @@ export function spacingInPage(scenes) {
       fact.pairs.push({ label: said(first), value: said(last), labelLines: lines(first), valueLines: lines(last), gap: round(b.left - a.right) });
     }
 
+    // ---- the labels under a row of figures, each against the one beside it (#105)
+    for (const row of read.querySelectorAll('.stats')) {
+      if (!shown(row)) continue;
+      const labels = [...row.querySelectorAll('.k')]
+        .filter(shown)
+        .map(label => ({ text: said(label), ink: inkOf(label) }))
+        .filter(({ ink }) => ink)
+        .sort((a, b) => a.ink.left - b.ink.left);
+      for (const [i, label] of labels.slice(1).entries())
+        fact.stats.push({ a: labels[i].text, b: label.text, gap: round(label.ink.left - labels[i].ink.right) });
+    }
+
     // ---- the small wheel beside the readout
     if (below) {
       const wheel = document.getElementById('scopeBox').getBoundingClientRect(),
@@ -360,7 +374,7 @@ export function spacingInPage(scenes) {
         const rect = element.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } : null;
       };
-      /** The ink of a label of the picture: its box is its font's line, and its letters reach less far. */
+      /** The ink of a label of the picture: its box is its font's line and its letters' advance, and its letters reach less far. */
       const letters = text => {
         const rect = rectOf(text);
         if (!rect) return null;
@@ -369,9 +383,11 @@ export function spacingInPage(scenes) {
         const measure = canvas.measureText(text.textContent),
           line = measure.fontBoundingBoxAscent + measure.fontBoundingBoxDescent,
           height = rect.bottom - rect.top,
-          baseline = rect.top + (height * measure.fontBoundingBoxAscent) / line;
+          baseline = rect.top + (height * measure.fontBoundingBoxAscent) / line,
+          across = (rect.right - rect.left) / measure.width; // a figure's ink is narrower than its advance (#105)
         return {
-          ...rect,
+          left: rect.left - measure.actualBoundingBoxLeft * across,
+          right: rect.left + measure.actualBoundingBoxRight * across,
           top: baseline - (height * measure.actualBoundingBoxAscent) / line,
           bottom: baseline + (height * measure.actualBoundingBoxDescent) / line,
         };
@@ -433,6 +449,7 @@ const CUT = 0.2; // cqw a text may pass its box: a letter's own side bearing
 const LEGEND_APART = 1.25; // a legend stands at least this many times farther under its rows than two rows stand apart
 const LEGEND_LINES = 0.6; // a legend's own lines stand at most this share of the distance between its rows: one caption, not two more rows
 const TOUCH = 0.2; // cqw of clear ground under which two pieces of a graphic read as one: a hairline
+const FRET_NUMBER = /^step \d+ of /; // a number of a tablature: a piece named by its sixteenth (`data-step`)
 
 /**
  * What the facts of one show at one size break of the stage's rule for room (#77), as lines.
@@ -466,6 +483,8 @@ export function spacingProblems(facts, steps) {
         problems.add(`${at}: a heading stands ${block.heading}cqw over its rows, as far as another group`);
     }
     for (const pair of fact.pairs) if (pair.labelLines > 1) problems.add(`${at}: the label «${pair.label}» takes ${pair.labelLines} lines`);
+    for (const { a, b, gap } of fact.stats)
+      if (gap < steps.groups) problems.add(`${at}: the labels «${a}» and «${b}» stand ${gap}cqw apart, less than a group's step`);
     if (fact.wheel !== null && fact.wheel < steps.groups) problems.add(`${at}: the small wheel stands ${fact.wheel}cqw from the readout`);
     for (const group of fact.graphic) {
       if (group.fromBefore !== null && group.fromBefore < steps.groups)
@@ -474,6 +493,10 @@ export function spacingProblems(facts, steps) {
         problems.add(`${at}: in the centre, the label «${group.label}» stands ${group.toLabel}cqw over its group, no nearer than the group before`);
     }
     for (const { a, b, gap } of fact.shapes) if (gap < TOUCH) problems.add(`${at}: in the centre, ${a} and ${b} touch (${gap}cqw apart)`);
+    // two fret numbers stand apart by the staff line between them, at least a caption's step of it (#105)
+    for (const { a, b, gap } of fact.shapes)
+      if (FRET_NUMBER.test(a) && FRET_NUMBER.test(b) && gap >= TOUCH && gap < steps.caption)
+        problems.add(`${at}: in the centre, the fret numbers ${a} and ${b} stand ${gap}cqw apart and read as one`);
   }
   return [...problems];
 }

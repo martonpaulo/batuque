@@ -504,7 +504,32 @@ function laneTextsInPage(scenes) {
   const problems = new Map(),
     inPlot = new Set(),
     unnamed = new Set(),
-    crowded = new Set();
+    crowded = new Set(),
+    keyRoom = [];
+  const column = document.querySelector('.column').getBoundingClientRect(),
+    ruler = document.createElement('canvas').getContext('2d');
+  /** The lowest ink of the key's last line, in the page's px, or null for a key with no name: each name's letters under its baseline. */
+  const keyInkBottom = () => {
+    let bottom = null;
+    for (const name of document.querySelectorAll('.key > span:not([aria-hidden="true"]) > span')) {
+      const style = getComputedStyle(name),
+        zoom = name.currentCSSZoom ?? 1,
+        size = parseFloat(style.fontSize) * zoom,
+        letters = name.textContent.toUpperCase();
+      ruler.font = `${style.fontWeight} 100px ${style.fontFamily}`;
+      const measured = ruler.measureText(letters),
+        ascent = (measured.fontBoundingBoxAscent * size) / 100,
+        descent = (measured.fontBoundingBoxDescent * size) / 100,
+        ink = (measured.actualBoundingBoxDescent * size) / 100;
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      for (const line of range.getClientRects()) {
+        const baseline = line.top + (line.height - (ascent + descent)) / 2 + ascent;
+        bottom = Math.max(bottom ?? -Infinity, baseline + ink);
+      }
+    }
+    return bottom;
+  };
   let most = 0,
     smallest = Number.POSITIVE_INFINITY;
   const drawAt = (scene, offset) => {
@@ -532,6 +557,17 @@ function laneTextsInPage(scenes) {
             `${scene.id}: «${rows[i].at(-1).text}» is ${between.toFixed(1)} px over «${lines[0].text}», and a name's lines ${within.toFixed(1)} px apart`,
           );
       }
+      // #105: the key's last line over the first row's name, ink to ink, in cqw; and the nearest two rows' names
+      const key = keyInkBottom(),
+        box = canvas.getBoundingClientRect(),
+        toCqw = px => (px * box.height) / canvas.height / (column.width / 100);
+      if (key !== null && rows.length)
+        keyRoom.push({
+          scene: scene.id,
+          name: rows[0][0].text,
+          gap: (box.top + (rows[0][0].top * box.height) / canvas.height - key) / (column.width / 100),
+          apart: rows.length > 1 ? Math.min(...rows.slice(1).map((lines, i) => toCqw(lines[0].top - rows[i].at(-1).bottom))) : null,
+        });
     }
     most = Math.max(most, texts.length);
     for (const text of texts) {
@@ -551,7 +587,7 @@ function laneTextsInPage(scenes) {
     if (scene.start > 0) for (let step = -Math.round(AROUND / STEP); step <= Math.round(AROUND / STEP); step++) drawAt(scene, step * STEP);
     drawAt(scene, scene.bars / 2);
   }
-  return { problems: [...problems.values()], most, smallest, label, inPlot: [...inPlot], unnamed: [...unnamed], crowded: [...crowded] };
+  return { problems: [...problems.values()], most, smallest, label, inPlot: [...inPlot], unnamed: [...unnamed], crowded: [...crowded], keyRoom };
 }
 
 /**
@@ -837,6 +873,25 @@ test('two rows’ names are at least twice as far apart as a name’s own two li
   assert.deepEqual(
     results.flatMap(({ where, crowded }) => crowded.map(problem => `${where} ${problem}`)),
     [],
+  );
+});
+
+// #105: the key's room under it was measured to the lanes' top, and the coco's Atabaques fill the
+// lanes with four rows, so its key of two lines stood 16 px over the first name («ALFAIA» over «PELE
+// GRAVE») on a tablet, as near as two rows' names: the key read as one more row. The key and the
+// lanes are two groups: a group's step between the key's last line and the first name, by ink.
+test('the key’s last line stands a group’s step over the lanes’ first name, farther than two rows’ names, in every scene of every show', async () => {
+  const { results } = await stageCheck('laneTexts');
+  const near = results.flatMap(({ where, keyRoom }) =>
+    keyRoom
+      .filter(({ gap, apart }) => gap < STEPS.groups || (apart !== null && gap <= apart))
+      .map(({ scene, name, gap, apart }) => `${where} ${scene}: the key stands ${gap.toFixed(2)}cqw over «${name}», two names ${apart?.toFixed(2)}cqw apart`),
+  );
+  assert.deepEqual(near, []);
+  // the scene the check was written for was measured at the tablet's size
+  assert.ok(
+    results.some(({ where, keyRoom }) => where === 'coco 820x1180' && keyRoom.some(({ scene }) => scene === 'atabaques')),
+    'the coco’s Atabaques at 820 by 1180',
   );
 });
 
