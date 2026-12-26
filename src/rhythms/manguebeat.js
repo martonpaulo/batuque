@@ -143,7 +143,7 @@ const LICK_DUB = [
   'E4 - - E4 - . A4! - G4 - . E4 . . D4 -',
   'E4 - - G4 - . A4! - G4 - . E4! - . . .',
 ];
-// The dub: the band stops. The bass and one stroke of the alfaia a bar stay; the echo plays the cell.
+// The dub: the band stops. The bass and one stroke of the alfaia a bar stay; the echo repeats it every three sixteenths.
 const DUB_MAIN = 'X . . . . . . . . . . . . . . .';
 const DUB_BASS = ['E1 - - - - - - . . . G1 - A1 - - .', 'E1 - - - - - - - - - . . D2 - B1 -'];
 
@@ -324,7 +324,7 @@ const SCENE_LIST = [
     bars: 4,
     leadIn: 'pickup',
     // the layers come back one per bar; the last of each is named in the readout
-    voices: bar => [['sampler', 'main', 'answer', 'baixo'], ['caixa'], ['ganza'], ['guitarra']].slice(0, bar + 1).flat(),
+    voices: bar => [['sampler', 'baixo', 'answer', 'main'], ['caixa'], ['ganza'], ['guitarra']].slice(0, bar + 1).flat(),
     lanes: ['main', 'baixo', 'caixa', 'guitarra'],
     parts: bar => bandBar(bar),
   },
@@ -344,6 +344,7 @@ const SCENE_LIST = [
     leadIn: 'fill',
     lanes: ['guitarra', 'eco', 'baixo', 'main'],
     gain: Object.fromEntries(ALL.map(voice => [voice, LOUDEST])),
+    echo: { voices: ['eco'], repeats: SHORT_ECHO },
     parts: bar => bandBar(bar, { lick: LICK }),
   },
   {
@@ -739,31 +740,33 @@ const READ = {
   chordsValue: rootsOf(RIFF)
     .map(root => `${root}5`)
     .join(' '),
-  plays: 'toca',
+  plays: 'tocam',
   playsValue: 'alfaias, caixa e ganzá',
-  noise: 'fundo',
+  noise: 'sampler',
   noiseValue: 'chiado de disco',
-  asks: 'pergunta',
-  asksValue: '1º compasso, termina no ré agudo',
-  answers: 'resposta',
-  answersValue: '2º compasso, volta ao mi e para',
+  asks: '1º compasso',
+  asksValue: 'pergunta, termina no ré agudo',
+  answers: '2º compasso',
+  answersValue: 'responde, volta ao mi e silencia',
+  fill: '4º compasso',
+  fillValue: 'virada',
   caixaBars: 'caixa, dois compassos',
   firstBar: '1º',
   secondBar: '2º',
   locks: 'baixo e alfaia',
   locksValue: 'juntos nas seis batidas da célula',
   secondRiff: 'riff',
-  secondRiffValue: 'uma quarta acima',
+  secondRiffValue: 'mais agudo, começa no lá',
   secondChords: 'acordes',
   secondChordsValue: rootsOf(RIFF_B)
     .map(root => `${root}5`)
     .join(' '),
-  band: 'resposta',
-  bandValue: 'guitarra com eco, na pausa do riff',
+  band: 'guitarra com eco',
+  bandValue: 'na pausa do riff',
   space: 'espaço',
-  spaceValue: 'ficam o baixo e o eco',
+  spaceValue: 'baixo e eco; o baixo sai no fim',
   echoPlays: 'o eco toca',
-  echoPlaysValue: 'a célula 3 + 3 + 2',
+  echoPlaysValue: 'de 3 em 3 semicolcheias',
   scenes: 'cenas',
   bars: 'compassos',
   howItEnds: 'como termina',
@@ -778,7 +781,7 @@ const COPY = {
     tab: 'baixo',
     echo: 'eco',
   },
-  description: 'Manguebeat do Recife: alfaias na célula do coco, caixa, ganzá, um riff de baixo e guitarra distorcida e eco de dub.', // the page's search and preview description
+  description: 'Manguebeat do Recife: alfaias na célula do coco, caixa, ganzá, eco de dub e um riff de baixo e guitarra distorcida.', // the page's search and preview description
   themeColor: MANGUE_PALETTE.ground, // the page's theme-color: the rhythm's own ground colour
   feminineInstruments: ['alfaia', 'caixa', 'guitarra'],
   scenes: {
@@ -788,11 +791,11 @@ const COPY = {
     caixa: { chip: 'Caixa', eyebrow: 'acentos fora do tempo, notas fracas', title: 'Caixa' },
     baixo: { chip: 'Baixo', eyebrow: 'o riff sem a guitarra', title: 'Baixo' },
     guitarra: { chip: 'Guitarra', eyebrow: 'acordes nos acentos da célula', title: 'Guitarra' },
-    dub: { chip: 'Dub', eyebrow: 'a banda para: baixo e eco', title: 'Dub' },
+    dub: { chip: 'Dub', eyebrow: 'a banda silencia: baixo e eco', title: 'Dub' },
     retorno: { chip: 'Retorno', eyebrow: 'a banda volta por camadas', title: 'Retorno' },
     segunda: { chip: 'Parte B', eyebrow: 'o riff uma quarta acima', title: 'Parte B' },
     banda: { chip: 'Banda completa', eyebrow: 'todos os instrumentos', title: 'Banda' },
-    final: { chip: 'Final', eyebrow: 'percussão e eco', title: 'Fim' },
+    final: { chip: 'Final', eyebrow: 'todos juntos, depois a percussão', title: 'Fim' },
   },
   patterns: { celula: 'Coco', dub: 'Dub' },
   voices: {
@@ -845,13 +848,16 @@ const LAYOUTS = {
   celula: () =>
     rows([seqRow(T.unison, marks(MAIN, ['X']), COLOR.main, 'alfaia')]) +
     row(label(T.cell), T.cellValue, 'alfaia') +
-    row(label(T.strokes), countFromOne(stepsOf(MAIN, ['X'])), 'alfaia'),
+    row(label(T.strokes), countFromOne(stepsOf(MAIN, ['X'])), 'alfaia') +
+    row(label(T.fill), T.fillValue),
   caixa: () =>
     notation(
       STEPS_PER_BEAT,
       [T.firstBar, T.secondBar].map((name, bar) => seqRow(name, marks(CAIXA[bar], ['X'], ['x']), COLOR.caixa, 'caixa')),
       T.caixaBars,
-    ) + row(label(T.withAlfaia), T.withAlfaiaValue, 'caixa'),
+    ) +
+    row(label(T.withAlfaia), T.withAlfaiaValue, 'caixa') +
+    row(label(T.fill), T.fillValue, 'caixa'),
   dub: () =>
     rows([seqRow(T.mainHand, marks(DUB_MAIN, ['X'], [], dubEchoSteps()), COLOR.main, 'alfaia')]) +
     row(label(T.repeat), T.echoValue) +

@@ -1053,7 +1053,7 @@ test('every show keeps the scale’s room between groups, rows, legends and labe
   }
   // what the check must have seen: each name a card can show, the blocks of rows, the small wheel and the graphics' groups
   const seen = (show, find) => results.filter(result => result.show === show).every(({ facts }) => facts.some(find));
-  for (const name of ['baixo', 'guitarra'])
+  for (const name of ['alfaia', 'guitarra'])
     assert.ok(
       seen('manguebeat', fact => fact.texts.some(text => text.kind === 'big' && text.text === name)),
       name,
