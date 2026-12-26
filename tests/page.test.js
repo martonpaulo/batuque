@@ -314,7 +314,8 @@ test('on desktop every readout fits its box in every rhythm', async () => {
   for (const rhythm of RHYTHMS) {
     const bars = createShow(rhythm).SCENES.flatMap(scene => [scene.start, scene.start + scene.bars - 1]);
     for (const viewport of viewports) {
-      const { page, errors } = await openPage(viewport, { query: `?ritmo=${rhythm.id}` });
+      const { page, errors } = await openPage(viewport, { query: `?ritmo=${rhythm.id}`, still: true });
+      await page.evaluate(paintNothing);
       const found = await page.evaluate(bars => {
         const overflows = [];
         for (const bar of bars) {
@@ -498,6 +499,15 @@ function keyInPage(scenes) {
     over = parseFloat(getComputedStyle(key).marginTop),
     under = (canvas.getBoundingClientRect().top - key.getBoundingClientRect().bottom) / zoom;
   return { problems: [...problems], most, lines, nameSize, over, under };
+}
+
+/**
+ * In the page: its canvases take every call and paint nothing. For a page whose boxes, words and
+ * measured letters are read, and no pixel: the browser painted hundreds of frames nobody read, and
+ * the checks waited for them, most of the test's time.
+ */
+function paintNothing() {
+  for (const paint of ['drawImage', 'fill', 'fillRect', 'fillText', 'stroke', 'strokeRect', 'strokeText']) CanvasRenderingContext2D.prototype[paint] = () => {};
 }
 
 /** In the page, before anything is measured: keep the ink box of every text the lanes draw. */
@@ -798,6 +808,7 @@ async function measureEveryStage() {
       hands: lanes.filter(voice => rhythm.voices[voice].hand).map(voice => rhythm.copy.instruments[rhythm.voices[voice].instrument].toUpperCase()),
     }));
     const { page, errors } = await openPage(STAGE_SIZES[0], { query: `?ritmo=${rhythm.id}`, still: true });
+    await page.evaluate(paintNothing); // before keepLaneTexts, which keeps each text the lanes ask for
     await page.evaluate(keepLaneTexts);
     for (const viewport of STAGE_SIZES) {
       await page.setViewport(viewport);
