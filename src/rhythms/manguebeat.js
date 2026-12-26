@@ -114,12 +114,13 @@ export const BASS_OPEN = [BASS_ASKS, BASS_ANSWERS, BASS_ASKS, BASS_ASKS];
 // The bass alone under the drums: the riff with its octave between, and a run home in the hole.
 export const BASS_ALONE = ['E1 - . E1 - E2 A1 - G1 - . E1 - E2 D2 -', 'E1 - . G1 - E2 A1 - G1 - . E1 D2 E2 D2 B1'];
 // The second part: the riff a fourth up (its seventh an octave down, on the guitar's low string), and a
-// last bar that turns on the fifth, B, back to E.
+// last bar that turns on the fifth, B, back to E. Chugs part D, C and B: the three share
+// their recordings, and no recording sounds twice running.
 export const RIFF_B = [
-  'A2! . A2* A2! . A2* D3! - C3! - . A2! . A2* G2! -',
-  'A2! . A2* C3! . A2* D3! - C3! - . A2! - . . .',
-  'A2! . A2* A2! . A2* D3! - C3! - . A2! . A2* G2! -',
-  'A2! . A2* C3! . A2* D3! - C3! - . B2! - . B2! -',
+  'A2! . A2* A2! . A2* D3! A2* C3! - . A2! . A2* G2! -',
+  'A2! . A2* C3! . A2* D3! A2* C3! - . A2! - . . .',
+  'A2! . A2* A2! . A2* D3! A2* C3! - . A2! . A2* G2! -',
+  'A2! . A2* C3! . A2* D3! A2* C3! . A2* B2! . A2* B2! -',
 ];
 export const BASS_B = [
   'A1 - . A1 - . D2 - C2 - . A1 - . G1 -',
@@ -499,7 +500,7 @@ const MAIN_TUNING = 0.84; // three semitones down
 const ANSWER_TUNING = 0.9; // and the answer hand's drum a little above it
 // The wall: each hand is played by two drums, the second a few milliseconds behind on the other side.
 const WALL = { spread: 0.25, delay: 0.012, gain: 0.7 };
-const CAIXA_TAKE_GAIN = 2; // the recorded caixa is quiet beside the alfaias
+const CAIXA_TAKE_GAIN = 2.6; // the recorded caixa is some 10 dB quieter than the alfaias
 const asTakes = files => files.map(file => ({ file }));
 const BASS_NOTES = ['E1', 'G1', 'A1', 'B1', 'C2', 'D2', 'E2'].map(midiOf);
 const NEAR_BASS = 0.5; // semitones: the recorded notes the bass lines need, and the fingered low E
@@ -589,7 +590,7 @@ const STUDIO = {
     caixa: {
       seed: 63,
       role: 'follower',
-      gain: 1.75,
+      gain: 1.35,
       pan: 0.1,
       send: 0.28,
       bright: [5000, 19000],
