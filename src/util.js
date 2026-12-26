@@ -25,19 +25,6 @@ export const hash = seed => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-/**
- * Clip a canvas of `width` × `height` to all of it but `boxes` ({ x, y, width, height } each, none
- * overlapping another), so what is drawn next stays off them; with no boxes it clips nothing. The
- * caller's `save()` before and `restore()` after end it.
- */
-export function clipAround(ctx, width, height, boxes = []) {
-  if (!boxes.length) return;
-  ctx.beginPath();
-  ctx.rect(0, 0, width, height);
-  for (const box of boxes) ctx.rect(box.x, box.y, box.width, box.height);
-  ctx.clip('evenodd');
-}
-
 export const pad2 = n => String(n).padStart(2, '0');
 
 /** Seconds as m:ss. */

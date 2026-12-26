@@ -10,6 +10,8 @@
 // their pleats travel round on the energy clock, the warm light leans out and back with them, sparks
 // of the fogueira rise from the wheel all the time, and the heat, the plaster and the couples show
 // more and move faster as the trio fills.
+// The shapes thin out before the title and the readout and leave nothing on them; the sky, the heat
+// and the night go on behind the words (#119).
 // It depends only on the show position, the energy, its clock and the hits, never on earlier frames.
 // Flash safety (WCAG 2.3.1): nothing changes brightness in a beat; the pulse is motion (the bellows,
 // the flags, the sparks and the couples), the heat's bands pass a place at most about once a second
@@ -17,7 +19,8 @@
 // Every viewer sees the same motion (#78).
 
 import { alphaOf, FORRO } from '../theme.js';
-import { clipAround, hash, lerp } from '../util.js';
+import { hash, lerp } from '../util.js';
+import { createWordFade } from '../word-fade.js';
 
 const TAU = Math.PI * 2;
 // The wheel's outer edge in wheel radii: its step numbers end there (src/scope.js: VIEWBOX_RADIUS /
@@ -356,8 +359,8 @@ function couples(ctx, frame, position, flow, amount, step) {
   ctx.globalAlpha = 1;
 }
 
-/** One frame of the forró background: `frame` is the canvas geometry plus `position` (bars), `totalBars`, the recent hits, and the music's `energy` and energy clock `flow`. */
-export function drawForroBackdrop(ctx, frame) {
+/** One frame of the forró background, its shapes drawn through `offWords`: `frame` is the canvas geometry plus `position` (bars), `totalBars`, the recent hits, and the music's `energy` and energy clock `flow`. */
+function draw(ctx, frame, offWords) {
   const { position, totalBars, recent } = frame,
     energy = frame.energy ?? 0,
     flow = frame.flow ?? 0;
@@ -367,27 +370,30 @@ export function drawForroBackdrop(ctx, frame) {
   const dusk = Math.min(1, position / totalBars);
   sky(ctx, frame, dusk, SKY.lean * energy * breath);
   heat(ctx, frame, position, flow, lerp(HEAT.calm, 1, energy) * lerp(1, HEAT.dusk, dusk));
-  // the hall, its plaster and its couples stay off the title and the readout (#87)
-  ctx.save();
-  clipAround(ctx, frame.width, frame.height, frame.words);
-  plaster(
-    ctx,
-    frame,
-    PLASTER.sway * lerp(PLASTER.calm, 1, energy) * breath + flow * PLASTER.drift,
-    lerp(PLASTER.calm, 1, energy) * lerp(1, PLASTER.dusk, dusk),
-  );
-  couples(ctx, frame, position, flow, energy, energy);
-  ctx.restore();
-  // they open wider with the energy, and close no further than `depth`: the pleats stay outside the wheel's numbers
-  bellows(ctx, frame, Math.max(-BELLOWS.depth, depth * breath), flow * BELLOWS.travel);
-  sparks(ctx, frame, flow, energy);
-  flags(ctx, frame, recent);
+  offWords(ctx, frame, () => {
+    plaster(
+      ctx,
+      frame,
+      PLASTER.sway * lerp(PLASTER.calm, 1, energy) * breath + flow * PLASTER.drift,
+      lerp(PLASTER.calm, 1, energy) * lerp(1, PLASTER.dusk, dusk),
+    );
+    couples(ctx, frame, position, flow, energy, energy);
+    // they open wider with the energy, and close no further than `depth`: the pleats stay outside the wheel's numbers
+    bellows(ctx, frame, Math.max(-BELLOWS.depth, depth * breath), flow * BELLOWS.travel);
+    sparks(ctx, frame, flow, energy);
+    flags(ctx, frame, recent);
+  });
 }
 
 /** Darken top and bottom, where the title and the lanes sit, in the forró's night. */
-export function drawForroVignette(ctx, { width, height }) {
+function vignette(ctx, { width, height }) {
   const gradient = ctx.createLinearGradient(0, 0, 0, height);
   for (const [stop, alpha] of VIGNETTE_STOPS) gradient.addColorStop(stop, alphaOf(FORRO.night, alpha));
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
+}
+
+export function createForroBackdrop() {
+  const offWords = createWordFade();
+  return { draw: (ctx, frame) => draw(ctx, frame, offWords), vignette };
 }

@@ -1,13 +1,14 @@
 // #87: a background's shapes covered words of the stage: the frevo's sombrinhas and serpentinas the
 // end of the title and the readout's labels, the bregafunk's rays the title's first letter, the
-// manguebeat's cables the readout's rows. Every show's background is drawn for its whole show on a
-// recording canvas, and no bright shape may stay in the title's band or the readout's box: the picture
-// from before the shape is laid back over it. #115: a shape fades out before a box, never at a straight
-// edge; that is read from the pixels of a real canvas.
+// manguebeat's cables the readout's rows, the forró's bellows and flags the title (#119). Every show's
+// background is drawn for its whole show on a recording canvas, and no bright shape may stay in the
+// title's band or the readout's box: the picture from before the shape is laid back over it. #115: a
+// shape fades out before a box, never at a straight edge; that is read from the pixels of a real canvas.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { meterOf } from '../src/music.js';
 import { BREGAFUNK } from '../src/rhythms/bregafunk.js';
+import { FORRO_PE_DE_SERRA as FORRO } from '../src/rhythms/forro.js';
 import { FREVO } from '../src/rhythms/frevo.js';
 import { MANGUEBEAT } from '../src/rhythms/manguebeat.js';
 import { MANGUE_PALETTE } from '../src/rhythms/manguebeat-background.js';
@@ -29,6 +30,7 @@ const READOUTS = {
   frevo: { phone: [109, 428, 248, 93], desktop: [120, 582, 274, 103] },
   bregafunk: { phone: [19, 407, 338, 135], desktop: [21, 542, 374, 183] },
   manguebeat: { phone: [109, 418, 248, 113], desktop: [120, 571, 274, 125] },
+  forro: { phone: [109, 414, 248, 121], desktop: [120, 567, 274, 134] },
 };
 // The manguebeat's antenna stands over the title by design (docs/answered-suspicions.md, 2026-11-28).
 const ALLOWED = { manguebeat: style => style === MANGUE_PALETTE.signal };
@@ -43,6 +45,16 @@ const alphaOf = style => {
   const rgba = style.match(/rgba?\(([^)]+)\)/);
   return rgba ? (rgba[1].split(',')[3] === undefined ? 1 : Number(rgba[1].split(',')[3])) : 1;
 };
+
+/** A picture a background draws once and stamps on each frame; it stands in for OffscreenCanvas, which Node lacks. */
+class Sprite {
+  constructor(width, height) {
+    Object.assign(this, { width, height });
+  }
+  getContext() {
+    return new Proxy({}, { get: (_target, key) => (key.startsWith('create') ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  }
+}
 
 /** A canvas that records each bright stroke or fill on a word, until a copy of the picture from before it is laid back over the word. */
 function recordingCanvas(geometry, words, allowed = () => false) {
@@ -79,8 +91,17 @@ function recordingCanvas(geometry, words, allowed = () => false) {
     beginPath: () => {
       points = [];
     },
-    drawImage: (image, x, y) => {
+    drawImage: (image, x, y, width = image.width, height = image.height) => {
       if (image === methods.canvas) return; // the manguebeat's echo of its own picture
+      if (image instanceof Sprite) {
+        // the forró's plaster and its dancers (#119)
+        const [left, top] = [x + state.dx, y + state.dy];
+        if (state.alpha < BRIGHT) return;
+        for (const box of words)
+          if (left < box.x + box.width && left + width > box.x && top < box.y + box.height && top + height > box.y)
+            covered.push({ box, says: `a sprite ${Math.round(width)} px wide at ${[left, top].map(Math.round)}` });
+        return;
+      }
       if (state.alpha < 1) return; // laid back in part: what was drawn still shows
       const whole = ({ box }) => x <= box.x && y <= box.y && x + image.width >= box.x + box.width && y + image.height >= box.y + box.height;
       for (let k = covered.length - 1; k >= image.copiedAt; k--) if (whole(covered[k])) covered.splice(k, 1);
@@ -164,15 +185,17 @@ function drawShow(rhythm, ctx, geometry) {
 
 afterEach(() => {
   delete globalThis.document;
+  delete globalThis.OffscreenCanvas;
 });
 
-for (const rhythm of [FREVO, BREGAFUNK, MANGUEBEAT])
+for (const rhythm of [FREVO, BREGAFUNK, MANGUEBEAT, FORRO])
   for (const [size, stage] of Object.entries(STAGES))
     test(`the ${rhythm.id}'s background keeps its shapes off the title and the readout, at a ${size}'s size`, () => {
       const words = [boxOf(stage.head), boxOf(READOUTS[rhythm.id][size])],
         geometry = { ...stage, words };
       const { ctx, covered, makeCanvas } = recordingCanvas(geometry, words, ALLOWED[rhythm.id]);
       globalThis.document = { createElement: makeCanvas };
+      globalThis.OffscreenCanvas = Sprite;
       drawShow(rhythm, ctx, geometry);
       assert.deepEqual(
         covered.slice(0, 5).map(({ says }) => says),
