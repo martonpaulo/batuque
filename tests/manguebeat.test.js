@@ -7,23 +7,25 @@ import { fileURLToPath } from 'node:url';
 import { meterOf } from '../src/music.js';
 import {
   ANSWER,
-  BASS_A,
+  BASS,
+  BASS_ALONE,
   BASS_B,
+  BASS_OPEN,
   bassNotesIn,
   CAIXA,
   GANZA,
   isEcho,
   isThrown,
   LICK,
-  LICK_B,
   lastThrow,
   MAIN,
   MANGUEBEAT,
   MAX_DOUBLE_RETUNE,
   MAX_RETUNE,
   parseTone,
-  RIFF_A,
+  RIFF,
   RIFF_B,
+  RIFF_OPEN,
 } from '../src/rhythms/manguebeat.js';
 import { MANGUE_PALETTE } from '../src/rhythms/manguebeat-background.js';
 import { copyLight, copyPlaces, FRETS, fretShare, MANGUEBEAT_GRAPHICS, placeOf, STRINGS } from '../src/rhythms/manguebeat-graphics.js';
@@ -45,13 +47,14 @@ const OCTAVE = 12;
 const CELL = [0, 3, 6, 8, 11, 14]; // 3 + 3 + 2 sixteenths, twice a bar
 const PICK_UPS = [7, 15]; // the answer hand, before beats 3 and 1
 const LOUDEST_CAIXA = [6, 14]; // the «2» of each cell
-const INTRO_BARS = 2;
+const DRUMS = ['main', 'answer', 'caixa', 'ganza'];
+const HOLE = [13, 14, 15]; // the sixteenths the riff's second bar leaves empty: the drums and the clean guitar answer there
+const RIFF_ROUNDS = ['riff', 'celula', 'caixa', 'guitarra', 'banda']; // the scenes where the guitar plays the riff at its own pitch
 const FULL_TEXTURE = 6; // voices sounding in a bar of the band: the drums, the bass and a guitar at least
 const MOSTLY = 0.7; // the share of the show's bars with the full texture
 const MIN_SCENE_GAIN = 0.6; // a part pulled back stays in the mix
 const MAX_SCENE_GAIN = 1.3;
 const MOST_OF_A_BAR = 0.75; // a riff sounds on at most this share of the bar's sixteenths
-const MIN_LICK_RESTS = 6; // sixteenths of silence in each bar of the second guitar
 const marked = (text, mark = 'X') => text.split(' ').flatMap((token, step) => (token === mark ? [step] : []));
 const hitsOf = (bar, voice, keep = () => true) => show.hitsInBar(bar).filter(h => h.voice === voice && keep(h));
 const stepsOf = (bar, voice, keep) => hitsOf(bar, voice, keep).map(h => h.hit.step);
@@ -61,55 +64,60 @@ const bars = id => {
   return [...Array(scene.bars).keys()].map(bar => scene.start + bar);
 };
 
-test('manguebeat is 4/4 at one felt tempo, the top of its range, on a 16-step wheel: thirteen scenes, 52 bars', () => {
+test('manguebeat is 4/4 at one felt tempo, the top of its range, on a 16-step wheel: the eleven scenes of round two, 49 bars', () => {
   assert.equal(MANGUEBEAT.id, 'manguebeat');
   assert.equal(MANGUEBEAT.copy.name, 'manguebeat');
   assert.ok(MANGUEBEAT.bpm >= FELT_RANGE[0] && MANGUEBEAT.bpm <= FELT_RANGE[1], `${MANGUEBEAT.bpm} BPM`);
-  assert.equal(MANGUEBEAT.bpm, FELT_RANGE[1], 'the edge of the range nearest the reference recording');
+  assert.equal(MANGUEBEAT.bpm, FELT_RANGE[1], 'the edge of the range nearest the reference recordings');
   assert.equal(meter.stepsPerBar, 16);
   assert.deepEqual(
-    show.SCENES.map(scene => [scene.id, scene.bars]),
+    show.SCENES.map(scene => [scene.id, scene.bars, scene.leadIn]),
     [
-      ['introducao', 2],
-      ['celula', 4],
-      ['maos', 4],
-      ['caixa', 4],
-      ['baixo', 4],
-      ['guitarra', 4],
-      ['dub', 4],
-      ['retorno', 4],
-      ['conversa', 4],
-      ['corte', 2],
-      ['segunda', 4],
-      ['banda', 8],
-      ['final', 4],
+      ['abertura', 4, null],
+      ['riff', 4, 'fill'],
+      ['celula', 4, 'fill'],
+      ['caixa', 4, 'fill'],
+      ['baixo', 4, 'fill'],
+      ['guitarra', 4, 'fill'],
+      ['dub', 4, 'ringOver'],
+      ['retorno', 4, 'pickup'],
+      ['segunda', 4, 'fill'],
+      ['banda', 8, 'fill'],
+      ['final', 5, 'fill'],
     ],
   );
-  assert.equal(show.TOTAL_BARS, 52);
+  assert.equal(show.TOTAL_BARS, 49);
   assert.ok(show.TOTAL_SECONDS > SHOW_SECONDS[0] && show.TOTAL_SECONDS < SHOW_SECONDS[1], `${show.TOTAL_SECONDS} s`);
   for (let bar = 0; bar < show.TOTAL_BARS; bar++)
     for (const h of show.hitsInBar(bar)) assert.ok(h.grid >= bar && h.grid < bar + 1, `${h.voice} at ${h.grid} is outside bar ${bar}`);
   for (const scene of show.SCENES) assert.ok(MANGUEBEAT.readout(scene).markup.length > 0, scene.id);
 });
 
-test('the band plays from the third bar: no part waits for its turn, and only the dub and the stops thin it out', () => {
+test('the drum section opens alone, then the band is whole: no part waits for its turn, and only the dub and the edges thin it out', () => {
   const playing = bar => new Set(show.hitsInBar(bar).map(h => h.voice));
-  const [first] = bars('celula');
-  assert.equal(first, INTRO_BARS);
-  for (const voice of ['main', 'answer', 'caixa', 'ganza', 'baixo', 'guitarra'])
-    assert.ok(playing(first).has(voice), `${voice} is not in from bar ${first + 1}`);
-  const THIN = ['introducao', 'dub', 'retorno', 'corte', 'final']; // an intro, the drop and its way back, the stops
+  for (const bar of bars('abertura')) assert.deepEqual([...playing(bar)].sort(), [...DRUMS, 'sampler'].sort(), `bar ${bar + 1}`);
+  const [first] = bars('riff');
+  assert.equal(first, 4);
+  for (const voice of [...DRUMS, 'baixo', 'guitarra']) assert.ok(playing(first).has(voice), `${voice} is not in from bar ${first + 1}`);
+  const THIN = ['abertura', 'dub', 'retorno', 'final']; // the drums alone, the drop and its way back
   let full = 0;
   for (const scene of show.SCENES)
     for (const bar of bars(scene.id)) {
       const voices = playing(bar);
       if (voices.size >= FULL_TEXTURE) full++;
       if (!THIN.includes(scene.id)) assert.ok(voices.size >= FULL_TEXTURE, `bar ${bar + 1} of ${scene.id} has only ${voices.size} voices`);
-      // never one instrument alone for a whole bar, outside the two-bar introduction and the last echo
+      // never one instrument alone for a whole bar, outside the last echo
       const instruments = new Set([...voices].map(voice => MANGUEBEAT.voices[voice].instrument));
-      if (!['introducao', 'final'].includes(scene.id)) assert.ok(instruments.size >= 3, `bar ${bar + 1} of ${scene.id}: ${[...instruments]}`);
+      if (scene.id !== 'final') assert.ok(instruments.size >= 3, `bar ${bar + 1} of ${scene.id}: ${[...instruments]}`);
     }
   assert.ok(full / show.TOTAL_BARS > MOSTLY, `${full} of ${show.TOTAL_BARS} bars have the full texture`);
+  // every scene is led into by the bar before it: a fill of the caixa, the answer hand's pick-up, or the echo (tested below)
+  const PLAIN_CAIXA = CAIXA.map(text => text.split(' ').filter(token => token !== '.').length);
+  for (const { to, leadIn } of show.boundaries()) {
+    const before = show.sceneById(to).start - 1;
+    if (leadIn === 'fill') assert.ok(stepsOf(before, 'caixa').length > Math.max(...PLAIN_CAIXA), `no fill leads into ${to}`);
+    if (leadIn === 'pickup') assert.deepEqual(stepsOf(before, 'answer'), [12, 13, 14, 15], `no pick-up leads into ${to}`);
+  }
   // a scene that brings a part forward names voices of the package, and never mutes one
   for (const scene of show.SCENES)
     for (const [voice, gain] of Object.entries(scene.gain || {})) {
@@ -118,15 +126,15 @@ test('the band plays from the third bar: no part waits for its turn, and only th
     }
 });
 
-test('the alfaias play the coco cell, 3 + 3 + 2 twice a bar, in unison first; then the answer hand plays the pick-ups', () => {
+test('the alfaias play the coco cell, 3 + 3 + 2 twice a bar, in unison in Célula; elsewhere the answer hand plays the pick-ups', () => {
   assert.deepEqual(marked(MAIN), CELL);
   const last = bars('celula').at(-1);
   for (const bar of bars('celula')) {
     assert.deepEqual(stepsOf(bar, 'main'), CELL);
-    if (bar !== last) assert.deepEqual(stepsOf(bar, 'answer'), CELL);
+    if (bar !== last) for (const voice of ['answer', 'caixa']) assert.deepEqual(stepsOf(bar, voice), CELL, `${voice}, bar ${bar + 1}`);
   }
   assert.equal(ANSWER.length, 2);
-  for (const bar of bars('maos')) {
+  for (const bar of bars('caixa')) {
     assert.deepEqual(stepsOf(bar, 'main'), CELL);
     const answer = hitsOf(bar, 'answer');
     for (const pickUp of PICK_UPS)
@@ -134,7 +142,7 @@ test('the alfaias play the coco cell, 3 + 3 + 2 twice a bar, in unison first; th
         answer.some(h => h.hit.step === pickUp && h.hit.velocity > 0.5),
         `no pick-up at ${pickUp} in bar ${bar}`,
       );
-    if (bar !== bars('maos').at(-1)) assert.ok(!answer.some(h => CELL.includes(h.hit.step)), `the answer hand doubles the main hand in bar ${bar}`);
+    if (bar !== bars('caixa').at(-1)) assert.ok(!answer.some(h => CELL.includes(h.hit.step)), `the answer hand doubles the main hand in bar ${bar}`);
   }
 });
 
@@ -155,45 +163,107 @@ test('the caixa accents the cell with the alfaias, ghost notes between; the ganz
   );
 });
 
-test('the riffs lock on the cell and leave space: guitar accents on the alfaia strokes, the bass an octave under each bar’s first chord', () => {
+// The hook (#93): one riff of two bars, a question and an answer, by the bass and the guitar in unison.
+const line = text =>
+  text.split(' ').flatMap((token, step) => (token === '.' || token === '-' || token.includes('*') ? [] : [[step, token.replace('!', '').replace(/\d/, '')]]));
+test('the hook: a riff of two bars, bass and guitar in unison, every accent on the cell, a hole at its end for the drums', () => {
+  assert.deepEqual(line(RIFF[0]), [
+    [0, 'E'],
+    [3, 'E'],
+    [6, 'A'],
+    [8, 'G'],
+    [11, 'E'],
+    [14, 'D'],
+  ]);
+  assert.deepEqual(line(RIFF[1]), [
+    [0, 'E'],
+    [3, 'G'],
+    [6, 'A'],
+    [8, 'G'],
+    [11, 'E'],
+  ]);
+  for (const [guitar, bass] of [
+    [RIFF, BASS],
+    [RIFF_OPEN, BASS_OPEN],
+    [RIFF_B, BASS_B],
+  ])
+    assert.deepEqual(guitar.map(line), bass.map(line));
+  // the second part is the same riff a fourth up, but for the turn in its last bar
+  const UP = { E: 'A', G: 'C', A: 'D', D: 'G' };
+  for (const bar of [0, 1, 2])
+    assert.deepEqual(
+      line(RIFF_B[bar]),
+      line(RIFF[bar % 2]).map(([step, note]) => [step, UP[note]]),
+    );
+  assert.deepEqual(line(RIFF_B[3]).at(-1), [14, 'B'], 'the turn ends on the fifth');
   const sounding = hits => new Set(hits.flatMap(h => [...Array(parseTone(h.hit.tone).steps).keys()].map(i => h.hit.step + i)));
-  for (const id of ['guitarra', 'conversa', 'segunda', 'banda'])
+  for (const id of [...RIFF_ROUNDS, 'segunda'])
     for (const bar of bars(id)) {
       const guitar = hitsOf(bar, 'guitarra', written),
-        bass = hitsOf(bar, 'baixo', written);
-      for (const g of guitar.filter(h => h.hit.velocity === 1))
-        assert.ok(CELL.includes(g.hit.step), `a guitar accent off the cell at ${g.hit.step}, bar ${bar}`);
-      assert.equal(guitar[0].hit.step, 0);
-      assert.equal(bass[0].hit.step, 0);
-      assert.equal(midiOf(parseTone(guitar[0].hit.tone).note) - midiOf(parseTone(bass[0].hit.tone).note), OCTAVE, `bar ${bar}`);
-      assert.ok(sounding(bass).size <= meter.stepsPerBar * MOST_OF_A_BAR, `the bass leaves no space in bar ${bar}`);
-      assert.ok(sounding(guitar).size <= meter.stepsPerBar * MOST_OF_A_BAR, `the guitar leaves no space in bar ${bar}`);
+        bass = hitsOf(bar, 'baixo', written),
+        chords = guitar.filter(h => !parseTone(h.hit.tone).muted);
+      for (const h of chords) assert.ok(CELL.includes(h.hit.step), `a guitar accent off the cell at ${h.hit.step}, bar ${bar}`);
+      assert.deepEqual(
+        chords.map(h => [h.hit.step, midiOf(parseTone(h.hit.tone).note) - OCTAVE]),
+        bass.map(h => [h.hit.step, midiOf(parseTone(h.hit.tone).note)]),
+        `the bass and the guitar part in bar ${bar + 1}`,
+      );
+      for (const part of [guitar, bass]) assert.ok(sounding(part).size <= meter.stepsPerBar * MOST_OF_A_BAR, `no space in bar ${bar}`);
+      // the drums play in the hole
+      if (HOLE.every(step => !sounding(guitar).has(step)))
+        assert.ok(DRUMS.every(voice => stepsOf(bar, voice).some(step => HOLE.includes(step)) || voice === 'caixa'));
     }
-  // a phrase is four bars and at least three of them differ: never one bar in a loop
-  for (const phrase of [BASS_A, BASS_B, RIFF_A, RIFF_B]) {
-    assert.equal(phrase.length, 4);
-    assert.ok(new Set(phrase).size >= 3);
+  // the bass alone keeps the riff's notes and places, with its octave between, a note on each stroke of the alfaia
+  for (const [bar, text] of BASS_ALONE.entries()) {
+    const notes = line(text);
+    for (const note of line(BASS[bar]))
+      assert.ok(
+        notes.some(([step, name]) => step === note[0] && name === note[1]),
+        `bar ${bar + 1} has no ${note}`,
+      );
+    for (const step of CELL) assert.ok(notes.some(note => note[0] === step));
   }
-  // the second guitar answers after the riff's first stabs, and rests for a third of each bar or more
-  for (const bar of [...LICK, ...LICK_B])
-    assert.ok(
-      marked(bar, '.').length >= MIN_LICK_RESTS &&
-        bar
-          .split(' ')
-          .slice(0, 4)
-          .every(token => token === '.'),
+});
+
+test('where the hook returns: twice in each round, open before the drop, on the bass first after it, four times in the loudest round', () => {
+  const heard = (bar, voice) =>
+    hitsOf(bar, voice, written)
+      .filter(h => !parseTone(h.hit.tone).muted)
+      .map(h => [h.hit.step, parseTone(h.hit.tone).note.replace(/\d/, '')]);
+  const statements = voice =>
+    [...Array(show.TOTAL_BARS - 1).keys()].filter(bar => [0, 1].every(i => JSON.stringify(heard(bar + i, voice)) === JSON.stringify(line(RIFF[i]))));
+  assert.deepEqual(statements('guitarra'), [4, 6, 8, 10, 12, 14, 20, 36, 38, 40, 42]);
+  assert.deepEqual(statements('baixo'), [4, 6, 8, 10, 12, 14, 20, 28, 30, 36, 38, 40, 42]);
+  const [, , , open] = bars('guitarra');
+  assert.deepEqual(heard(open, 'guitarra'), line(RIFF[0]), 'the question is left open before the Dub');
+  // in the Dub's last two bars the clean guitar plays the riff's rhythm in the echo
+  const quoted = bars('dub').slice(2);
+  for (const [i, bar] of quoted.entries())
+    assert.deepEqual(
+      stepsOf(bar, 'eco', written),
+      line(RIFF[i]).map(([step]) => step),
     );
 });
 
-test('every line is in E minor, natural or harmonic, and the riffs start on the tonic', () => {
+test('the clean guitar answers only in the hole of the riff, and lands on its next first beat', () => {
+  assert.equal(LICK.length, 4);
+  for (const [bar, text] of LICK.entries()) assert.deepEqual(marked(text, '.').length, bar % 2 ? meter.stepsPerBar - HOLE.length : meter.stepsPerBar - 3);
+  for (const bar of bars('banda')) {
+    const steps = stepsOf(bar, 'eco', written);
+    assert.deepEqual(steps, (bar - bars('banda')[0]) % 2 ? HOLE : [0]);
+  }
+  for (const id of RIFF_ROUNDS.slice(0, -1)) for (const bar of bars(id)) assert.deepEqual(stepsOf(bar, 'eco', written), []);
+});
+
+test('every line is in E minor, natural or harmonic, and the riff starts on the tonic', () => {
   const E_MINOR = new Set(['E', 'F#', 'G', 'A', 'B', 'C', 'D', 'D#']);
-  const notes = [BASS_A, BASS_B, RIFF_A, RIFF_B, LICK, LICK_B].flatMap(phrase =>
+  const notes = [BASS, BASS_ALONE, BASS_B, RIFF, RIFF_B, LICK].flatMap(phrase =>
     phrase.flatMap(bar => bar.split(' ').filter(token => token !== '.' && token !== '-')).map(token => token.replace(/[!*\d]/g, '')),
   );
-  assert.ok(notes.length > 100);
+  assert.ok(notes.length > 80);
   for (const note of notes) assert.ok(E_MINOR.has(note), note);
-  assert.ok(RIFF_A[0].startsWith('E2'), 'the riff starts on the tonic');
-  assert.ok(BASS_A[0].startsWith('E1'));
+  assert.ok(RIFF[0].startsWith('E2'), 'the riff starts on the tonic');
+  assert.ok(BASS[0].startsWith('E1'));
 });
 
 // The Dub is entered by a ring over the bar line (#79): the owner heard a dry cut. The bar before it
@@ -271,17 +341,29 @@ test('the dub echo: each mark a dotted eighth after a louder stroke, silent in t
   assert.equal([...plan.values()].flat().filter(event => event.throw).length, thrown);
 });
 
-test('the show ends on one stroke for all, its echo fading, then silence', () => {
-  const [, stroke, tail, last] = bars('final');
+test('the show ends on one stroke for all, two bars of the drums alone, and their last stroke into the echo', () => {
+  const [stroke, ...rest] = bars('final'),
+    [, lastDrums, lastStroke, tail] = rest;
+  for (const voice of Object.keys(MANGUEBEAT.voices).filter(voice => voice !== 'ganza')) assert.deepEqual(stepsOf(stroke, voice), [0], voice);
   assert.ok(show.hitsInBar(stroke).some(h => h.voice === 'guitarra' && parseTone(h.hit.tone).steps === meter.stepsPerBar));
+  for (const bar of rest.slice(0, 2)) assert.deepEqual([...new Set(show.hitsInBar(bar).map(h => h.voice))].sort(), [...DRUMS, 'sampler'].sort());
+  assert.ok(stepsOf(lastDrums, 'caixa').length > stepsOf(rest[0], 'caixa').length, 'the drums fill into their last stroke');
+  assert.deepEqual(
+    show
+      .hitsInBar(lastStroke)
+      .filter(written)
+      .map(h => [h.voice, h.hit.step]),
+    [...DRUMS.slice(0, 3), 'sampler'].map(voice => [voice, 0]),
+  );
+  for (const voice of ['main', 'caixa']) assert.ok(isThrown(voice, lastStroke, 0), voice);
   const tailHits = hitsOf(tail, 'main');
-  assert.ok(tailHits.length > 0 && tailHits.every(h => isEcho(h.hit.tone)));
-  const levels = [stroke, tail].flatMap(bar => hitsOf(bar, 'main', h => isEcho(h.hit.tone))).map(h => h.hit.velocity);
+  assert.ok(tailHits.length > 0 && show.hitsInBar(tail).every(h => isEcho(h.hit.tone)));
+  assert.ok(Math.max(...tailHits.map(h => h.hit.step)) < meter.stepsPerBar / 2, 'the last echo fades inside the show');
+  const levels = [lastStroke, tail].flatMap(bar => hitsOf(bar, 'main', h => isEcho(h.hit.tone))).map(h => h.hit.velocity);
   assert.deepEqual(
     levels,
     [...levels].sort((a, b) => b - a),
   );
-  assert.deepEqual(show.hitsInBar(last), []);
 });
 
 test('every planned take exists, a note retunes at most two semitones (a chord’s double three), the same render every time', () => {
@@ -442,19 +524,20 @@ test('every bass note of the show has a place on the neck, at its lowest fret', 
 });
 
 test("a bar's tablature is the bass line the script wrote, and a bar where the bass rests has none", () => {
-  const first = bassNotesIn(startOf('baixo'));
+  const first = bassNotesIn(startOf('riff'));
   assert.deepEqual(
     first.map(note => [note.step, note.steps, note.midi]),
     [
-      [0, 3, midiOf('E1')],
-      [5, 1, midiOf('E2')],
-      [7, 1, midiOf('D2')],
-      [11, 1, midiOf('B1')],
-      [14, 1, midiOf('D2')],
+      [0, 2, midiOf('E1')],
+      [3, 2, midiOf('E1')],
+      [6, 2, midiOf('A1')],
+      [8, 2, midiOf('G1')],
+      [11, 2, midiOf('E1')],
+      [14, 2, midiOf('D2')],
     ],
   );
-  assert.equal(BASS_A[0], 'E1 - - . . E2 . D2 . . . B1 . . D2 .'); // the line those notes are read from
-  assert.deepEqual(bassNotesIn(startOf('introducao')), []);
+  assert.equal(BASS[0], 'E1 - . E1 - . A1 - G1 - . E1 - . D2 -'); // the line those notes are read from
+  assert.deepEqual(bassNotesIn(startOf('abertura')), []);
   for (let bar = 0; bar < SHOW.TOTAL_BARS; bar++)
     assert.deepEqual(
       bassNotesIn(bar).map(note => note.step),
@@ -466,12 +549,13 @@ test("a bar's tablature is the bass line the script wrote, and a bar where the b
 });
 
 test('the echo shows the newest stroke thrown into it, inside its own scene', () => {
-  assert.deepEqual(lastThrow(0.5), { voice: 'main', at: 0, repeats: 4 }); // the introduction's one stroke
+  assert.equal(lastThrow(0.5), null); // the drums alone throw nothing
+  assert.deepEqual(lastThrow(startOf('dub') + 0.1), { voice: 'main', at: startOf('dub'), repeats: 4 });
   assert.equal(lastThrow(startOf('celula') + 1.5), null); // a scene with no echo
   assert.equal(lastThrow(startOf('retorno') + 0.01), null); // the dub's strokes do not follow into the scene after it
-  const end = lastThrow(startOf('final') + 1.5);
+  const end = lastThrow(startOf('final') + 4);
   assert.equal(end.repeats, 7);
-  assert.equal(end.at, startOf('final') + 1);
+  assert.equal(end.at, startOf('final') + 3); // the drums' last stroke
   // each throw is a written accent the wheel marks as thrown, and none is missed
   for (let step = 0; step < SHOW.TOTAL_BARS * 16; step++) {
     const bar = Math.floor(step / 16),
