@@ -25,6 +25,5 @@
   { "break": "src/rhythms/manguebeat.js imports src/rhythms/manguebeat-graphics.js", "count": 1, "step": 8 },
   { "break": "src/rhythms/manguebeat.js imports src/roll.js", "count": 1, "step": 8 },
   { "break": "src/rhythms/maracatu.js imports src/readout-markup.js", "count": 1, "step": 8 },
-  { "break": "src/rhythms/maracatu.js imports src/score.js", "count": 1, "step": 8 },
-  { "break": "src/util.js uses document", "count": 3, "step": 6 }
+  { "break": "src/rhythms/maracatu.js imports src/score.js", "count": 1, "step": 8 }
 ]

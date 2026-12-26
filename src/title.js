@@ -2,9 +2,10 @@
 // letter — a pure function of the position, so the video export matches playback. Paused, it rests.
 
 import { COPY } from './copy.js';
+import { drawnWidth, setStyle } from './dom.js';
 import { SCENES } from './show.js';
 import { TINTS } from './theme.js';
-import { drawnWidth, hash, setStyle } from './util.js';
+import { hash } from './util.js';
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=/<>';
 const DECODE_BARS = 0.12,

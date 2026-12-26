@@ -3,9 +3,11 @@
 // while its stroke rings. Both are functions of the show position: `build` draws a scene's cells and
 // `update` reads the bar and the strokes that just sounded. Nothing here has a clock of its own, so
 // the video export matches playback (docs/product.md, Constraints).
+
+import { setAttr, svgElement } from '../dom.js';
 import { createGraphicImage, DECIMALS, DIM, fillAt, LABEL_SIZE, lightOf, OUTLINE, room, VIEW, WAITING } from '../graphics.js';
 import { COLORS, MONO_FONT, ROLES } from '../theme.js';
-import { clamp, setAttr, svgElement } from '../util.js';
+import { clamp } from '../util.js';
 
 export const BREGA_GRAPHICS = ['cifras', 'bateria']; // the ids of this show's graphics: no other show uses them
 

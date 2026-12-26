@@ -1,7 +1,9 @@
 // What every rhythm's own graphics share (#49): the main square's units, the stage's label, and how
 // strong a part is at rest, lit or disabled. A graphic is one SVG image on the element the app gives.
+
+import { setAttr, svgElement } from './dom.js';
 import { fgAlpha, MONO_FONT } from './theme.js';
-import { clamp, setAttr, svgElement } from './util.js';
+import { clamp } from './util.js';
 
 export const VIEW = 100; // the main square, in SVG units; everything sits inside its inscribed circle
 export const LABEL_SIZE = 3; // the stage's label size in the video export (2.2cqw of a 74cqw square); the page's is larger

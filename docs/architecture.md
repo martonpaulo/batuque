@@ -1,7 +1,7 @@
 # Architecture
 
-Status: proposed for [#29](https://github.com/martonpaulo/baque-virado/issues/29), first phase.
-No code moved yet: the code moves only after the rhythms in progress settle, in the steps of
+Status: in progress for [#29](https://github.com/martonpaulo/baque-virado/issues/29). The checker
+(step 2) and the split of `util.js` (step 6) are done; the other code moves follow the steps of
 [Migration](#migration).
 
 ## Contents
@@ -28,14 +28,14 @@ two things change often and must stay apart:
 
 From the bottom up. A layer may import its own layer and the layers below it, never a layer above.
 
-| Layer           | What it holds                                                                                                                                                                  | Files today                                                                                                                                                                                                                                                                                           |
-| :-------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0. Tokens       | Design tokens as plain data: colours, fonts, tints                                                                                                                             | `src/theme.js`                                                                                                                                                                                                                                                                                        |
-| 1. Data         | One package per rhythm: tempo, meter, voices, patterns, scenes, the rhythm's own words                                                                                         | `src/rhythms/<id>.js`, `src/rhythms/index.js` (the list)                                                                                                                                                                                                                                              |
-| 2. Engine       | Pure, deterministic, browser-free: meter, timeline, hits, scheduling, per-hit variation, audio graph built on a context it is given                                            | `src/music.js`, `src/show.js`, the pure part of `src/util.js` and `src/audio.js`, `src/rhythms/<id>-sounds.js`                                                                                                                                                                                        |
-| 3. Presentation | Views that turn an engine state into markup or pixels on a target they are given: wheel, lanes, readout, score, background, title, controls, copy                              | `src/scope.js`, `src/lanes.js`, `src/readout.js`, `src/readout-markup.js`, `src/score.js`, `src/background.js`, `src/title.js`, `src/controls.js`, `src/copy.js`, `src/waves.js`, `src/graphics.js`, `src/rhythms/<id>-background.js`, `src/rhythms/<id>-backdrop.js`, `src/rhythms/<id>-graphics.js` |
-| 4. Platform     | The only code that names a browser global: `AudioContext`, `OfflineAudioContext`, `fetch` of samples, `document`, `location` (the `/<id>/` path and `?ritmo=`), `localStorage` | inside `src/audio.js`, `src/util.js`, `src/controls.js`, `src/rhythms/index.js` today                                                                                                                                                                                                                 |
-| 5. App          | The composition root: reads the route, picks the rhythm, builds engine, views and platform, and starts the loop                                                                | `src/main.js`                                                                                                                                                                                                                                                                                         |
+| Layer           | What it holds                                                                                                                                                                  | Files today                                                                                                                                                                                                                                                                                                         |
+| :-------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0. Tokens       | Design tokens as plain data: colours, fonts, tints                                                                                                                             | `src/theme.js`                                                                                                                                                                                                                                                                                                      |
+| 1. Data         | One package per rhythm: tempo, meter, voices, patterns, scenes, the rhythm's own words                                                                                         | `src/rhythms/<id>.js`, `src/rhythms/index.js` (the list)                                                                                                                                                                                                                                                            |
+| 2. Engine       | Pure, deterministic, browser-free: meter, timeline, hits, scheduling, per-hit variation, audio graph built on a context it is given                                            | `src/music.js`, `src/show.js`, `src/util.js`, the pure part of `src/audio.js`, `src/rhythms/<id>-sounds.js`                                                                                                                                                                                                         |
+| 3. Presentation | Views that turn an engine state into markup or pixels on a target they are given: wheel, lanes, readout, score, background, title, controls, copy                              | `src/scope.js`, `src/lanes.js`, `src/readout.js`, `src/readout-markup.js`, `src/score.js`, `src/background.js`, `src/title.js`, `src/controls.js`, `src/copy.js`, `src/dom.js`, `src/waves.js`, `src/graphics.js`, `src/rhythms/<id>-background.js`, `src/rhythms/<id>-backdrop.js`, `src/rhythms/<id>-graphics.js` |
+| 4. Platform     | The only code that names a browser global: `AudioContext`, `OfflineAudioContext`, `fetch` of samples, `document`, `location` (the `/<id>/` path and `?ritmo=`), `localStorage` | inside `src/audio.js`, `src/controls.js`, `src/rhythms/index.js` today                                                                                                                                                                                                                                              |
+| 5. App          | The composition root: reads the route, picks the rhythm, builds engine, views and platform, and starts the loop                                                                | `src/main.js`                                                                                                                                                                                                                                                                                                       |
 
 A rhythm package is a vertical slice, as an Ink Tools plugin is: its files sit in one folder but
 in different layers, told apart by their suffix. `<id>.js` is data; `<id>-sounds.js` is engine;
@@ -51,10 +51,10 @@ and light its halo), which `src/scope.js` reads from the timeline
 1. **Imports go down.** Tokens import nothing. Data imports only tokens and its own data files.
    The engine imports data and tokens. Presentation imports the engine, data and tokens. Only the
    app imports everything.
-2. **Browser globals stay in the platform and the app.** Tokens, data and the engine never name
-   `window`, `document`, `location`, `localStorage`, `fetch`, `AudioContext` or
-   `OfflineAudioContext`. A view draws on the element or canvas the app gives it; a sound graph
-   connects to the context the app gives it.
+2. **Browser globals stay out of the tokens, data and engine.** Those three never name `window`,
+   `document`, `location`, `localStorage`, `fetch`, `AudioContext` or `OfflineAudioContext`. A view draws on the element or canvas the app gives it, and makes its
+   elements with the helpers of `src/dom.js`, itself a view module; a sound graph connects to the
+   context the app gives it.
 3. **One rhythm is an argument, not a global.** The engine takes a rhythm package as a parameter
    (`createShow(rhythm)` and `meterOf(rhythm)` already do). The route is read once, in the app,
    so a test can build any rhythm in the same process.
@@ -85,8 +85,7 @@ lands.
   directly (rule 3).
 - One module mixes layers: `src/audio.js` holds the schedule and the per-hit variation (engine)
   beside `AudioContext`, `OfflineAudioContext` and sample loading (platform); `lanes.js` and
-  `scope.js` import `visualOf` from it. `src/util.js` holds pure helpers beside
-  `document.createElement` (rule 2).
+  `scope.js` import `visualOf` from it.
 - Presentation storage: `src/controls.js` reads and writes `localStorage` (rule 2).
 - The studio sits in the engine: `src/studio.js` (round robin, velocity layers, the seeded
   correlated feel and the mix bus) imports only `music.js` and `util.js`, and the recorded takes
@@ -192,8 +191,10 @@ merge. Every step must keep each rhythm's audio and stage identical, proved by s
    views build from the rhythm the app passes. `VOICE_ORDER` and `hash` keep their values.
 5. **Split `audio.js`.** The schedule, `visualOf` and the per-hit variation stay in the engine;
    `AudioContext`, `OfflineAudioContext` and sample loading move to `src/web-audio.js` (platform).
-6. **Split `util.js`.** DOM helpers (`svgElement`, `chipButton`, `setText` and the rest) move to
-   `src/dom.js` (platform); pure helpers stay.
+6. **Split `util.js`.** Done ([#29](https://github.com/martonpaulo/batuque/issues/29)): the helpers
+   that touch the page (`svgElement`, `chipButton`, `setText` and the rest) are in `src/dom.js`; the
+   pure helpers stay. `src/dom.js` is a view module, not platform: the views import it, and imports
+   go down (rule 1).
 7. **Storage.** `localStorage` access moves from `controls.js` to `src/storage.js` (platform),
    keeping the `baque-virado:` prefix.
 8. **Readouts out of the data.** Each rhythm's readout layouts move to `<id>-readout.js`; one

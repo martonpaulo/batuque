@@ -2,7 +2,7 @@
 // break in a fixture tree (#99).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -82,6 +82,17 @@ test('the allowlist passes its listed break, and fails when the count moves eith
 test('a bad root or a bad allowlist is refused, never read as clean', () => {
   assert.equal(run(tree({})).status, 2);
   assert.equal(run(tree({ ...CLEAN, [ALLOWED_FILE]: '{}' })).status, 2);
+});
+
+// step 6 of the migration (#29): the helpers that touch the page live in a view module, so the
+// engine's helpers run with no browser and the allowlist holds no break of util.js
+test('the page helpers sit in src/dom.js, a view, and util.js has no listed break', () => {
+  assert.equal(layerOf('src/dom.js'), 'presentation');
+  const listed = JSON.parse(readFileSync(path.join(import.meta.dirname, '..', ALLOWED_FILE), 'utf8'));
+  assert.deepEqual(
+    listed.filter(entry => entry.break.startsWith('src/util.js ')),
+    [],
+  );
 });
 
 test('the repository passes its own check', () => {

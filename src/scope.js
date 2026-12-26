@@ -3,11 +3,12 @@
 
 import { visualOf } from './audio.js';
 import { COPY } from './copy.js';
+import { setAttr, setStyle, setText, svgElement } from './dom.js';
 import { BAR_SECONDS, BEATS_PER_BAR, INSTRUMENTS, isHand, isOffbeat, STEPS_PER_BAR, STEPS_PER_BEAT, VOICE_ORDER, VOICES } from './music.js';
 import { RHYTHM } from './rhythms/index.js';
 import { barTimeline, recentHits } from './show.js';
 import { COLORS, MONO_FONT, ROLES, TINTS } from './theme.js';
-import { fixed2, pad2, polylinePath, setAttr, setStyle, setText, svgElement } from './util.js';
+import { fixed2, pad2, polylinePath } from './util.js';
 
 // Radii, in SVG units of the viewBox, which spans -VIEWBOX_RADIUS..VIEWBOX_RADIUS on both axes.
 const VIEWBOX_RADIUS = 135;

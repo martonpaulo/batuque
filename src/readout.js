@@ -2,12 +2,12 @@
 
 import { isHeard } from './audio.js';
 import { COPY } from './copy.js';
+import { drawnWidth, replayFade, setAttr, setStyle } from './dom.js';
 import { BAR_SECONDS, isHand, STEPS_PER_BAR, STEPS_PER_BEAT, VOICES } from './music.js';
 import { fillLegends, label, marksAt, notation, row } from './readout-markup.js';
 import { RHYTHM } from './rhythms/index.js';
 import { barTimeline, TOTAL_BARS } from './show.js';
 import { fgAlpha, ROLES } from './theme.js';
-import { drawnWidth, replayFade, setAttr, setStyle } from './util.js';
 import { WAVES } from './waves.js';
 
 const T = COPY.read;

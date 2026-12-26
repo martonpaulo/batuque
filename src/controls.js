@@ -2,9 +2,10 @@
 
 import { DEFAULT_VOLUME, SOUND_CHOICES, VOLUME_LEVELS } from './audio.js';
 import { COPY } from './copy.js';
+import { chipButton, setText } from './dom.js';
 import { BAR_SECONDS } from './music.js';
 import { SCENES } from './show.js';
-import { chipButton, formatClock, setText } from './util.js';
+import { formatClock } from './util.js';
 
 const STORAGE_PREFIX = 'baque-virado:';
 const readStored = key => {

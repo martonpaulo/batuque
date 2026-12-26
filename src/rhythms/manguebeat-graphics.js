@@ -5,9 +5,11 @@
 // `build` draws a scene's echo slots and `update` reads the bar's notes and the newest thrown stroke.
 // Nothing here has a clock of its own, so the video export matches playback (docs/product.md,
 // Constraints).
+
+import { setAttr, svgElement } from '../dom.js';
 import { createGraphicImage, DECIMALS, DIM, fillAt, LIT_FILL, OUTLINE, REST_LINE, VIEW, WAITING } from '../graphics.js';
 import { COLORS, MONO_FONT } from '../theme.js';
-import { clamp, setAttr, svgElement } from '../util.js';
+import { clamp } from '../util.js';
 
 export const MANGUEBEAT_GRAPHICS = ['tablatura', 'eco']; // the ids of this show's graphics: no other show uses them
 

@@ -5,9 +5,10 @@
 // each lit while its stroke rings. Both are functions of the show position: `update` reads the bar's
 // hits from the engine's timeline and the strokes that just sounded. Nothing here has a clock of its
 // own, so the video export matches playback (docs/product.md, Constraints).
+
+import { setAttr, svgElement } from '../dom.js';
 import { createGraphicImage, DECIMALS, DIM, fillAt, LIT_FILL, lightOf, OUTLINE, REST_LINE, VIEW } from '../graphics.js';
 import { COLORS } from '../theme.js';
-import { setAttr, svgElement } from '../util.js';
 
 export const FORRO_GRAPHICS = ['sanfona', 'zabumba']; // the ids of this show's graphics: no other show uses them
 

@@ -4,10 +4,11 @@
 // Both are functions of the show position: `update` reads the page's bars and the trompete's notes
 // from the package. Nothing here has a clock of its own, so the video export matches playback
 // (docs/product.md, Constraints).
+
+import { setAttr, svgElement } from '../dom.js';
 import { createGraphicImage, DIM, fillAt, OUTLINE, REST_LINE, VIEW, WAITING } from '../graphics.js';
 import { SCORE_SHAPES } from '../score.js';
 import { COLORS, MONO_FONT, ROLES } from '../theme.js';
-import { setAttr, svgElement } from '../util.js';
 
 export const FREVO_GRAPHICS = ['partitura', 'pistos']; // the ids of this show's graphics: no other show uses them
 

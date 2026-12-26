@@ -5,6 +5,7 @@ import { createPlayer, createSampleBank, filesFor, isHeard, renderShowWav } from
 import { backgroundAt, createBackground, SCENE_LOOKS } from './background.js';
 import { bindKeyboard, createSceneList, createSoundPickers, exportControl, initialChoices, initialVolumes, rhythmSelector } from './controls.js';
 import { COPY } from './copy.js';
+import { canExportVideo, pauseWhileHidden, setText } from './dom.js';
 import { createKey, createLanes } from './lanes.js';
 import { BAR_SECONDS, BPM, STEPS_PER_BAR, VOICES } from './music.js';
 import { createReadout } from './readout.js';
@@ -13,7 +14,7 @@ import { RHYTHM, ROUTES, redirectFor, rhythmChoices } from './rhythms/index.js';
 import { createScope, SCOPE_GEOMETRY } from './scope.js';
 import { hitsInBar, RECENT_WINDOW, recentHits, SCENES, sceneAt, sceneIndexAt, TOTAL_BARS, TOTAL_SECONDS } from './show.js';
 import { createTitle } from './title.js';
-import { canExportVideo, formatClock, formatPrecise, pad2, pauseWhileHidden, setText } from './util.js';
+import { formatClock, formatPrecise, pad2 } from './util.js';
 
 // `?ritmo=<id>` names a rhythm that has its own path, or the path moved (#37): move there, so each
 // rhythm has one address
