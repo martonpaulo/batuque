@@ -295,8 +295,9 @@ colour ([#68](https://github.com/martonpaulo/batuque/issues/68), D48).
   largest 10° field that flashes more than three times in a second is 0.2 %, in the drop, far inside
   the limit of 25 %. `tests/bregafunk.test.js` keeps a floor of 45 % over a shorter window. Since the
   shapes fade out before the title and the readout ([#115](https://github.com/martonpaulo/batuque/issues/115)),
-  the first measure reads 48 % to 73 %, with r = 0.95: a longer fade than the one in
-  `src/word-fade.js` takes the quietest scenes under the target.
+  the first measure reads 48 % to 69 %, with r = 0.94. The moving lights stay faintly behind the
+  words between the bass's strokes, so these stand in the room and not on a dark panel; whole, they
+  took the labels to 2.9:1. At 60 frames a second the labels' lowest contrast is 4.7:1, as without them.
   The stage's rule holds: [one motion for everyone](../product.md#rhythm-shows).
 - The wheel stays readable over it: under the wheel the bloom keeps 30 % of its strength, and the
   rays and the gold and leather rings are born just outside the wheel. Measured on rendered frames,

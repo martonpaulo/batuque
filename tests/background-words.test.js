@@ -14,6 +14,7 @@ import { MANGUE_PALETTE } from '../src/rhythms/manguebeat-background.js';
 import { createShow } from '../src/show.js';
 import { strengthAt } from '../src/word-fade.js';
 import { openBrowser } from './support/browser.js';
+import { contrast } from './support/contrast.js';
 
 const FPS = 15;
 const BRIGHT = 0.15; // a shape at this alpha or more shows over a letter
@@ -31,6 +32,9 @@ const READOUTS = {
 };
 // The manguebeat's antenna stands over the title by design (docs/answered-suspicions.md, 2026-11-28).
 const ALLOWED = { manguebeat: style => style === MANGUE_PALETTE.signal };
+
+const BREGAFUNK_BAR = meterOf(BREGAFUNK).barSeconds;
+const DROP = createShow(BREGAFUNK).SCENES.find(scene => scene.id === 'drop');
 
 const boxOf = ([x, y, width, height]) => ({ x, y, width, height });
 const inside = (box, [x, y]) => x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height;
@@ -77,6 +81,7 @@ function recordingCanvas(geometry, words, allowed = () => false) {
     },
     drawImage: (image, x, y) => {
       if (image === methods.canvas) return; // the manguebeat's echo of its own picture
+      if (state.alpha < 1) return; // laid back in part: what was drawn still shows
       const whole = ({ box }) => x <= box.x && y <= box.y && x + image.width >= box.x + box.width && y + image.height >= box.y + box.height;
       for (let k = covered.length - 1; k >= image.copiedAt; k--) if (whole(covered[k])) covered.splice(k, 1);
     },
@@ -190,7 +195,7 @@ test('on a real canvas the light around a word falls to zero at the box, a littl
   try {
     const page = await browser.newPage();
     await page.goto(server.url);
-    const { ground, across, down, inTheBox } = await page.evaluate(async () => {
+    const { ground, across, down, inTheBox, share } = await page.evaluate(async () => {
       const { createWordFade } = await import('/src/word-fade.js');
       const ctx = document.createElement('canvas').getContext('2d'),
         offWords = createWordFade(),
@@ -204,10 +209,28 @@ test('on a real canvas the light around a word falls to zero at the box, a littl
         ctx.fillStyle = 'rgb(200, 200, 200)';
         ctx.fillRect(0, 0, 300, 300);
       });
+      // a wash that leaves a share of itself on the words, with a longer fade away from the wheel (it stands below)
+      const wash = document.createElement('canvas').getContext('2d');
+      wash.canvas.width = wash.canvas.height = 300;
+      wash.fillRect(0, 0, 300, 300);
+      createWordFade({ away: 0.6 })(
+        wash,
+        { words: [box], centreY: 250, scopeRadius: 100 },
+        () => {
+          wash.fillStyle = 'rgb(200, 200, 200)';
+          wash.fillRect(0, 0, 300, 300);
+        },
+        0.1,
+      );
+      const washAt = y => wash.getImageData(140, y, 1, 1).data[0];
+      const share = { onTheWord: washAt(140), above: washAt(90), below: washAt(190) };
       const red = (x, y, width, height) => [...ctx.getImageData(x, y, width, height).data].filter((_, i) => i % 4 === 0);
-      return { ground: 20, across: red(0, 140, 101, 1), down: red(140, 0, 1, 121), inTheBox: red(101, 121, 79, 39) };
+      return { ground: 20, across: red(0, 140, 101, 1), down: red(140, 0, 1, 121), inTheBox: red(101, 121, 79, 39), share };
     });
     assert.deepEqual([...new Set(inTheBox)], [ground], 'the ground alone on the word');
+    assert.ok(Math.abs(share.onTheWord - 20) <= 1, `a tenth of the wash stays on the word: ${share.onTheWord} of 200`);
+    assert.equal(share.below, 200, 'toward the wheel the fade is short');
+    assert.ok(share.above < 150, `away from the wheel it is longer: ${share.above} of 200, 30 px over the box`);
     for (const [name, line] of Object.entries({ across, down })) {
       assert.equal(line[0], 220, `${name}: the light at full strength in the open`);
       assert.ok(line.at(-1) <= ground + 1, `${name}: ${line.at(-1)} beside the box`);
@@ -215,6 +238,66 @@ test('on a real canvas the light around a word falls to zero at the box, a littl
       assert.ok(Math.min(...steps) >= 0, `${name}: it only falls`);
       assert.ok(Math.max(...steps) <= 200 / 10, `${name}: a step of ${Math.max(...steps)} from one pixel to the next is an edge`);
     }
+  } finally {
+    await close();
+  }
+});
+
+// #115: the bregafunk's moving lights show faintly behind its readout; the drop is its brightest scene
+test('the readout\u2019s labels keep 4.5:1 over the bregafunk\u2019s lights, and its box is where the rows come to rest', async () => {
+  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: STAGES.phone.width, height: STAGES.phone.height });
+    await page.goto(`${server.url}bregafunk`);
+    await page.waitForFunction(() => window.baque);
+    const { brightest, dim, moved } = await page.evaluate(
+      async (start, seconds, fps) => {
+        const { atRest } = await import('/src/dom.js');
+        const bg = document.getElementById('bg'),
+          read = document.getElementById('read'),
+          copy = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const rightOf = () => Math.max(...[...read.querySelectorAll('.row')].map(row => row.getBoundingClientRect().right));
+        let brightest = [0, 0, 0],
+          moved = null;
+        const sum = colour => 0.2126 * colour[0] + 0.7152 * colour[1] + 0.0722 * colour[2];
+        for (let frame = 0; frame < seconds * fps; frame++) {
+          window.baque.frame(start + frame / fps);
+          if (moved === null) {
+            const sliding = rightOf(),
+              resting = atRest(read, rightOf),
+              after = rightOf();
+            for (const animation of read.getAnimations({ subtree: true })) animation.finish();
+            moved = { sliding, resting, after, final: rightOf() };
+          }
+          if (frame % 12) continue;
+          const stage = bg.getBoundingClientRect(),
+            scale = bg.width / stage.width;
+          copy.canvas.width = bg.width;
+          copy.canvas.height = bg.height;
+          copy.drawImage(bg, 0, 0);
+          for (const label of read.querySelectorAll('.k')) {
+            const box = label.getBoundingClientRect();
+            if (!box.width || !box.height) continue;
+            const { data } = copy.getImageData((box.left - stage.left) * scale, (box.top - stage.top) * scale, box.width * scale, box.height * scale);
+            for (let i = 0; i < data.length; i += 4) if (sum(data.subarray(i, i + 3)) > sum(brightest)) brightest = [...data.subarray(i, i + 3)];
+          }
+        }
+        const [r, g, b, a] = getComputedStyle(document.documentElement)
+          .getPropertyValue('--dim')
+          .match(/[\d.]+/g)
+          .map(Number);
+        return { brightest, dim: [r, g, b].map((channel, i) => Math.round(channel * a + brightest[i] * (1 - a))), moved };
+      },
+      (DROP.start + 0.01) * BREGAFUNK_BAR, // just inside the scene, whatever the rounding
+      1.5 * BREGAFUNK_BAR,
+      60, // a screen's: a trail gathers more light at more frames a second
+    );
+    const hex = colour => `#${colour.map(channel => channel.toString(16).padStart(2, '0')).join('')}`;
+    assert.ok(contrast(hex(dim), hex(brightest)) >= 4.5, `a label at ${contrast(hex(dim), hex(brightest)).toFixed(2)}:1 over ${hex(brightest)}`);
+    assert.ok(moved.sliding < moved.final - 1, 'a new scene\u2019s readout slides in');
+    assert.ok(Math.abs(moved.resting - moved.final) < 0.1, `measured at ${moved.resting}, at rest at ${moved.final}`);
+    assert.equal(moved.after, moved.sliding, 'measuring leaves the entrance where it was');
   } finally {
     await close();
   }

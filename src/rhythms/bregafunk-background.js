@@ -66,7 +66,11 @@ const LED_COLOURS = [PALETTE.purple, PALETTE.aqua, PALETTE.violet];
 // stage's corners. They sweep on the energy clock, `turn` turns a second, neighbours the other way,
 // so they cross like a club's moving heads, and they brighten with the bass's bloom: in silence a
 // beam keeps `1 - pump` of its `alpha`. A beam is light that travels and swells, never a flash.
-const LIGHTS = { count: 5, more: 4, width: 0.6, from: 1.15, turn: 0.14, alpha: 0.3, pump: 0.5, far: 0.6 };
+// `behind`: how strongly they show behind the title and the readout, whole between the bass's strokes
+// and none at its peak, where the bloom lights the words' ground by itself: the words keep their contrast
+// and still stand in the room, not on a dark panel (#115). It is a share of what the trail fades in the
+// frame, so a screen of 120 frames a second gathers no more light on the words than one of 30.
+const LIGHTS = { count: 5, more: 4, width: 0.6, from: 1.15, turn: 0.14, alpha: 0.3, pump: 0.5, far: 0.6, behind: 0.4 };
 const LIGHT_COLOURS = [PALETTE.purple, PALETTE.aqua, PALETTE.violet, PALETTE.lime];
 const LIGHT_EDGE = [1, 2 / 3, 1 / 3]; // the cones each beam is drawn from, as shares of its width: soft at the sides
 // The darkening at the top and the bottom, where the title and the lanes sit ([stop, alpha of the
@@ -82,10 +86,11 @@ const VIGNETTE_STOPS = [
 ];
 const GOLD_RING = { life: 0.6, from: RAYS.from, travel: 2.2, width: 3 }; // born just outside the wheel, like the rays
 const SPARK = { life: 0.3, radius: 1.25, size: 2 };
+const WORDS_AWAY = 0.6; // wheel radii over which the shapes thin out beside, over and under the words: a short fade there drew the panel's outline (#115)
 const angleAt = bar => (bar % 1) * TAU - Math.PI / 2; // where a hit sits on the wheel
 
 export function createBregafunkBackground() {
-  const offWords = createWordFade();
+  const offWords = createWordFade({ away: WORDS_AWAY });
   let emissions = [], // { kind, born, angle }
     lastFlash = -Infinity,
     lastTime = -Infinity,
@@ -161,7 +166,8 @@ export function createBregafunkBackground() {
 
   function draw(ctx, frame) {
     const { width, height, centreX: cx, centreY: cy, scopeRadius: r, params, recent, time, step, fresh } = frame;
-    ctx.globalAlpha = fresh ? 1 : 1 - Math.exp(-step / TRAIL_SECONDS);
+    const faded = fresh ? 1 : 1 - Math.exp(-step / TRAIL_SECONDS);
+    ctx.globalAlpha = faded;
     ctx.fillStyle = PALETTE.ground;
     ctx.fillRect(0, 0, width, height);
     ctx.globalAlpha = 1;
@@ -189,17 +195,16 @@ export function createBregafunkBackground() {
       ctx.fillRect(0, 0, width, height);
     }
 
-    offWords(ctx, frame, () => shapes(ctx, frame));
+    const energy = frame.energy ?? 0,
+      flow = frame.flow ?? 0;
+    offWords(ctx, frame, () => lights(ctx, frame, flow, energy), LIGHTS.behind * faded * (1 - Math.min(1, bloom)) ** 2);
+    offWords(ctx, frame, () => shapes(ctx, frame, flow, energy));
     emissions = emissions.filter(e => time - e.born < Math.max(RAYS.life, GOLD_RING.life));
   }
 
-  /** What stays off the title and the readout: a ray thrown at 45° ended in the title's first letter (#87). */
-  function shapes(ctx, frame) {
-    const { centreX: cx, centreY: cy, scopeRadius: r, dpr, position, params, time } = frame,
-      energy = frame.energy ?? 0,
-      flow = frame.flow ?? 0;
-    lights(ctx, frame, flow, energy);
-
+  /** What stays off the title and the readout whole: a ray thrown at 45° ended in the title's first letter (#87). */
+  function shapes(ctx, frame, flow, energy) {
+    const { centreX: cx, centreY: cy, scopeRadius: r, dpr, position, params, time } = frame;
     // the hips: rings that lean wide over beats 1 and 2 and tall over 3 and 4
     const lean = Math.sin((Math.PI * position * BEATS_PER_BAR) / BEATS_PER_LEAN) * RINGS.sway * lerp(RINGS.calm, RINGS.full, energy),
       drop = params.sceneId === 'drop';
