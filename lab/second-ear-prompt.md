@@ -56,5 +56,5 @@ PARTE 3. Só se estes arquivos estiverem entre os que você ouviu:
     compasso de 16 semicolcheias dura cerca de 1,4 segundo ou cerca de 2,0 segundos?
 ```
 
-Files per rhythm, by the YouTube id at the end of each file name: the list is in the owner's
-Mac-only list `lab/.data/refs-full/references-audio-README.md` (git-ignored, beside `manifest.tsv`).
+Files per rhythm, by the YouTube id at the end of each file name: the list is in the
+private list `cloud/refs-full/references-audio-README.md` (ignored by Git, beside `manifest.tsv`).
