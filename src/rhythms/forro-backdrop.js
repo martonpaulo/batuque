@@ -1,17 +1,23 @@
 // The forró background, drawn in place of the maracatu kaleidoscope (src/background.js calls it).
 // Circular, coming out of the wheel: a dusk sky whose warm light shrinks toward the wheel as the show
 // goes on (saudade is light leaving), a sanfona bellows that opens and closes once per bar around the
-// wheel, and bandeirinhas thrown outward by the zabumba's low head. The night is never still (#63):
-// the bellows open wider the busier the music is and their pleats travel round on the energy clock,
-// the warm light leans out and back with them, and sparks of the fogueira rise from the wheel all
-// the time, more of them and faster as the trio fills.
-// It depends only on the show position and the hits, never on earlier frames. Flash safety (WCAG
-// 2.3.1): nothing changes brightness in a beat; the pulse is motion (the bellows, the flags and the
-// sparks), and each flag or spark covers far less than a quarter of a 10° field. Every viewer
-// sees the same motion (#78).
+// wheel, and bandeirinhas thrown outward by the zabumba's low head. Around them, the sertão and a
+// dance hall (#83): the heat of the sertão rises off the wheel in slow warm bands that travel out to
+// the stage's edges; the rough plaster of a sala de reboco, a grain lit by the warm light, sways to
+// and fro with the couples' steps; and couples dance round the hall, each pair turning about itself,
+// stepping two to one side and two to the other in every bar, the whole roda going round on the
+// energy clock. The night is never still (#63): the bellows open wider the busier the music is and
+// their pleats travel round on the energy clock, the warm light leans out and back with them, sparks
+// of the fogueira rise from the wheel all the time, and the heat, the plaster and the couples show
+// more and move faster as the trio fills.
+// It depends only on the show position, the energy, its clock and the hits, never on earlier frames.
+// Flash safety (WCAG 2.3.1): nothing changes brightness in a beat; the pulse is motion (the bellows,
+// the flags, the sparks and the couples), the heat's bands pass a place at most about once a second
+// and change it little, and each flag, spark or dancer covers far less than a quarter of a 10° field.
+// Every viewer sees the same motion (#78).
 
-import { FORRO } from '../theme.js';
-import { hash } from '../util.js';
+import { alphaOf, FORRO } from '../theme.js';
+import { clipAround, hash, lerp } from '../util.js';
 
 const TAU = Math.PI * 2;
 // The wheel's outer edge in wheel radii: its step numbers end there (src/scope.js: VIEWBOX_RADIUS /
@@ -67,6 +73,67 @@ const FLAGS = {
   perHit: 3,
   seedScale: 1000,
 };
+// The heat of the sertão (#83): warm bands `spacing` wheel radii apart leave the rim and travel out to
+// the farthest corner, `speed` bands per second of the energy clock and `drift` more a bar, so the air
+// shimmers in the breque's silence too, as bright as `calm` of `alpha` in silence and all of it at
+// full energy; as the night comes over the show the heat leaves, to `dusk` of it at the end.
+// `stops`: gradient stops per band, so a band is round. A band passes a place in about a second.
+const HEAT = { spacing: 0.75, speed: 0.5, drift: 0.45, alpha: 0.5, calm: 0.45, dusk: 0.6, stops: 8, colour: FORRO.ember };
+// The plaster of the sala de reboco: `count` grains of `size` CSS px (to `sizes` more), scattered
+// from the rim (`from`) to the farthest corner, brightest near the warm light and fading by `fade`
+// at the corner. The wall sways `sway` radians each way with the couples' steps, wider with the
+// energy, and drifts `drift` radians a second of the energy clock. Drawn once into a sprite.
+const PLASTER = {
+  count: 6000,
+  size: 0.8,
+  sizes: 1.6,
+  from: 1.3,
+  alpha: 0.34,
+  calm: 0.8,
+  dusk: 0.3, // as the warm light leaves over the show, the wall dims to this much of it
+  fade: 0.3,
+  sway: 0.05,
+  drift: 0.02,
+  colours: [FORRO.paper, FORRO.leather, FORRO.flame],
+  seed: 4410,
+};
+// The couples of the salão: `count` pairs come onto the floor at the wheel's edge (`from` wheel
+// radii) and dance out across the hall to a new place at the stage's edge on each pass, `rate` passes
+// a second of the energy clock (to `rates` more), `few` of them in silence and all at full energy. A
+// pair's partners stand `apart` wheel radii from their middle and are soft discs of `size` wheel
+// radii; a pair turns half round in a bar and steps `step` wheel radii to one side in the bar's first
+// half and back in its second. It fades in over `fadeIn` of a pass and out over the last `fadeOut`.
+const COUPLES = {
+  count: 18,
+  few: 0.7,
+  from: 1.42, // a partner stays outside the night under the wheel: WHEEL_EDGE + apart + size
+  rate: 0.09,
+  rates: 0.6,
+  apart: 0.1,
+  size: 0.09,
+  step: 0.1,
+  turn: 0.5,
+  alpha: 0.85,
+  calm: 0.6,
+  fadeIn: 0.12,
+  fadeOut: 0.25,
+  ladies: [FORRO.red, FORRO.flame, FORRO.teal], // the chita dresses
+  gent: FORRO.leather, // the leather hat and the shirt in lamplight
+  seed: 8317,
+  draws: 5,
+};
+const SPRITE = 64; // px: a dancer's disc, drawn once per colour
+// Top to bottom, how much of the night covers the stage, so the title and the lanes stay readable:
+// lighter at the bottom than the stage's own (src/background.js), so the heat, the plaster and the
+// couples show faintly behind the readout and the lanes (#83).
+const VIGNETTE_STOPS = [
+  [0, 0.85],
+  [0.12, 0.45],
+  [0.26, 0],
+  [0.52, 0],
+  [0.66, 0.7],
+  [1, 0.88],
+];
 
 function sky(ctx, { width, height, centreX, centreY, scopeRadius }, dusk, lean) {
   ctx.fillStyle = FORRO.night;
@@ -153,6 +220,137 @@ function sparks(ctx, { centreX, centreY, scopeRadius, dpr }, flow, amount) {
   ctx.globalAlpha = 1;
 }
 
+/** The distance from the wheel's centre to the stage's farthest corner. */
+const farthestOf = ({ width, height, centreX, centreY }) => Math.hypot(Math.max(centreX, width - centreX), Math.max(centreY, height - centreY));
+
+/** The heat of the sertão: warm bands leaving the rim at `position` (bars) and `flow`, as bright as `glow` (0 to 1). */
+function heat(ctx, frame, position, flow, glow) {
+  const { width, height, centreX, centreY, scopeRadius } = frame,
+    inner = scopeRadius * WHEEL_EDGE,
+    outer = farthestOf(frame),
+    bands = (outer - inner) / (scopeRadius * HEAT.spacing),
+    phase = flow * HEAT.speed + position * HEAT.drift,
+    gradient = ctx.createRadialGradient(centreX, centreY, inner, centreX, centreY, outer),
+    stops = Math.ceil(bands * HEAT.stops);
+  for (let k = 0; k <= stops; k++) {
+    const offset = k / stops,
+      wave = 0.5 - 0.5 * Math.cos((offset * bands - phase) * TAU),
+      // no band at the rim itself: it rises out of the night under the wheel's numbers
+      rise = Math.min(1, offset * HEAT.stops);
+    gradient.addColorStop(offset, alphaOf(HEAT.colour, (HEAT.alpha * glow * wave * rise).toFixed(3)));
+  }
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+}
+
+// The sprites the plaster and the dancers are drawn from, made on first use: the plaster for each
+// canvas size, a dancer's disc for each colour. shortcut: with no OffscreenCanvas (Node's tests) the
+// plaster is not drawn and a dancer is filled with its own gradient; drop it once the tests have a canvas.
+let plasterSprite = null;
+const discs = new Map();
+const canDrawSprites = () => typeof OffscreenCanvas === 'function';
+
+/** The plaster's grains round the wheel, in a square sprite as wide as twice the farthest corner. */
+function plasterOf(frame) {
+  const { scopeRadius, dpr } = frame,
+    half = Math.ceil(farthestOf(frame)),
+    key = `${half} ${scopeRadius} ${dpr}`;
+  if (plasterSprite?.key === key) return plasterSprite.canvas;
+  const canvas = new OffscreenCanvas(half * 2, half * 2),
+    sprite = canvas.getContext('2d');
+  for (let i = 0; i < PLASTER.count; i++) {
+    const seed = PLASTER.seed + i * 3,
+      a = hash(seed) * TAU,
+      // even over the area: the square root of a uniform draw
+      out = Math.sqrt(lerp((PLASTER.from * scopeRadius) ** 2, half ** 2, hash(seed + 1))),
+      far = (out - PLASTER.from * scopeRadius) / (half - PLASTER.from * scopeRadius);
+    sprite.globalAlpha = PLASTER.alpha * (1 - PLASTER.fade * far) * (0.4 + 0.6 * hash(seed + 2));
+    sprite.fillStyle = PLASTER.colours[i % PLASTER.colours.length];
+    sprite.beginPath();
+    sprite.arc(half + Math.cos(a) * out, half + Math.sin(a) * out, (PLASTER.size + PLASTER.sizes * hash(seed + 2)) * dpr, 0, TAU);
+    sprite.fill();
+  }
+  plasterSprite = { key, canvas };
+  return canvas;
+}
+
+/** The plaster, turned `angle` radians round the wheel, as visible as `glow` (0 to 1). */
+function plaster(ctx, frame, angle, glow) {
+  if (!canDrawSprites()) return;
+  const sprite = plasterOf(frame),
+    half = sprite.width / 2;
+  ctx.save();
+  ctx.globalAlpha = glow;
+  ctx.translate(frame.centreX, frame.centreY);
+  ctx.rotate(angle);
+  ctx.drawImage(sprite, -half, -half);
+  ctx.restore();
+}
+
+const discGradient = (ctx, colour, x, y, radius) => {
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  gradient.addColorStop(0, alphaOf(colour, 1));
+  gradient.addColorStop(0.7, alphaOf(colour, 0.9));
+  gradient.addColorStop(1, alphaOf(colour, 0));
+  return gradient;
+};
+
+/** A dancer: a soft disc of `colour`, `radius` wide, at (x, y). */
+function dancer(ctx, colour, x, y, radius) {
+  if (!canDrawSprites()) {
+    ctx.fillStyle = discGradient(ctx, colour, x, y, radius);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, TAU);
+    ctx.fill();
+    return;
+  }
+  if (!discs.has(colour)) {
+    const canvas = new OffscreenCanvas(SPRITE, SPRITE),
+      sprite = canvas.getContext('2d');
+    sprite.fillStyle = discGradient(sprite, colour, SPRITE / 2, SPRITE / 2, SPRITE / 2);
+    sprite.fillRect(0, 0, SPRITE, SPRITE);
+    discs.set(colour, canvas);
+  }
+  ctx.drawImage(discs.get(colour), x - radius, y - radius, 2 * radius, 2 * radius);
+}
+
+/** How far from the wheel's centre the stage's edge is at `angle`. */
+function edgeOf({ width, height, centreX, centreY }, angle) {
+  const dx = Math.cos(angle),
+    dy = Math.sin(angle),
+    across = dx > 0 ? (width - centreX) / dx : dx < 0 ? -centreX / dx : Infinity,
+    down = dy > 0 ? (height - centreY) / dy : dy < 0 ? -centreY / dy : Infinity;
+  return Math.min(across, down);
+}
+
+/** The couples at `position` (bars) and `flow`: `amount` of them (0 to 1), stepping `step` of their full step. */
+function couples(ctx, frame, position, flow, amount, step) {
+  const { centreX, centreY, scopeRadius } = frame,
+    dancing = COUPLES.count * lerp(COUPLES.few, 1, amount),
+    // two steps to one side in the bar's first half, two to the other in its second
+    side = Math.sin((position % 1) * TAU) * COUPLES.step * step * scopeRadius,
+    radius = COUPLES.size * scopeRadius;
+  for (let i = 0; i < Math.ceil(dancing); i++) {
+    const seed = COUPLES.seed + i * COUPLES.draws,
+      turns = hash(seed) + flow * COUPLES.rate * (1 + COUPLES.rates * hash(seed + 1)),
+      way = turns % 1,
+      // each pass heads for a new place at the stage's edge, so the couples fill its long reaches too
+      place = seed + 2 + Math.floor(turns) * COUPLES.seed,
+      a = Math.atan2(hash(place + 1) * frame.height - centreY, hash(place) * frame.width - centreX),
+      out = lerp(scopeRadius * COUPLES.from, edgeOf(frame, a), way),
+      // the middle of the pair, stepped across its way
+      x = centreX + Math.cos(a) * out - Math.sin(a) * side,
+      y = centreY + Math.sin(a) * out + Math.cos(a) * side,
+      turn = (position * COUPLES.turn + hash(seed + 3)) * TAU,
+      dx = Math.cos(turn) * COUPLES.apart * scopeRadius,
+      dy = Math.sin(turn) * COUPLES.apart * scopeRadius;
+    ctx.globalAlpha = COUPLES.alpha * lerp(COUPLES.calm, 1, amount) * Math.min(1, dancing - i, way / COUPLES.fadeIn, (1 - way) / COUPLES.fadeOut);
+    dancer(ctx, COUPLES.ladies[Math.floor(hash(seed + 4) * COUPLES.ladies.length)], x + dx, y + dy, radius);
+    dancer(ctx, COUPLES.gent, x - dx, y - dy, radius);
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** One frame of the forró background: `frame` is the canvas geometry plus `position` (bars), `totalBars`, the recent hits, and the music's `energy` and energy clock `flow`. */
 export function drawForroBackdrop(ctx, frame) {
   const { position, totalBars, recent } = frame,
@@ -161,9 +359,30 @@ export function drawForroBackdrop(ctx, frame) {
   // the bellows open on the bar's first half and close on its second, wider the busier the music is
   const depth = BELLOWS.depth * (BELLOWS.calm + (BELLOWS.full - BELLOWS.calm) * energy),
     breath = Math.sin((position % 1) * TAU);
-  sky(ctx, frame, Math.min(1, position / totalBars), SKY.lean * energy * breath);
+  const dusk = Math.min(1, position / totalBars);
+  sky(ctx, frame, dusk, SKY.lean * energy * breath);
+  heat(ctx, frame, position, flow, lerp(HEAT.calm, 1, energy) * lerp(1, HEAT.dusk, dusk));
+  // the hall, its plaster and its couples stay off the title and the readout (#87)
+  ctx.save();
+  clipAround(ctx, frame.width, frame.height, frame.words);
+  plaster(
+    ctx,
+    frame,
+    PLASTER.sway * lerp(PLASTER.calm, 1, energy) * breath + flow * PLASTER.drift,
+    lerp(PLASTER.calm, 1, energy) * lerp(1, PLASTER.dusk, dusk),
+  );
+  couples(ctx, frame, position, flow, energy, energy);
+  ctx.restore();
   // they open wider with the energy, and close no further than `depth`: the pleats stay outside the wheel's numbers
   bellows(ctx, frame, Math.max(-BELLOWS.depth, depth * breath), flow * BELLOWS.travel);
   sparks(ctx, frame, flow, energy);
   flags(ctx, frame, recent);
+}
+
+/** Darken top and bottom, where the title and the lanes sit, in the forró's night. */
+export function drawForroVignette(ctx, { width, height }) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, height);
+  for (const [stop, alpha] of VIGNETTE_STOPS) gradient.addColorStop(stop, alphaOf(FORRO.night, alpha));
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
 }

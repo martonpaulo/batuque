@@ -157,8 +157,40 @@ The zabumba leads the timing; the triângulo's off-beat sixteenths sit about 10 
   and 1440 x 900, the faintest wheel mark (an off-beat number) keeps 3.97:1 against what is behind
   it, and the sanfona's red dots 4.08:1 against the face; with the light at the rim, they fell to
   1.4:1 and 2.6:1.
+- **The sertão and a dance hall** ([#83](https://github.com/martonpaulo/batuque/issues/83)). The
+  owner found the forró's stage still beside the maracatu's and asked for the sertão, a sala de
+  reboco (a hall with rough plastered walls) and couples dancing. The measure is the share of the
+  picture that moves (`node lab/motion.mjs`, a phone's window, three seconds in the middle of each
+  scene): the maracatu moves in 61 % to 87 %, the forró moved in 17 % to 27 %, and its change
+  followed the energy with r = 0.90. The forró keeps the night under its wheel and its graphics,
+  25.5 % of a phone's stage, so its target is 45 % in every scene, the maracatu's calmest scene
+  over the rest of the picture. What moves now, and what drives it:
+  - **The heat of the sertão**: slow warm bands in the bonfire's ember rise off the wheel's edge and
+    travel out to the stage's corners, faster as the trio fills (the energy clock) and a little
+    every bar, so the air shimmers in the breque's silence too; they glow brighter with the energy
+    and fade as the night comes over the show. A band passes a place in about a second.
+  - **The plaster of the sala de reboco**: a grain of cordel paper, leather and flame specks round
+    the wheel, the wall lit by the warm light. It sways to one side in the first half of each bar
+    and back in the second, with the couples' steps, wider as the trio fills, drifts slowly round on
+    the energy clock, and dims as the warm light leaves over the show.
+  - **The couples of the salão**: pairs of soft discs, a lady in the sanfona's red, the flame or
+    the faded teal (the chita dresses) and a gentleman in leather, come onto the floor at the
+    wheel's edge and dance out across the hall on the energy clock. Each pair turns half round in a
+    bar and steps two to one side and two to the other, as the forró's basic step does; more pairs
+    dance, and brighter, as the trio fills.
+  - The night at the bottom, under the readout and the lanes, covers 70 % to 88 % of the picture
+    (82 % to 95 % on the stage's own), so the heat, the plaster and the couples show faintly there.
+    The hall, its plaster and its couples stay off the title and the readout
+    ([#87](https://github.com/martonpaulo/batuque/issues/87)); nothing is drawn under the wheel but
+    the night.
+
+  Measured after the change: 50 % to 60 % (52 % to 60 % over whole scenes at a phone's window,
+  49 % to 60 % at a desktop's over three seconds), and the change follows the energy with r = 0.97 (0.90 before); no
+  10° field flashes. `tests/forro.test.js` keeps a floor of 43 % over a shorter window. The plaster
+  and the dancers are drawn from cached sprites; a background frame on a phone's canvas takes
+  22 ms in headless Chromium (7 ms before), where the maracatu's whole frame takes 59 ms.
 - **Flash safety (WCAG 2.3.1).** The background changes no brightness on the beat. The pulse is motion: the
-  wheel's hand, the bellows and the flags. The show's own graphics do light on a stroke, in small
+  wheel's hand, the bellows, the flags and the couples' steps; the heat's bands change a place slowly. The show's own graphics do light on a stroke, in small
   parts: the largest, a head of the zabumba, is 1.4 % of the main square, and the fastest, one
   button of the jogo de fole on every sixteenth (6.7 a second), is 0.1 % of it, both far under the
   quarter of the central field a flash needs. The measure that

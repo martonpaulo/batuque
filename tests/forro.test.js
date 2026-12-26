@@ -2,11 +2,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
+import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { meterOf } from '../src/music.js';
 import { FORRO_PE_DE_SERRA as FORRO, FORRO_PIECES } from '../src/rhythms/forro.js';
 import { FORRO_GRAPHICS, keysBetween, pressLight, soundingAt } from '../src/rhythms/forro-graphics.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
+import { openBrowser } from './support/browser.js';
 
 const show = createShow(FORRO);
 const { WRITTEN, PARTS, CHORDS, MODE, LEADING_NOTE, PATTERNS, TOKEN, midiOf, thirdBelow } = FORRO_PIECES;
@@ -429,6 +431,79 @@ test('the background moves within a bar: the bellows breathe', () => {
     moving.some(frame => frame !== moving[0]),
     'the bellows breathe',
   );
+});
+
+// #83: in the page the couples are drawn from sprites. A sprite canvas that records nothing stands in
+// for OffscreenCanvas, which Node lacks.
+const HALL = { width: 400, height: 800, centreX: 200, centreY: 330, scopeRadius: 120, dpr: 1 };
+const NIGHT_EDGE = 1.21; // wheel radii: forro-backdrop.js WHEEL_EDGE, where the night under the wheel ends
+/** Every sprite the background draws in a frame at `position` with `energy`: { x, y, size } of its middle. */
+function spritesAt(position, energy) {
+  const sprites = [];
+  const saved = globalThis.OffscreenCanvas;
+  globalThis.OffscreenCanvas = class {
+    constructor(width, height) {
+      Object.assign(this, { width, height });
+    }
+    getContext() {
+      return new Proxy({}, { get: (_target, key) => (key.startsWith('create') ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
+    }
+  };
+  const ctx = new Proxy(
+    {
+      drawImage: (image, x, y, width = image.width) => sprites.push({ x: x + width / 2, y: y + width / 2, size: width }),
+    },
+    {
+      get: (target, key) => target[key] ?? (key.startsWith('create') ? () => ({ addColorStop: () => {} }) : () => {}),
+      set: () => true,
+    },
+  );
+  try {
+    FORRO.background.create({}).draw(ctx, { ...HALL, position, totalBars: show.TOTAL_BARS, recent: [], energy, flow: show.flowAt(position) });
+  } finally {
+    globalThis.OffscreenCanvas = saved;
+  }
+  return sprites;
+}
+
+test('couples dance in the hall from the wheel’s edge out, more of them as the trio fills, never under the wheel', () => {
+  const dancers = sprites => sprites.filter(sprite => sprite.size < HALL.scopeRadius); // the plaster is one sprite as wide as the stage
+  let innermost = Infinity;
+  for (let position = 0; position < show.TOTAL_BARS; position += 0.37)
+    for (const sprite of dancers(spritesAt(position, 1)))
+      innermost = Math.min(innermost, Math.hypot(sprite.x - HALL.centreX, sprite.y - HALL.centreY) - sprite.size / 2);
+  assert.ok(
+    innermost >= HALL.scopeRadius * NIGHT_EDGE,
+    `a dancer reaches ${(HALL.scopeRadius * NIGHT_EDGE - innermost).toFixed(1)} px into the night under the wheel`,
+  );
+  const BAR = 40;
+  assert.ok(dancers(spritesAt(BAR, 1)).length > dancers(spritesAt(BAR, 0)).length, 'more couples dance at full energy');
+  assert.equal(dancers(spritesAt(BAR, 0)).length % 2, 0, 'the dancers come in pairs');
+  assert.equal(spritesAt(BAR, 0).filter(sprite => sprite.size >= HALL.scopeRadius).length, 1, 'the plaster is drawn');
+});
+
+// #83: the owner found the forró's stage still beside the maracatu's, whose calmest scene moves in 61 %
+// of the picture. The forró keeps the night under its wheel and graphics, a quarter of a phone's stage
+// (25.5 %), so its target is 45 % in every scene (61 % of the rest); measured through the page with the
+// motion lab, as a viewer sees it. Half the lab's default window per scene keeps the test short, hence
+// the small margin under the target.
+const MOVING_FLOOR = 0.43;
+const SECONDS_PER_SCENE = 1.5;
+test('every scene of the forró moves in nearly half of the picture, inside the flash limit', async () => {
+  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
+  try {
+    const rows = await measureShow(browser, server.url, FORRO.id, { seconds: SECONDS_PER_SCENE }, () => {});
+    assert.deepEqual(
+      rows.map(row => row.id),
+      show.SCENES.map(scene => scene.id),
+    );
+    for (const row of rows) {
+      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
+      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
+    }
+  } finally {
+    await close();
+  }
 });
 
 // The trio answers its basic bar in every second bar, so a row of strokes drawn from the basic bar is

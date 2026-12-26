@@ -6,7 +6,7 @@
 // Choices and their reasons: docs/rhythms/forro.md.
 import { BETWEEN, label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
 import { FORRO } from '../theme.js';
-import { drawForroBackdrop } from './forro-backdrop.js';
+import { drawForroBackdrop, drawForroVignette } from './forro-backdrop.js';
 import { createForroGraphics, FORRO_GRAPHICS } from './forro-graphics.js';
 import { straightMeter } from './meter.js';
 import { lilt, midiOf, recordedChoices, studioSounds, takes } from './studio-kit.js';
@@ -852,7 +852,7 @@ export const FORRO_PE_DE_SERRA = {
   sounds: studioSounds(STUDIO, SOUND_CHOICES, 'final'), // its first bar: every instrument plays its basic part
   scenes: SCENE_LIST,
   looks: SCENE_LOOKS,
-  background: { create: () => ({ draw: drawForroBackdrop }) },
+  background: { create: () => ({ draw: drawForroBackdrop, vignette: drawForroVignette }) },
   readout,
   waves: null,
   copy: COPY,
