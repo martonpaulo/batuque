@@ -13,6 +13,7 @@ import { midiOf } from '../src/rhythms/studio-kit.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
 import { COLORS } from '../src/theme.js';
+import { readWav } from '../tools/audio-file.mjs';
 import { assertMotionFloor } from './support/motion-floor.js';
 
 const show = createShow(BREGA);
@@ -224,6 +225,49 @@ test('every note plays a take within five semitones, never the same take twice i
       if (pool.length > 1 && !first.only) assert.ok(!last[event.voice]?.includes(first.file), `${event.voice} repeats ${first.file} at step ${step}`);
       last[event.voice] = event.sources.map(source => source.file);
     }
+});
+
+// What made the guitar strange (#80), each measured on the guitar alone (docs/rhythms/brega.md, The guitar): takes that opened
+// with 22 to 90 ms of near silence, stopped and held notes in one phrase, no brightness, notes retuned by up to five
+// semitones and a chorus that bent the pitch by 40 cents.
+test('the guitar speaks at its pick, rings, stays bright and near its takes, and its chorus is no wobble', () => {
+  const PICK_MS = 5,
+    RING_DB = -8, // 0.2 s after the pick; a stopped note is 16 dB down or more
+    BRIGHT_HZ = 1200, // the spectrum's root mean square frequency; the old takes read 410 to 990
+    NEAR = 2.1, // semitones, with the takes' own tuning
+    FAR = 4.1,
+    BEND_CENTS = 15;
+  const { release, chorus } = BREGA.sounds.studio.voices.guitarra;
+  const rms = samples => Math.sqrt(samples.reduce((sum, value) => sum + value ** 2, 0) / samples.length);
+  const masters = {};
+  const read = file => {
+    const { samples, rate } = readWav(soundPath(file, '.wav')),
+      peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0),
+      pick = samples.findIndex(value => Math.abs(value) > 0.2 * peak);
+    const level = seconds => rms(samples.slice(pick + Math.round(seconds * rate), pick + Math.round((seconds + 0.03) * rate)));
+    const slope = samples.slice(1).map((value, i) => value - samples[i]);
+    return {
+      seconds: samples.length / rate,
+      pickMs: (pick / rate) * 1000,
+      ringDb: 20 * Math.log10(level(0.2) / level(0)),
+      brightHz: (rate / Math.PI) * Math.asin(rms(slope) / rms(samples) / 2),
+    };
+  };
+  const retunes = [];
+  for (const event of [...planStudio(BREGA, show, DEFAULTS).values()].flat().filter(each => each.voice === 'guitarra'))
+    for (const { file, rate } of event.sources) {
+      masters[file] ??= read(file);
+      retunes.push(Math.abs(Math.log2(rate) * 12));
+      assert.ok(masters[file].seconds / rate > event.length + release / 3, `${file} ends before a note of ${event.length.toFixed(2)} s`);
+    }
+  for (const [file, { pickMs, ringDb, brightHz }] of Object.entries(masters)) {
+    assert.ok(pickMs <= PICK_MS, `${file} is silent for ${pickMs.toFixed(1)} ms`);
+    assert.ok(ringDb >= RING_DB, `${file} falls ${ringDb.toFixed(1)} dB in 0.2 s`);
+    assert.ok(brightHz >= BRIGHT_HZ, `${file} is dark: ${brightHz.toFixed(0)} Hz`);
+  }
+  assert.ok(Math.max(...retunes) <= FAR, `a note is retuned by ${Math.max(...retunes).toFixed(1)} semitones`);
+  assert.ok(retunes.filter(semitones => semitones > NEAR).length < retunes.length / 20, 'too many notes far from their takes');
+  assert.ok(1200 * Math.log2(1 + 2 * Math.PI * chorus.rate * chorus.depth) <= BEND_CENTS, 'the chorus bends the pitch too far');
 });
 
 test('the drums stay on the grid and the players drift; the same plan every time', () => {

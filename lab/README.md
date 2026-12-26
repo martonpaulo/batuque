@@ -74,6 +74,9 @@ lab/.data/venv/bin/python lab/cell.py out/full.wav                      # where 
 lab/.data/venv/bin/python lab/cell.py selftest
 lab/.data/venv/bin/python lab/mix.py rhythm forro out/full.wav          # loudness, band shares, width and the level between strokes, beside its references
 lab/.data/venv/bin/python lab/mix.py selftest
+lab/.data/venv/bin/python lab/part.py takes brega guitarra                 # one part alone: when its takes speak, their tuning, ring and brightness, how far they are retuned
+lab/.data/venv/bin/python lab/part.py pitched brega                         # the pitched layer of the references, for an instrument with no stem
+lab/.data/venv/bin/python lab/part.py selftest
 lab/.data/venv/bin/python lab/drop.py out/tutti.wav 9.14                   # how it enters a drop at that second: the windows after it against the body before
 lab/.data/venv/bin/python lab/drop.py selftest
 python lab/analyze.py one out/full.wav forro   # similarity, bands, stems, width, density, aesthetics
@@ -94,6 +97,8 @@ python lab/analyze.py refs                     # the references scored against t
 | `cell.py`                   | Where a listener's pulse falls: the beat with no tracker, each band's repeat at it    |
 | `mix.py`                    | A recording's production facts with no model, and a render against its references     |
 | `drop.py`                   | How a recording enters a drop: the level of short windows after it against its body   |
+| `part.py`                   | One part's takes read alone, and the pitched layer of a mix where no stem exists      |
+| `plan.mjs`                  | The notes a voice of a show plays, with their takes, for `part.py`                    |
 | `full-spans.json`           | The spans that are music in a recording that holds several songs, or some talk        |
 | `reference-sections.txt`    | `sections.py rhythm` over every counted full recording, as measured on 2026-11-28     |
 | `reference-pulse.txt`       | `sections.py pulse` over every counted full recording, as measured on 2026-11-28      |
