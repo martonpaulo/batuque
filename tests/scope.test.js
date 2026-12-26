@@ -59,11 +59,12 @@ const HALF = 135, // src/scope.js VIEWBOX_RADIUS: half the wheel's box, in its o
   HAND_TIP = 115.4, // the furthest mark of a wheel with no numbers
   NUMBER_EDGE = 126; // and with them: their middle at 121, half a two-figure number wide
 
-// #82, #83: the wheel moves as a whole with the show, by the position alone, so the export matches
+// #82, #83, #85: the wheel moves as a whole with the show, by the position alone, so the export matches
 // playback, and it never leaves the box it stands in: the title over it and the readout beside it stay clear.
 for (const { id, bars, edge, sway } of [
   { id: 'coco', bars: [8, 60, 104], edge: NUMBER_EDGE, sway: { shift: 0.02, rotate: 0 } },
   { id: 'forro', bars: [8, 40, 70], edge: HAND_TIP, sway: { shift: 0.025, rotate: 4 } },
+  { id: 'brega', bars: [4, 20, 40], edge: HAND_TIP, sway: { shift: 0.03, rotate: 5 } },
 ])
   test(`the wheel of the ${id} moves with its bar, inside its own box, the same in any order`, async () => {
     const page = await open(id);

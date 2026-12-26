@@ -48,7 +48,6 @@ const isPublished = () => document.documentElement.hasAttribute('data-published'
 // the report link carries the deployed commit, which tools/build-site.mjs puts on every module's URL as `?v=`
 $('report').href = reportUrl({ version: new URL(import.meta.url).searchParams.get('v') ?? '', system: navigator.userAgent });
 const volume = initialVolumes(DESKTOP); // each instrument's level: the player, the wheel and the lanes read it
-const scope = createScope($('scope'), volume);
 $('scope').setAttribute('aria-label', COPY.wheel); // the rhythm's own number of steps
 stage.setAttribute('aria-label', COPY.stage); // the page is one file for every rhythm
 const readout = createReadout($('read'), volume);
@@ -62,6 +61,7 @@ const labelPixels = () => parseFloat(getComputedStyle($('hBar').parentElement.pa
 const graphic = RHYTHM.graphics ? RHYTHM.graphics.create($('graphic'), { voices: VOICES, copy: COPY, volume, labelPixels, hitsInBar }) : null;
 stage.classList.toggle('has-graphic', graphic !== null);
 stage.classList.add('grouped'); // the readout's blocks stand apart as groups, in every show (styles.css, #77)
+const scope = createScope($('scope'), volume, graphic?.wheelMotion); // graphics that sway give the wheel beside them their sway (#85)
 const mainSquare = graphic ? $('graphic') : $('scopeBox'); // what the background is centred on
 const key = createKey($('key'), volume);
 

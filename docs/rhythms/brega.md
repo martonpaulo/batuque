@@ -218,7 +218,7 @@ Tried and measured on the chorus, not kept:
     as the energy; when the band thins, as in the breque, they come into focus.
   - **The sway**: the lights and the dust turn round the wheel one way in the first half of each
     bar and back in the second, wider as the band fills, as a slightly drunk listener sees the
-    room. The halo, the rings and the wheel stay centred.
+    room. The halo and the rings stay centred.
   - The lower vignette, under the readout and the lanes, darkens 74 % to 90 % of the picture
     (82 % to 95 % before), so the lights show faintly behind them.
 
@@ -227,8 +227,22 @@ Tried and measured on the chorus, not kept:
   and the change follows the energy with r = 0.66 (0.53 before); no cell flashes more than three
   times in a second and no 10° field flashes. `tests/brega.test.js` keeps a floor of 45 % over a
   shorter window. The lights are drawn from a few cached sprites: a gradient per light and frame
-  made the frame three times slower. The wheel and the chord chart do not sway: the readout, the
-  chart and the lanes are read while they play.
+  made the frame three times slower. The readout and the lanes do not sway: they are read while they
+  play.
+- **The wheel and the graphics sway with the room**
+  ([#85](https://github.com/martonpaulo/batuque/issues/85)), in time with the lights behind them:
+  one way in the first half of each bar, back in the second, upright on the bar line.
+  - The wheel leans 5° and steps 3 % of its width, and each bumbo of the xacumbum swells it 5 %, by the
+    stroke's velocity, fading while the drum rings (0.3 s).
+  - The drum kit leans 2° round its own middle. The chord chart is read while it plays, so it only
+    slides, 0.8 % of the main square, and stays level; the names of the two groups stay still.
+
+  All of it depends on the show position only, and `SWAY` in `src/rhythms/brega-graphics.js` holds
+  every distance. Each stays inside its own box or the main circle, and the kit clear of its label.
+  Measured alone with `node lab/motion.mjs brega --wheel`: the wheel moves in 23 %, in the breque, to
+  31 % of its square (18 % to 20 % before; the maracatu's in 19 % to 24 %), the graphics in 17 % to 26 %
+  of theirs (5 % to 15 % before). `tests/scope.test.js` holds how far the wheel sways, and
+  `tests/brega.test.js` keeps a floor of both.
 - Flash safety: the bloom is the only bright change, six in the show, at least four bars apart
   (one per 7 s at most, far under WCAG 2.3.1's three per second); the lights glide and swell
   slowly. Nothing is drawn under the

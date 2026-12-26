@@ -2,7 +2,8 @@
 // bar of the scene with the chord that sounds lit, and the drum kit seen from above, each piece lit
 // while its stroke rings. Both are functions of the show position: `build` draws a scene's cells and
 // `update` reads the bar and the strokes that just sounded. Nothing here has a clock of its own, so
-// the video export matches playback (docs/product.md, Constraints).
+// the video export matches playback (docs/product.md, Constraints). The kit and the wheel beside the
+// readout sway as one with the bar behind them (#85): the sway is here because both take it.
 
 import { setAttr, svgElement } from '../dom.js';
 import { createGraphicImage, DECIMALS, DIM, fillAt, LABEL_SIZE, lightOf, OUTLINE, room, VIEW, WAITING } from '../graphics.js';
@@ -41,11 +42,28 @@ const OPEN_RING_GAP = 1.6; // the chimbal's second ring, outside its edge
 const PIECE_STROKE = 0.5;
 const NAME_HALO = 0.7; // a light name keeps a rim of the ground's colour, so it reads on a fill that is filling or fading
 export const SWELL = 0.07; // a lit piece grows by this share
+// The sway of a slightly drunk listener (#85), in time with the room behind (SWAY in
+// brega-background.js): one way in the first half of each bar, back in the second, upright on the bar
+// line. The kit leans round its own middle; the wheel leans more, as it is smaller, and steps `shift`
+// of its width. The chord chart is read while it plays, so it only slides, `slide` units, and stays level.
+export const SWAY = { kit: 2, middle: [48, 70], slide: 0.8, wheel: 5, shift: 0.03 };
+const WHEEL_SWELL = 0.05; // the wheel grows by this share on a bumbo and settles while the drum rings
 const CELL_STROKE = 0.4;
 const CELL_FILL = 0.16; // the lit cell's fill, of the accent
 
 /** The kit piece a hit sounds on: the tom of its tone, else the piece of its voice. */
 export const pieceOf = (voice, tone) => KIT_PIECES.find(piece => piece.voice === voice && (piece.tone === undefined || piece.tone === tone))?.id ?? null;
+
+/** How far the bar sways at `position` (bars): -1 to 1, none on the bar line. */
+const swayAt = position => Math.sin((position % 1) * 2 * Math.PI);
+
+/** The wheel's motion beside the graphics (src/scope.js `motion`): their sway, and a soft swell on each bumbo among the `recent` hits. */
+export function bregaWheelMotion(position, recent) {
+  const sway = swayAt(position),
+    { voice, ring } = KIT_PIECES.find(piece => piece.id === 'bumbo'),
+    swell = Math.max(0, ...recent.filter(h => h.voice === voice).map(h => h.hit.velocity * lightOf(h.age, ring) ** 2));
+  return { rotate: SWAY.wheel * sway, scale: 1 + WHEEL_SWELL * swell, shift: SWAY.shift * sway };
+}
 
 /** Where each of `count` cells sits: [x, y] of its top left corner, rows of four, centred. */
 export function cellPlaces(count) {
@@ -110,6 +128,7 @@ export function createBregaGraphics(element, { voices, copy, symbolAt, labelPixe
     scene = null;
   return {
     resize,
+    wheelMotion: bregaWheelMotion,
     /** Draw the cells of a scene: one a bar that holds a chord or a rest; a scene with no chord draws none. */
     build(next) {
       scene = next;
@@ -146,7 +165,10 @@ export function createBregaGraphics(element, { voices, copy, symbolAt, labelPixe
     },
     /** `position`: bars on the timeline; `heard`: the strokes that just sounded, each with its `age` in seconds. */
     update(position, heard) {
-      const barInScene = Math.floor(position) - scene.start;
+      const barInScene = Math.floor(position) - scene.start,
+        sway = swayAt(position);
+      setAttr(chart, 'transform', `translate(${(SWAY.slide * sway).toFixed(DECIMALS)} 0)`);
+      setAttr(kit, 'transform', `rotate(${(SWAY.kit * sway).toFixed(DECIMALS)} ${SWAY.middle.join(' ')})`);
       cells.forEach(({ group, box }, i) => {
         const now = i === barInScene;
         setAttr(group, 'opacity', now ? '1' : String(WAITING));

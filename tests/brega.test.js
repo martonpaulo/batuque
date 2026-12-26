@@ -8,7 +8,7 @@ import { CAP_HEIGHT, lightOf, room } from '../src/graphics.js';
 import { meterOf } from '../src/music.js';
 import { ACCENT_BARS, BEAT, BREGA, BREGA_LINES, COMP, chordSymbolAt, HEARTBEAT, parseBar, THEME, thirdBelow } from '../src/rhythms/brega.js';
 import { BREGA_PALETTE } from '../src/rhythms/brega-background.js';
-import { BREGA_GRAPHICS, CELL, cellPlaces, KIT_LABEL_Y, KIT_PIECES, pieceOf, SWELL } from '../src/rhythms/brega-graphics.js';
+import { BREGA_GRAPHICS, bregaWheelMotion, CELL, cellPlaces, KIT_LABEL_Y, KIT_PIECES, pieceOf, SWAY, SWELL } from '../src/rhythms/brega-graphics.js';
 import { midiOf } from '../src/rhythms/studio-kit.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
@@ -374,11 +374,16 @@ test('in the page the lights are drawn from sprites, at the same places: none re
 // margin under the target.
 const MOVING_FLOOR = 0.45;
 const SECONDS_PER_SCENE = 1.5;
-test('every scene of the brega moves in nearly half of the picture, inside the flash limit', () =>
+// The wheel and the graphics are measured alone: before they swayed, the wheel's scenes changed by 0.35 to
+// 0.45 of a step of lightness a frame, and by 0.47, in the breque, to 0.70 since; and the graphics moved
+// in 5 % to 15 % of their square, and in 17 % to 26 % since.
+const WHEEL_FLOOR = 0.42;
+const GRAPHICS_FLOOR = 0.12;
+test('every scene of the brega moves in nearly half of the picture, and its wheel and graphics with it, inside the flash limit', () =>
   assertMotionFloor(
     BREGA.id,
     show.SCENES.map(scene => scene.id),
-    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE },
+    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE, wheel: WHEEL_FLOOR, graphic: GRAPHICS_FLOOR },
   ));
 
 // Found by the desktop page test: the vinheta's roll read a melodic line the horns do not have.
@@ -448,6 +453,37 @@ test('every cell of the chart and every piece of the kit sits inside the main ci
     `the kit's label stands ${(KIT_LABEL_Y - CAP_HEIGHT - chartBottom).toFixed(2)} units under the chart`,
   );
   assert.ok(kitTop - KIT_LABEL_Y < room('groups') && kitTop > KIT_LABEL_Y, 'the label is nearer the kit than the chart');
+});
+
+// #85: the graphics sway with the bar. The chart is read while it plays, so it stays level.
+test('at the end of its sway the chart and the kit are still inside the main circle, the kit clear of its label and of the chart', () => {
+  const chartBottom = Math.max(...cellPlaces(8).map(([, y]) => y + CELL.height)),
+    [middleX, middleY] = SWAY.middle;
+  for (const side of [-1, 1]) {
+    for (const count of [1, 2, 4, 8])
+      for (const [x, y] of cellPlaces(count))
+        for (const corner of [x, x + CELL.width]) assert.ok(insideCircle(corner + SWAY.slide * side, y), `${count} cells: a corner slides out at ${corner}`);
+    const turn = (SWAY.kit * side * Math.PI) / 180;
+    for (const { id, x, y, radius } of KIT_PIECES) {
+      const swayedX = middleX + (x - middleX) * Math.cos(turn) - (y - middleY) * Math.sin(turn),
+        swayedY = middleY + (x - middleX) * Math.sin(turn) + (y - middleY) * Math.cos(turn);
+      assert.ok(Math.hypot(swayedX - MAIN_SQUARE / 2, swayedY - MAIN_SQUARE / 2) + radius * (1 + SWELL) <= MAIN_SQUARE / 2, `${id} leans out of the circle`);
+      assert.ok(swayedY - radius * (1 + SWELL) >= KIT_LABEL_Y + room('rows'), `${id} touches the kit's label`);
+      assert.ok(swayedY - radius * (1 + SWELL) > chartBottom, `${id} touches the chart`);
+    }
+  }
+});
+
+test('the wheel sways with the room once a bar, upright on the bar line, and swells on the bumbo', () => {
+  const first = bregaWheelMotion(1 / 4, []),
+    second = bregaWheelMotion(3 / 4, []);
+  assert.ok(first.rotate > 0 && first.shift > 0 && second.rotate < 0 && second.shift < 0);
+  assert.equal(first.scale, 1);
+  assert.ok(Math.abs(bregaWheelMotion(7, []).rotate) < 1e-9);
+  const swellOf = (voice, age) => bregaWheelMotion(0, [{ voice, hit: { velocity: 1 }, age }]).scale - 1;
+  assert.ok(swellOf('bumbo', 0) > 0.03 && swellOf('bumbo', 0.1) > 0 && swellOf('bumbo', 0.1) < swellOf('bumbo', 0));
+  assert.equal(swellOf('bumbo', meter.barSeconds / 4), 0, 'settled within a beat');
+  assert.equal(swellOf('caixa', 0), 0);
 });
 
 test('a stroke lights its own piece of the kit for as long as it rings, and no longer', () => {
