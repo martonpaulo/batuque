@@ -5,8 +5,11 @@ import { isDeepStrictEqual } from 'node:util';
 import { meterOf } from '../src/music.js';
 import { FORRO_PE_DE_SERRA as FORRO, FORRO_PIECES } from '../src/rhythms/forro.js';
 import { FORRO_GRAPHICS, keysBetween, pressLight, soundingAt } from '../src/rhythms/forro-graphics.js';
+import { pulseOf } from '../src/scope.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
+import { FORRO as FORRO_COLORS } from '../src/theme.js';
+import { luminance } from './support/contrast.js';
 import { assertMotionFloor } from './support/motion-floor.js';
 
 const show = createShow(FORRO);
@@ -488,12 +491,35 @@ test('couples dance in the hall from the wheel’s edge out, more of them as the
 // the small margin under the target.
 const MOVING_FLOOR = 0.43;
 const SECONDS_PER_SCENE = 1.5;
-test('every scene of the forró moves in nearly half of the picture, inside the flash limit', async () => {
+// The wheel is measured alone. The floor is the breque's, whose silence leaves it the couples' step only:
+// it changes by 0.53 of a step of lightness a frame there, by 1.5 and more in every other scene;
+// tests/scope.test.js keeps the zabumba's push.
+const WHEEL_FLOOR = 0.5;
+test('every scene of the forró moves in nearly half of the picture, and its wheel with it, inside the flash limit', async () => {
   await assertMotionFloor(
     FORRO.id,
     show.SCENES.map(scene => scene.id),
-    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE },
+    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE, wheel: WHEEL_FLOOR },
   );
+});
+
+test('the wheel steps with the couples, and the zabumba’s low head pushes it and lights a glow under the flash threshold', () => {
+  const { wheelMotion, wheelPulse } = FORRO;
+  const first = wheelMotion(1 / 4),
+    second = wheelMotion(3 / 4);
+  assert.ok(first.shift > 0 && first.rotate > 0, 'one side in the bar’s first half');
+  assert.ok(second.shift < 0 && second.rotate < 0, 'the other in its second');
+  assert.ok(Math.abs(wheelMotion(5).rotate) < 1e-9 && Math.abs(wheelMotion(5).shift) < 1e-9, 'upright on the bar line');
+  const stroke = (voice, age) => [{ voice, hit: { velocity: 1 }, age }];
+  assert.equal(pulseOf(wheelPulse, stroke('grave', 0)), 1);
+  assert.equal(pulseOf(wheelPulse, stroke('bacalhau', 0)), 0);
+  assert.ok(pulseOf(wheelPulse, stroke('grave', meterOf(FORRO).beatSeconds)) < 0.05, 'gone within a beat');
+  assert.ok(wheelPulse.glow > 0);
+  // at its strongest over the night, the light it adds is under the 0.1 of a flash (WCAG 2.3.1)
+  const { night } = FORRO_COLORS,
+    channelOf = (hex, i) => parseInt(hex.slice(i, i + 2), 16),
+    lit = `#${[1, 3, 5].map(i => Math.round(channelOf(wheelPulse.color, i) * wheelPulse.glow + channelOf(night, i) * (1 - wheelPulse.glow)).toString(16)).join('')}`;
+  assert.ok(luminance(lit) - luminance(night) < 0.1, `the glow adds ${(luminance(lit) - luminance(night)).toFixed(3)} of luminance`);
 });
 
 // The trio answers its basic bar in every second bar, so a row of strokes drawn from the basic bar is

@@ -821,6 +821,21 @@ const FOCUS = { primeira: 'sanfona', fole: 'sanfona', baiao: 'zabumba' };
 /** The readout for a scene: its markup, no score, and the instrument it is about. */
 const readout = (scene, show) => ({ markup: LAYOUTS[scene.id](show), score: null, focus: FOCUS[scene.id] || '' });
 
+// ---------- the wheel's motion: the couples' step, and the zabumba (#83) ----------
+// The wheel dances with the couples behind it (src/rhythms/forro-backdrop.js): it steps and leans to
+// one side in the bar's first half and to the other in its second, and is upright on the bar line.
+const STEP_DEGREES = 4;
+const STEP_SHIFT = 0.025; // of the wheel's width: it stays inside its own box, clear of the readout
+/** The wheel's step at `position` (bars), from its bar alone; the zabumba's push is WHEEL_PULSE. */
+function wheelMotion(position) {
+  const side = Math.sin((position % 1) * 2 * Math.PI);
+  return { rotate: STEP_DEGREES * side, scale: 1, shift: STEP_SHIFT * side };
+}
+// The zabumba's low head pushes the wheel 5 % larger and lights a glow of its own leather round the
+// scale, both gone within a beat (0.6 s at 100: e^(-0.6 / 0.12) is under 1 %). At its strongest the
+// glow adds about 0.06 of relative luminance to the night, under the 0.1 of a flash (WCAG 2.3.1).
+const WHEEL_PULSE = { voices: { grave: 1 }, scale: 0.05, glow: 0.35, color: FORRO.leather, decay: 0.12 };
+
 // The keyboard's range: the lowest and the highest note the right hand plays in the whole show.
 const TUNE_NOTES = [...Object.values(PARTS).flatMap(bars => bars.flatMap(bar => bar.sanfona)), ...CUT, ...FINAL].flatMap(note => note.notes.map(midiOf));
 const KEYBOARD_RANGE = [Math.min(...TUNE_NOTES), Math.max(...TUNE_NOTES)];
@@ -853,6 +868,8 @@ export const FORRO_PE_DE_SERRA = {
   scenes: SCENE_LIST,
   looks: SCENE_LOOKS,
   background: { create: () => ({ draw: drawForroBackdrop, vignette: drawForroVignette }) },
+  wheelMotion,
+  wheelPulse: WHEEL_PULSE,
   readout,
   waves: null,
   copy: COPY,

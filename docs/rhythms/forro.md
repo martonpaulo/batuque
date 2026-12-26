@@ -189,6 +189,20 @@ The zabumba leads the timing; the triângulo's off-beat sixteenths sit about 10 
   10° field flashes. `tests/forro.test.js` keeps a floor of 43 % over a shorter window. The plaster
   and the dancers are drawn from cached sprites; a background frame on a phone's canvas takes
   22 ms in headless Chromium (7 ms before), where the maracatu's whole frame takes 59 ms.
+- **The wheel dances too** ([#83](https://github.com/martonpaulo/batuque/issues/83)). The show
+  position alone moves it as a whole, by the bar and by the zabumba:
+  - **The couples' step**: it steps 2.5 % of its width and leans 4° to one side in the first half of
+    each bar and to the other in the second, in time with the couples and the plaster behind it, and
+    is upright on the bar line.
+  - **The zabumba**: each stroke of the low head pushes it 5 % larger and lights a low glow of the
+    drum's own leather round its scale, by the stroke's velocity; both are gone within a beat. In
+    the breque's silence only the step is left.
+
+  The glow adds about 0.06 of relative luminance to the night, under the 0.1 of a flash. The wheel
+  stays inside its own box, clear of the readout. The wheel alone is measured with
+  `node lab/motion.mjs forro --wheel`: it moves in 39 %, in the breque, to 58 % of its square (33 % to
+  35 % before; the maracatu's in 19 % to 24 %). `tests/scope.test.js` holds how far it steps, leans
+  and is pushed, and `tests/forro.test.js` keeps a floor of its change.
 - **Flash safety (WCAG 2.3.1).** The background changes no brightness on the beat. The pulse is motion: the
   wheel's hand, the bellows, the flags and the couples' steps; the heat's bands change a place slowly. The show's own graphics do light on a stroke, in small
   parts: the largest, a head of the zabumba, is 1.4 % of the main square, and the fastest, one
