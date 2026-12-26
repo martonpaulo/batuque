@@ -10,6 +10,7 @@
 //   --vcsl:    a checkout of github.com/sgossner/VCSL (the brega groups)
 //   --coco:    the sounds/incoming-coco folder of the old coco-sounds branch
 //   --hohner:  the unpacked FreePats «Button Accordion HN» sound bank (the forró sanfona's right hand)
+//   --fsbs:    the samples/bridge folder of the FreePats «FSBS Electric Guitar Clean» bank (the brega's guitar)
 //   --freesound: a folder of Freesound HQ previews named <sound id>.mp3 (the bregafunk's drum hits)
 // Sources and authors: CREDITS.md. Without group names every group is rebuilt.
 import { spawnSync } from 'node:child_process';
@@ -24,10 +25,11 @@ const OUT_MODULE = path.join(ROOT, 'src', 'rhythms', 'recorded-takes.js');
 const PEAK = 0.89; // −1 dBFS, the level the other masters peak near
 const FADE_SECONDS = 0.03;
 const PRE_ROLL = 0.002;
+const PICK = 0.2; // of a plucked note's peak: the pick reaches it at once, the finger's noise before it does not
 const SILENCE = 10 ** (-60 / 20);
 
 // group → its takes. `from`: source root and path; `hit`: which hit of a recording with several
-// (0 = the first); `length`: the longest the take may last, in seconds; `layer`: velocity layer
+// (0 = the first); `length`: the longest the take may last, in seconds, for its group or for itself; `layer`: velocity layer
 // (0 soft … 1 loud); `existing`: a master already in sounds/, listed as it is; `onset`: see cut().
 const v = (file, layer, extra = {}) => ({ from: `vsco:${file}`, layer, ...extra });
 const lib = (file, extra = {}) => ({ from: `library:${file}`, ...extra });
@@ -37,6 +39,7 @@ const fs = (id, extra = {}) => ({ from: `freesound:${id}.mp3`, ...extra });
 const vcsl = (file, layer, extra = {}) => ({ from: `vcsl:${file}`, layer, ...extra });
 // The bank names its notes an octave above where they sound: the label is the pitch measured.
 const hohner = note => ({ from: `hohner:Button Accordion HN ${note}.flac`, label: note.slice(0, -1) + (Number(note.slice(-1)) - 1) });
+const fsbs = name => ({ from: `fsbs:${name}.flac`, label: name.split('_')[0] });
 const rr = (make, ids, layers) => ids.flatMap(id => layers.map(([tag, layer]) => make(id, tag, layer)));
 const series = (file, count, extra = {}) => [...Array(count).keys()].map(hit => lib(file, { hit, ...extra }));
 // VSCO names some notes an octave below where they sound: `octave` moves the label to the real pitch.
@@ -391,7 +394,7 @@ export const GROUPS = {
       ...notes('Strings/Violin Section/susVib', 'VlnEns_susVib_', ['G2', 'A2', 'B2', 'D3', 'F#3', 'A3'], [['_v2', 0.7]], '.wav', 1),
     ],
   },
-  // a clean electric guitar: short picked notes and two sustained ones
+  // a clean electric guitar: short picked notes and two sustained ones; the manguebeat's second guitar plays them
   'brega-guitarra': {
     pitched: true,
     length: 1.2,
@@ -409,6 +412,24 @@ export const GROUPS = {
       lib('guitar-clean/clean-note-A-sustain.mp3', { label: 'A4' }),
     ],
   },
+  // the brega's guitar (#80): single notes of one clean electric guitar, each cut where the pick strikes. The bank names
+  // a note, its string and its recording; of each note's four, those whose brightness and loudness are nearest the
+  // others', so a phrase keeps one sound. The short takes serve the part's sixteenths and eighths alone, the longer ones its held notes too.
+  'brega-solinho': { pitched: true, length: 0.4, onset: PICK, takes: ['C#4_s5_02', 'E4_s6_03', 'G4_s6_02'].map(fsbs) },
+  'brega-solinho-longo': {
+    pitched: true,
+    onset: PICK,
+    takes: [
+      ['G3_s4_03', 0.85],
+      ['B3_s5_04', 0.74],
+      ['C#4_s5_03', 0.8],
+      ['E4_s6_01', 0.66],
+      ['G4_s6_03', 0.6],
+      ['G4_s6_04', 0.72],
+      ['B4_s6_02', 0.6],
+      ['B4_s6_04', 0.66],
+    ].map(([name, length]) => ({ ...fsbs(name), length })),
+  },
   // a five-horn section falling off a note: on the tonic (unison) and on the dominant (major chord)
   'brega-queda': { length: 1, takes: [lib('horn-section/horns-fall-A-unison.mp3'), lib('horn-section/horns-fall-Emaj.mp3')] },
   // ---- the rooms ----
@@ -422,13 +443,13 @@ function cut(samples, spec, group) {
   if (spec.hit !== undefined && spec.hit >= starts.length) throw new Error(`only ${starts.length} hits in ${spec.from}`);
   const startHit = spec.hit === undefined ? 0 : starts[spec.hit];
   let from = Math.max(0, group.room ? 0 : startHit - Math.round(PRE_ROLL * RATE));
-  // `onset`: a reed speaks slowly; start the take where it first reaches this share of its peak
+  // `onset`: a reed speaks slowly and a finger is heard before its pick; start the take where it first reaches this share of its peak
   if (group.onset) {
     const loudest = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
     from = Math.max(0, samples.findIndex(value => Math.abs(value) >= loudest * group.onset) - Math.round(PRE_ROLL * RATE));
   }
   const nextHit = spec.hit === undefined ? Number.POSITIVE_INFINITY : (starts[spec.hit + 1] ?? Number.POSITIVE_INFINITY);
-  let to = Math.min(samples.length, from + Math.round(group.length * RATE), nextHit - Math.round(PRE_ROLL * RATE));
+  let to = Math.min(samples.length, from + Math.round((spec.length ?? group.length) * RATE), nextHit - Math.round(PRE_ROLL * RATE));
   let peak = 0;
   for (let i = from; i < to; i++) peak = Math.max(peak, Math.abs(samples[i]));
   while (to > from + 1 && Math.abs(samples[to - 1]) < peak * SILENCE) to--;

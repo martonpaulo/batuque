@@ -101,7 +101,7 @@ From Freesound:
 
 The manguebeat show (`sounds/manguebeat-*`, [`docs/rhythms/manguebeat.md`](docs/rhythms/manguebeat.md))
 reuses the alfaia recordings above, two alfaia hits of the zabumba group, the studio's caixa and
-baixo groups, and, for its second guitar, the brega's clean Stratocaster notes. Its own files were trimmed to start on the stroke, faded, normalised to −1 dBFS and,
+baixo groups, and, for its second guitar, the clean Stratocaster notes the brega played first. Its own files were trimmed to start on the stroke, faded, normalised to −1 dBFS and,
 for the guitar, retuned to equal temperament after measuring each chord's spectrum. All are CC0.
 
 - Distorted guitar power chords, from Freesound: SpeedY (E5, E5 up-strum, E5 two strings, D5 and
@@ -126,7 +126,11 @@ normalised; each pitched note measured) also reuses the bumbo, caixa, chimbal, b
   dynamics each): [VCSL](https://github.com/sgossner/VCSL) by Versilian Studios
 - String pad (viola and violin sections, sustained with vibrato):
   [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios
-- Guitar (clean Stratocaster notes): guitarmaster; two sustained notes: owstu (Freesound)
+- Guitar (`sounds/brega-solinho-*`): eleven notes of the
+  [FSBS Electric Guitar Clean](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html) bank,
+  version 2026-08-07, by the FreePats project: a Fender electric guitar through an amplifier
+- The guitar it played before (`sounds/brega-guitarra-*`, now only the manguebeat's second guitar): clean Stratocaster
+  notes by guitarmaster and two sustained notes by owstu (Freesound)
 - Horn falls (five-horn section, unison A and E major): flakdemier (Freesound)
 - Reverb (`sounds/brega-plate`): not a recording; the impulse response of a plate reverb, generated
   for this project by `tools/make-brega-plate.mjs` (decaying noise from the site's own hash). CC0.

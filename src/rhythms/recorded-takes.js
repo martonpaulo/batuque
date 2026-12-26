@@ -1434,4 +1434,52 @@ export const TAKES = {
       file: 'bregafunk-palma-3',
     },
   ],
+  'brega-solinho': [
+    {
+      file: 'brega-solinho-1',
+      root: 61.06,
+    },
+    {
+      file: 'brega-solinho-2',
+      root: 64.02,
+    },
+    {
+      file: 'brega-solinho-3',
+      root: 67,
+    },
+  ],
+  'brega-solinho-longo': [
+    {
+      file: 'brega-solinho-longo-1',
+      root: 55.08,
+    },
+    {
+      file: 'brega-solinho-longo-2',
+      root: 59.02,
+    },
+    {
+      file: 'brega-solinho-longo-3',
+      root: 61,
+    },
+    {
+      file: 'brega-solinho-longo-4',
+      root: 63.98,
+    },
+    {
+      file: 'brega-solinho-longo-5',
+      root: 67.02,
+    },
+    {
+      file: 'brega-solinho-longo-6',
+      root: 67.01,
+    },
+    {
+      file: 'brega-solinho-longo-7',
+      root: 71.01,
+    },
+    {
+      file: 'brega-solinho-longo-8',
+      root: 71,
+    },
+  ],
 };

@@ -115,20 +115,49 @@ edits are in [`CREDITS.md`](../../CREDITS.md).
 | baixo    | eight picked electric bass notes, E1 to E2, a fingered G2 (reused) | Freesound            |
 | cordas   | eleven viola and violin section notes with vibrato                 | VSCO 2 CE            |
 | teclado  | TX81Z FM piano, five notes, two dynamics                           | VCSL                 |
-| guitarra | seven clean picked notes and two sustained ones                    | Freesound            |
+| guitarra | eleven clean electric guitar notes, G3 to B4                       | FreePats             |
 | tema     | trumpet, sustained with vibrato; a sixteenth plays a staccato take | VSCO 2 CE (reused)   |
 | metais   | trumpet and trombone staccato (reused); two section falls          | VSCO 2 CE; Freesound |
 
-- A note plays a take within five semitones, retuned by its playback rate; a voice never plays
+- A note plays a take within five semitones (the guitar's within four), retuned by its playback rate; a voice never plays
   the same take twice in a row while another is near enough (both checked in the test).
 - A chord is one take per note; the keyboard rolls its notes by 6 ms, the guitar's two by 12 ms.
 - The trompete bends into a marked note: it starts a whole tone low and reaches the note in 70 ms.
 - Mix: a plate reverb (a generated impulse response, `tools/make-brega-plate.mjs`: 1.9 s, bright,
   its lows cut), long on the caixa; a dotted-eighth tape echo for the guitar and the trompete;
-  chorus on the guitar, the keyboard and the strings; the keyboard and the chimbal to the right,
+  chorus on the guitar (12 cents each way), the keyboard and the strings; the keyboard and the chimbal to the right,
   the guitar to the left; a bus tone (less under 50 Hz, more above 5 kHz).
-- A phone downloads every default take, about 1.16 MB (890 KB before the trompete's sustained
+- A phone downloads every default take, about 1.2 MB (890 KB before the trompete's sustained
   takes). The limit is 1.2 MB (`tests/brega.test.js`), an agent limit for the owner to confirm.
+
+### The guitar
+
+One clean electric guitar, one player and one amplifier (FreePats, «FSBS Electric Guitar Clean»): two recordings of C♯4,
+E4 and B4, three of G4, one each of G3 and B3, each cut where the pick strikes. The part plays them no further than four
+semitones from where they were recorded, and 98 % of its notes no further than two. Notes of up to 0.3 s may use the three
+short takes; a longer note plays one of the eight longer ones.
+
+Until [#80](https://github.com/martonpaulo/batuque/issues/80) the guitar sounded strange, and the guitar alone, 274 notes,
+showed why (`lab/part.py takes brega guitarra`; `tests/brega.test.js` guards every line but the last):
+
+| The guitar alone                                      | Before          | Now         |
+| :---------------------------------------------------- | :-------------- | :---------- |
+| A note sounds after its written place, most notes     | 23 to 81 ms     | 2 ms        |
+| Level 0.2 s after the pick, most notes                | −34 to −1 dB    | −3 to −1 dB |
+| 1.5 to 6 kHz against what is under it, a take         | −32 to −13 dB   | −2 to +5 dB |
+| Retuned, median and most                              | 2.1 and 5.0     | 1.0 and 4.0 |
+| The chorus bends the pitch by, each copy              | 36 and 40 cents | 12 and 14   |
+| 1 to 4 kHz against 250 Hz to 1 kHz, the pitched layer | −17.9 dB        | −2.7 dB     |
+
+In the Guitarra scene the whole band from 1 to 4 kHz, short of the references by 5 to 7 dB before, is now 3 dB short from 1 to
+2 kHz and level with them from 2 to 4 kHz. The scene stays under them from 500 Hz to 1 kHz, which the guitar alone does not fill.
+
+- The references' guitar cannot be read alone: no stems are separated on this Mac, and the lab's previews are not here.
+  What was read is the pitched layer of each reference's mix (`lab/part.py pitched brega`: a median filter takes the strokes out), which also holds the
+  keyboard and the voice: 1 to 4 kHz against 250 Hz to 1 kHz is −6.7 dB in the mean of the five opening sections
+  (from −13.2 to +3.4) and −9.5 dB in the body. It gives the band a guitar must sit in, not a guitar's own sound.
+- The notes are the ones it played before: the register is round two's choice
+  ([#94](https://github.com/martonpaulo/batuque/issues/94)), and the bank reaches C♯6.
 
 ## Feel
 
@@ -342,9 +371,9 @@ stays in its key: the step up a whole tone the show has today is in none of the 
 - The show is still far from the references by the models' measure: see the table above.
 - The bumbo is an 808-style kick cut short and the caixa an orchestral snare; a recorded drum kit
   would be closer to a band's drummer. No CC0 kit was reachable from the cloud.
-- The guitar's takes reach C5 only, so its part sits lower than a brega guitarist plays it. Thirteen
-  clean guitar recordings are on the `sound-library` branch
-  ([`CREDITS.md`](../../CREDITS.md#recordings-kept-on-a-branch)), for [#80](https://github.com/martonpaulo/batuque/issues/80).
+- The guitar's part stays between G3 and C5, lower than a brega guitarist plays a solinho. Its takes are no longer the
+  limit: the bank they come from has notes up to C♯6 ([`CREDITS.md`](../../CREDITS.md#brega)), so round two
+  ([#94](https://github.com/martonpaulo/batuque/issues/94)) may write it higher.
 - Each horn fall has one recording, so it repeats.
 - «Diz na Minha Cara» was not measured, and «Ainda Bem» only on a live recording.
 - The preview of a sound picked while paused plays the Refrão final's first bar, where the tom is

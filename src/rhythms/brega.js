@@ -533,6 +533,7 @@ const PLATE = 'brega-plate'; // the band's reverb: a bright digital plate (tools
 const BEND_FROM = 2; // semitones below
 const BEND_SECONDS = 0.07;
 const GUITAR_HOLD = 0.9; // of the written length: the guitar lifts between notes
+const SHORT_TAKE = 0.3; // seconds: a longer note plays one of the guitar's longer takes
 const BASS_HOLD = 0.85;
 const DOTTED_EIGHTH = 3 * STEP_SECONDS;
 const KICK_SECONDS = 0.13;
@@ -681,17 +682,20 @@ const STUDIO = {
       send: 0.3,
       echo: 0.45,
       release: 0.15,
-      zone: 5,
-      maxZone: 5,
+      zone: 2, // a note plays its own take or a neighbour's: retuned further, the pick and the body move from note to note (#80)
+      maxZone: 4,
+      // more body and less edge: with the guitar in front the scene was short of the references from 500 Hz to 1 kHz, and over them from 2 to 4 kHz
       eq: [
         { type: 'highpass', frequency: 160, Q: 0.7 },
-        { type: 'peaking', frequency: 2800, gain: 3, Q: 0.9 },
+        { type: 'peaking', frequency: 700, gain: 4, Q: 0.8 },
+        { type: 'peaking', frequency: 3000, gain: -3, Q: 0.8 },
       ],
-      chorus: { rate: 1.1, depth: 0.003, mix: 0.55 },
-      strokes: () => ({ nota: takes('brega-guitarra') }),
+      chorus: { rate: 0.8, depth: 0.0014, mix: 0.5 }, // bends each copy by 12 cents: a pedal's width, not a wobble
+      strokes: () => ({ nota: takes('brega-solinho', 'brega-solinho-longo'), longa: takes('brega-solinho-longo') }),
       shape: tone => {
-        const [notes] = tone.split(':');
-        return { stroke: 'nota', notes: notes.split(',').map(Number), length: lengthOf(tone) * GUITAR_HOLD, strum: 0.012 };
+        const [notes] = tone.split(':'),
+          length = lengthOf(tone) * GUITAR_HOLD;
+        return { stroke: length > SHORT_TAKE ? 'longa' : 'nota', notes: notes.split(',').map(Number), length, strum: 0.012 };
       },
     },
     metais: {

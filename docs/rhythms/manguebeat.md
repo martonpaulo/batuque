@@ -129,7 +129,7 @@ and a small room (`sala-pequena`). Sources are in [`CREDITS.md`](../../CREDITS.m
 | ganzá          | small shaker, two forward and two back strokes; the repository's rice ganzá                                                            | VCSL, the repository            |
 | baixo          | the recorded `baixo` group: the seven notes of the lines and a fingered low E                                                          | the repository (Freesound)      |
 | guitarra       | distorted power chords: three E5 takes, G5, D5, C5 palm-muted; E5 and G5 held, also cut short as stabs; double-tracked, left and right | Freesound, sound-library branch |
-| guitarra (eco) | the brega's clean Stratocaster notes, through a drive, a chorus and the echo                                                           | Freesound                       |
+| guitarra (eco) | the clean Stratocaster notes the brega played first, through a drive, a chorus and the echo                                            | Freesound                       |
 | sampler        | a worn record's noise, two takes of 1.2 s, twice a bar                                                                                 | synthesized, seeded             |
 
 - **Balance.** The drums lead, the bass sits under them, the guitars are wide: the measured balance

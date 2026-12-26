@@ -93,7 +93,7 @@ test('two players of one note never play one recording twice (#95)', () => {
 
 // Chords whose strings share a recording, each at its own pitch, outside a `double` or an `echo`: too few takes
 // for the chord. A show's count only goes down.
-const SHARED_IN_CHORDS = { forro: 50, brega: 1 };
+const SHARED_IN_CHORDS = { forro: 50 };
 test('no event of any show holds one recording twice at one rate, and few chords share one (#95)', () => {
   for (const rhythm of STUDIO_RHYTHMS) {
     let shared = 0;
