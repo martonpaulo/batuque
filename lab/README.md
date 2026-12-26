@@ -126,7 +126,11 @@ saturated red is not told apart from any other. A scene asked for whole (`--seco
 scene or longer) is measured from its first frame to one second into the next scene, so every
 second of the show, a second that crosses a scene change too, is in a measurement
 ([#76](https://github.com/martonpaulo/batuque/issues/76)); `--scenes` measures only the scenes it
-names.
+names. `--wheel` also measures the wheel and the show's own graphics
+([#82](https://github.com/martonpaulo/batuque/issues/82)): a second line per scene gives the moving
+share and the mean change of the wheel alone and of the graphics alone, each on the ground's colour,
+and the flashes and the worst 10° field of the stage with both drawn over the background. It takes
+about twice the time.
 
 ```sh
 node lab/motion.mjs coco                       # one show: about a minute
@@ -135,6 +139,7 @@ node lab/motion.mjs brega --shots out/brega    # also one picture of the stage p
 node lab/motion.mjs maracatu --seconds 600     # each scene whole and across its change of scene, for the flash limit
 node lab/motion.mjs maracatu --seconds 600 --scenes martelo,finale  # only these scenes
 node lab/motion.mjs maracatu --window 1440x900 # at a desktop's window, where the stage is larger
+node lab/motion.mjs coco forro brega --wheel   # the wheel and the graphics too
 ```
 
 Measure a background before the owner looks at it, and compare with the run before the change.
