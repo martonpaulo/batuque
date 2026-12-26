@@ -59,7 +59,7 @@ main reference.
 - **One track, not a roll call.** The drum section opens alone for four bars, which the owner approved
   with the form; from bar 5 the band is whole, and each scene brings one characteristic of the rhythm
   forward, not one instrument entering alone. The other parts drop back (a scene's `gain`: 1.2 for its
-  subject, 0.8 for the rest), thin out or stop for a few bars.
+  subject, 0.8 for the rest, and 1.15 for every voice in the loudest round), thin out or stop for a few bars.
 - **Scenes.** Eleven. Each is led into by the bar before it (`leadIn`), so none arrives cold on the
   bar line ([#46](https://github.com/martonpaulo/batuque/issues/46)):
 
@@ -72,7 +72,7 @@ main reference.
   | Baixo          | 4    | a fill               | the bass under the alfaia        | the guitar stops; the bass plays the riff with its octave between         |
   | Guitarra       | 4    | a fill               | the guitar on the cell's accents | the guitar in front; the last bar asks again and nobody answers           |
   | Dub            | 4    | the echo ringing over | the drop and the echo           | bass, one stroke a bar, throws; the clean guitar ends on the riff, thin   |
-  | Retorno        | 4    | the hand's pick-up   | the way back from the drop       | one layer a bar, the bass first with the riff                             |
+  | Retorno        | 4    | the hand's pick-up   | the way back from the drop       | one layer a bar: the alfaias with the bass's riff, the caixa, the ganzá, the guitar |
   | Parte B        | 4    | a fill               | the second part                  | the riff a fourth up, and a turn on B back to E                           |
   | Banda completa | 8    | a fill               | everything, the loudest round    | the riff four times, the clean guitar answering in its hole               |
   | Final          | 5    | a fill               | the drums' last word             | one stroke for all, two bars of drums alone, their last stroke, its echo  |
@@ -96,8 +96,8 @@ main reference.
   recorded chords are. Its last bar turns on B, the fifth, back to E.
 - **Second guitar.** Clean, in the echo. It leads in the Dub, and in Banda completa it answers in the
   riff's hole: once down (B, A, G) to E, once up (E, G, A) to B, each landing on the next first beat.
-- **Dub.** The band stops. One stroke of the alfaia a bar, thrown into the echo, whose repeats play
-  the cell (each is three sixteenths after the one before); a bass line with long notes; a
+- **Dub.** The band stops. One stroke of the alfaia a bar, thrown into the echo, which repeats it
+  every three sixteenths, so its first three strokes are the cell's; a bass line with long notes; a
   caixa throw in every bar; the clean guitar's phrases. The bass drops out in the last bar, where
   the answer hand picks the band up.
   It is entered over the echo ([#79](https://github.com/martonpaulo/batuque/issues/79)): the
@@ -115,7 +115,7 @@ main reference.
 - **Echo.** A dotted eighth: three sixteenths, 429 ms at 105 BPM. It is a real delay in the studio
   (feedback 0.55, each repeat darker and thinner, a little to the left, into the room), fed by
   throws: single strokes sent into it (the last bar before the Dub, the alfaia and the caixa in it, the
-  drums' last stroke). The clean guitar always
+  clean guitar's accents in the loudest round, the drums' last stroke). The clean guitar always
   feeds it. The parts still write each repeat as a mark, softer each time, inside its own scene,
   so the wheel and the lanes show the echo as smaller dots; the marks make no sound of their own.
 - **Final.** One stroke for all, the guitars and the bass held; two bars of the drum section alone, the
@@ -290,7 +290,7 @@ What the numbers do not show: whether it grooves. No number here replaces the ow
 | Caixa          | the caixa's two bars, accents and ghosts                  | the caixa accents the alfaia's cell   |
 | Baixo          | a roll of the bass, where it meets the alfaia, notes      | a note on each stroke of the alfaia   |
 | Guitarra       | a roll of the riff over the bass, key and chords          | the guitar and the bass under it      |
-| Dub            | the main hand's row with the echo's repeats, the space    | the echo plays the cell; the band out |
+| Dub            | the main hand's row with the echo's repeats, the space    | three against the beat; the band out  |
 | Retorno        | the entering instrument                                   | the layers return one per bar         |
 | Parte B        | a roll of the second part over the bass, its chords       | the riff a fourth up                  |
 | Banda completa | a roll of the riff and the clean guitar for the 8 bars    | who answers, and where                |
@@ -362,7 +362,34 @@ bars of teasing are; the owner approved it with the form.
 
 ### What round two built
 
-BUILT
+Built on 2026-12-26 for [#93](https://github.com/martonpaulo/batuque/issues/93), hook and form first,
+the mix after:
+
+- All five elements and the form, in 49 bars, 1:52. [Music](#music) says how each one is played.
+- The riff and its answer are new; the first round's four-bar riffs, its Mãos, Conversa and Corte scenes
+  and the answers of the clean guitar are gone. The Dub keeps the entry the owner accepted ([#79](https://github.com/martonpaulo/batuque/issues/79)).
+- The wall is two alfaia hands of two drums each and the bass. In the mix it came down: the alfaias were 8 dB over
+  every other voice, and no riff was heard over them.
+
+Read with the same tools before and after (`node lab/render.mjs out/show.wav manguebeat`, then
+`lab/sections.py map` and `pulse` and `lab/mix.py`), beside the range of the four references:
+
+| Fact                              | Before           | After            | The four references |
+| :-------------------------------- | :--------------- | :--------------- | :------------------ |
+| 20 to 60 Hz                       | -8.6 dB          | -10.3 dB         | -11.9 to -9.3 dB    |
+| 60 to 120 Hz                      | -2.3 dB          | -4.1 dB          | -5.9 to -4.0 dB     |
+| 500 Hz to 1 kHz                   | -16.7 dB         | -13.8 dB         | -15.2 to -8.4 dB    |
+| 1 to 2 kHz                        | -17.8 dB         | -14.0 dB         | -15.5 to -10.0 dB   |
+| 2 to 4 kHz                        | -19.9 dB         | -14.5 dB         | -14.8 to -10.3 dB   |
+| Percussive share, by section      | 0.15, 0.15, 0.17 | 0.26, 0.19, 0.28 | 0.22 to 0.27        |
+| Loudness                          | -12.1 LUFS       | -10.5 LUFS       | -19.3 to -8.0 LUFS  |
+| Deepest 250 ms window of the Dub  | -10.1 dB         | -8.3 dB          | -7.6 dB («Coco Dub») |
+
+The middle section, 0.19, is the Dub and the way back. The share follows what is played
+([`sound-lab.md`](../research/sound-lab.md#limits-of-the-method)); here it moved because the alfaias' long low notes
+had covered the strokes of every other voice.
+
+Left for the owner's ear: whether the riff stays in the memory, and whether the alfaias still weigh enough.
 
 ## Open points
 
