@@ -18,6 +18,18 @@ export function replayFade(element) {
   element.classList.add('fade');
 }
 
+/** What `measure` returns with every running animation inside `element` at its end: where a box comes to rest, not where its entrance starts. */
+export function atRest(element, measure) {
+  const running = element
+    .getAnimations({ subtree: true })
+    .filter(animation => animation.playState !== 'finished')
+    .map(animation => ({ animation, time: animation.currentTime }));
+  for (const { animation } of running) animation.currentTime = animation.effect.getComputedTiming().endTime;
+  const measured = measure();
+  for (const { animation, time } of running) animation.currentTime = time;
+  return measured;
+}
+
 /** A pill button used for scenes and sound choices. */
 export function chipButton(label, onClick) {
   const button = document.createElement('button');

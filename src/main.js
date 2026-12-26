@@ -5,7 +5,7 @@ import { createPlayer, createSampleBank, filesFor, isHeard, renderShowWav } from
 import { backgroundAt, createBackground, SCENE_LOOKS } from './background.js';
 import { bindKeyboard, createSceneList, createSoundPickers, exportControl, initialChoices, initialVolumes, rhythmSelector } from './controls.js';
 import { COPY } from './copy.js';
-import { canExportVideo, pauseWhileHidden, setText } from './dom.js';
+import { atRest, canExportVideo, pauseWhileHidden, setText } from './dom.js';
 import { createKey, createLanes } from './lanes.js';
 import { BAR_SECONDS, BPM, STEPS_PER_BAR, VOICES } from './music.js';
 import { createReadout } from './readout.js';
@@ -118,10 +118,10 @@ function canvasBoxOf(elements) {
   return { x: left * feedbackScale, y: top * feedbackScale, width: (right - left) * feedbackScale, height: (bottom - top) * feedbackScale };
 }
 const rowsOf = element => [...element.children].flatMap(child => (child.getClientRects().length ? [child] : rowsOf(child))); // through display: contents
-/** The title's band and the readout's box, which a background's shapes stay off (#87). The readout's box is the one around its rows, which may stand past the element or leave much of it empty; read again on each bar, as the rows change. */
+/** The title's band and the readout's box, which a background's shapes stay off (#87). The readout's box is the one around its rows, which may stand past the element or leave much of it empty; read again on each bar, as the rows change, and where they come to rest: a new scene's readout slides in from the left (#115). */
 function measureWords() {
   const rows = rowsOf($('read'));
-  background.setWords([canvasBoxOf([$('head')]), canvasBoxOf(rows.length ? rows : [$('read')])]);
+  background.setWords([canvasBoxOf([$('head')]), atRest($('read'), () => canvasBoxOf(rows.length ? rows : [$('read')]))]);
 }
 
 // ---------- visual clock ----------
