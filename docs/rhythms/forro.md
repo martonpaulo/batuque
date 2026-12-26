@@ -180,20 +180,20 @@ The zabumba leads the timing; the triângulo's off-beat sixteenths sit about 10 
     dance, and brighter, as the trio fills.
   - The night at the bottom, under the readout and the lanes, covers 70 % to 88 % of the picture
     (82 % to 95 % on the stage's own), so the heat, the plaster and the couples show faintly there.
-    The plaster, the couples, the bellows, the sparks and the flags thin out before the title and the
-    readout and leave nothing on them, with no straight edge
-    ([#87](https://github.com/martonpaulo/batuque/issues/87),
-    [#119](https://github.com/martonpaulo/batuque/issues/119)); the sky and the heat go on behind the
-    words, and nothing is drawn under the wheel but the night.
+    The plaster and the couples thin out before the title and the readout and leave nothing on them,
+    with no straight edge ([#87](https://github.com/martonpaulo/batuque/issues/87),
+    [#119](https://github.com/martonpaulo/batuque/issues/119)); the sky, the heat, the bellows, the
+    sparks and the flags go on behind the words, and nothing is drawn under the wheel but the night.
 
   Measured after the change: 50 % to 60 % (52 % to 60 % over whole scenes at a phone's window,
   49 % to 60 % at a desktop's over three seconds), and the change follows the energy with r = 0.97 (0.90 before); no
   10° field flashes. `tests/forro.test.js` keeps a floor of 43 % over a shorter window. The plaster
   and the dancers are drawn from cached sprites; a background frame on a phone's canvas takes
   22 ms in headless Chromium (7 ms before), where the maracatu's whole frame takes 59 ms. Since the
-  shapes thin out before the words ([#119](https://github.com/martonpaulo/batuque/issues/119)), the
-  first measure reads 49 % to 60 % at both windows, with r = 0.93 and 0.91, no 10° field flashes in
-  more than 0.3 %, and a frame takes 9 % longer (22.6 ms where the old edge took 20.8 ms).
+  plaster and the couples thin out before the words
+  ([#119](https://github.com/martonpaulo/batuque/issues/119)), the first measure reads 49 % to 60 % at
+  both windows, with r = 0.96 on a phone's and 0.95 on a desktop's, no 10° field flashes in more than
+  0.3 %, and a frame takes about a tenth longer than with the straight edge.
 - **The wheel dances too** ([#83](https://github.com/martonpaulo/batuque/issues/83)). The show
   position alone moves it as a whole, by the bar and by the zabumba:
   - **The couples' step**: it steps 2.5 % of its width and leans 4° to one side in the first half of

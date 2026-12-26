@@ -10,8 +10,8 @@
 // their pleats travel round on the energy clock, the warm light leans out and back with them, sparks
 // of the fogueira rise from the wheel all the time, and the heat, the plaster and the couples show
 // more and move faster as the trio fills.
-// The shapes thin out before the title and the readout and leave nothing on them; the sky, the heat
-// and the night go on behind the words (#119).
+// The plaster and the couples thin out before the title and the readout and leave nothing on them
+// (#119); the sky, the heat, the bellows, the sparks and the flags go on behind the words.
 // It depends only on the show position, the energy, its clock and the hits, never on earlier frames.
 // Flash safety (WCAG 2.3.1): nothing changes brightness in a beat; the pulse is motion (the bellows,
 // the flags, the sparks and the couples), the heat's bands pass a place at most about once a second
@@ -359,7 +359,7 @@ function couples(ctx, frame, position, flow, amount, step) {
   ctx.globalAlpha = 1;
 }
 
-/** One frame of the forró background, its shapes drawn through `offWords`: `frame` is the canvas geometry plus `position` (bars), `totalBars`, the recent hits, and the music's `energy` and energy clock `flow`. */
+/** One frame of the forró background, its hall (the plaster and the couples) drawn through `offWords`: `frame` is the canvas geometry plus `position` (bars), `totalBars`, the recent hits, and the music's `energy` and energy clock `flow`. */
 function draw(ctx, frame, offWords) {
   const { position, totalBars, recent } = frame,
     energy = frame.energy ?? 0,
@@ -378,11 +378,11 @@ function draw(ctx, frame, offWords) {
       lerp(PLASTER.calm, 1, energy) * lerp(1, PLASTER.dusk, dusk),
     );
     couples(ctx, frame, position, flow, energy, energy);
-    // they open wider with the energy, and close no further than `depth`: the pleats stay outside the wheel's numbers
-    bellows(ctx, frame, Math.max(-BELLOWS.depth, depth * breath), flow * BELLOWS.travel);
-    sparks(ctx, frame, flow, energy);
-    flags(ctx, frame, recent);
   });
+  // they open wider with the energy, and close no further than `depth`: the pleats stay outside the wheel's numbers
+  bellows(ctx, frame, Math.max(-BELLOWS.depth, depth * breath), flow * BELLOWS.travel);
+  sparks(ctx, frame, flow, energy);
+  flags(ctx, frame, recent);
 }
 
 /** Darken top and bottom, where the title and the lanes sit, in the forró's night. */

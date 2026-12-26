@@ -155,9 +155,10 @@ The rules every rhythm package in `src/rhythms/` follows.
   where it is calm ([#63](https://github.com/martonpaulo/batuque/issues/63)). The engine gives every
   painter the music's energy and an energy clock, both read from the timeline at the show position
   (`energyOf` and `flowAt` in `src/show.js`), and each painter moves by them in its own way.
-  The shapes of the frevo, the bregafunk, the manguebeat and the forró stay off the title's band and the readout's
-  box, and fade out over a short distance before them, with no straight edge; only the bregafunk's soft
-  lights stay faintly behind the words, whose labels keep 4.5:1 (`src/word-fade.js`,
+  The shapes of the frevo, the bregafunk and the manguebeat, and the plaster and the couples of the
+  forró, stay off the title's band and the readout's box, and fade out over a short distance before
+  them, with no straight edge; the bregafunk's soft lights stay faintly behind the words, whose labels
+  keep 4.5:1, and the forró's bellows, sparks and flags pass behind them (`src/word-fade.js`,
   [#87](https://github.com/martonpaulo/batuque/issues/87), [#115](https://github.com/martonpaulo/batuque/issues/115),
   [#119](https://github.com/martonpaulo/batuque/issues/119)).
   The whole stage animates the same for every viewer, whatever the system's motion setting, and

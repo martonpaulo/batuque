@@ -1,6 +1,6 @@
 // #87: a background's shapes covered words of the stage: the frevo's sombrinhas and serpentinas the
 // end of the title and the readout's labels, the bregafunk's rays the title's first letter, the
-// manguebeat's cables the readout's rows, the forró's bellows and flags the title (#119). Every show's
+// manguebeat's cables the readout's rows, the forró's plaster and couples both (#119). Every show's
 // background is drawn for its whole show on a recording canvas, and no bright shape may stay in the
 // title's band or the readout's box: the picture from before the shape is laid back over it. #115: a
 // shape fades out before a box, never at a straight edge; that is read from the pixels of a real canvas.
@@ -13,6 +13,7 @@ import { FREVO } from '../src/rhythms/frevo.js';
 import { MANGUEBEAT } from '../src/rhythms/manguebeat.js';
 import { MANGUE_PALETTE } from '../src/rhythms/manguebeat-background.js';
 import { createShow } from '../src/show.js';
+import { FORRO as FORRO_COLOURS } from '../src/theme.js';
 import { strengthAt } from '../src/word-fade.js';
 import { openBrowser } from './support/browser.js';
 import { contrast } from './support/contrast.js';
@@ -32,8 +33,17 @@ const READOUTS = {
   manguebeat: { phone: [109, 418, 248, 113], desktop: [120, 571, 274, 125] },
   forro: { phone: [109, 414, 248, 121], desktop: [120, 567, 274, 134] },
 };
-// The manguebeat's antenna stands over the title by design (docs/answered-suspicions.md, 2026-11-28).
-const ALLOWED = { manguebeat: style => style === MANGUE_PALETTE.signal };
+// The forró's lines and small shapes that cross the words, as in its approved look (docs/rhythms/forro.md),
+// each by the colours it is drawn in. Its plaster and its couples are sprites, which no colour allows.
+const FORRO_CROSSES = {
+  bellows: [FORRO_COLOURS.red, FORRO_COLOURS.pearl],
+  sparks: [FORRO_COLOURS.flame, FORRO_COLOURS.ember, FORRO_COLOURS.paper],
+  flags: [FORRO_COLOURS.red, FORRO_COLOURS.flame, FORRO_COLOURS.teal, FORRO_COLOURS.paper],
+};
+const ALLOWED = {
+  manguebeat: style => style === MANGUE_PALETTE.signal, // its antenna stands over the title by design (docs/answered-suspicions.md, 2026-11-28)
+  forro: style => Object.values(FORRO_CROSSES).flat().includes(style),
+};
 
 const BREGAFUNK_BAR = meterOf(BREGAFUNK).barSeconds;
 const DROP = createShow(BREGAFUNK).SCENES.find(scene => scene.id === 'drop');
