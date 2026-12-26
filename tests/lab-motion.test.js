@@ -1,12 +1,14 @@
 // The motion lab's arithmetic: what it reports for frames whose motion and flashes are known.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { correlation, flashingField, parseArguments, spanOf, summarise } from '../lab/motion.mjs';
+import { correlation, flashingField, framesOf, parseArguments, spanOf, summarise } from '../lab/motion.mjs';
+import { RHYTHMS } from '../src/rhythms/index.js';
+import { createShow } from '../src/show.js';
 
 const FPS = 30;
 const CELLS = 4;
 /** One second and a half of frames; `cellAt(frame)` gives the first cell's luminance, the others stay dark. */
-const framesOf = cellAt => [...Array(FPS * 1.5).keys()].map(frame => [cellAt(frame), ...Array(CELLS - 1).fill(0.02)]);
+const cellFrames = cellAt => [...Array(FPS * 1.5).keys()].map(frame => [cellAt(frame), ...Array(CELLS - 1).fill(0.02)]);
 
 test('the motion lab reads its rhythms and options, and refuses anything else', () => {
   const viewport = { width: 393, height: 852 }; // a phone
@@ -33,10 +35,35 @@ test('a scene asked for whole is measured to one second into the next scene, and
   assert.deepEqual(spanOf(scene, 600, 18), { from: 10, span: 8 }, 'the show ends with the scene');
 });
 
+// #116: a run-up counted by adding 1/30 s ended a hair before the window, so the first frame measured
+// was echoed on top of itself and its bright band read as flashes over the limit
+test('the frames of a measurement stand one step apart, in every scene of every show, in a short window and whole', () => {
+  const step = 1 / FPS,
+    runUp = 2;
+  for (const rhythm of RHYTHMS) {
+    const { SCENES, TOTAL_BARS, TOTAL_SECONDS } = createShow(rhythm),
+      bar = TOTAL_SECONDS / TOTAL_BARS;
+    for (const scene of SCENES)
+      for (const seconds of [3, 600]) {
+        const { from, span } = spanOf({ start: scene.start * bar, length: scene.bars * bar }, seconds, TOTAL_SECONDS),
+          { before, measured } = framesOf(from, span, FPS, runUp),
+          drawn = [...before.filter(second => second > 0), ...measured];
+        assert.equal(before.length, runUp * FPS);
+        assert.equal(measured[0], from);
+        assert.ok(measured.at(-1) <= from + span + 1e-9 && measured.at(-1) > from + span - step - 1e-9);
+        for (let k = 1; k < drawn.length; k++)
+          if (drawn[k - 1] >= step)
+            assert.ok(Math.abs(drawn[k] - drawn[k - 1] - step) < 1e-9, `${rhythm.id}, ${scene.id}: ${drawn[k - 1]} s then ${drawn[k]} s`);
+      }
+  }
+  // the show's start: the frames before it rest on second 0
+  assert.deepEqual(framesOf(0, 1, FPS, runUp).before, Array(runUp * FPS).fill(0));
+});
+
 test('a still picture has no motion and no flash', () => {
   assert.deepEqual(
     summarise(
-      framesOf(() => 0.02),
+      cellFrames(() => 0.02),
       FPS,
     ),
     { moving: 0, change: 0, flashes: 0, flashing: 0 },
@@ -45,7 +72,7 @@ test('a still picture has no motion and no flash', () => {
 
 test('a cell that drifts slowly counts as moving and never as a flash', () => {
   const result = summarise(
-    framesOf(frame => 0.02 + frame * 0.002),
+    cellFrames(frame => 0.02 + frame * 0.002),
     FPS,
   );
   assert.equal(result.moving, 1 / CELLS, 'one cell of four changes by a step of lightness in half a second');
@@ -55,14 +82,14 @@ test('a cell that drifts slowly counts as moving and never as a flash', () => {
 
 test('a cell that goes bright and dark five times a second is over the limit of three flashes', () => {
   const result = summarise(
-    framesOf(frame => (Math.floor(frame / 3) % 2 ? 0.5 : 0.02)),
+    cellFrames(frame => (Math.floor(frame / 3) % 2 ? 0.5 : 0.02)),
     FPS,
   );
   assert.equal(result.flashes, 5);
   assert.equal(result.flashing, 1 / CELLS);
   // twice a second, the same change is within the limit
   const slow = summarise(
-    framesOf(frame => (Math.floor(frame / 8) % 2 ? 0.5 : 0.02)),
+    cellFrames(frame => (Math.floor(frame / 8) % 2 ? 0.5 : 0.02)),
     FPS,
   );
   assert.ok(slow.flashes <= 3 && slow.flashes >= 1, `${slow.flashes} flashes`);
@@ -70,7 +97,7 @@ test('a cell that goes bright and dark five times a second is over the limit of 
   // a change under 10 % of relative luminance is no flash, however fast
   assert.equal(
     summarise(
-      framesOf(frame => (frame % 2 ? 0.1 : 0.02)),
+      cellFrames(frame => (frame % 2 ? 0.1 : 0.02)),
       FPS,
     ).flashes,
     0,
@@ -124,6 +151,18 @@ test('cells that flash in different seconds are not added together, and no flash
   // three flashes a second, the limit itself, mark no cell
   const slow = [...Array(FPS * 2).keys()].map(frame => Array(GRID.width * GRID.height).fill(Math.floor(frame / 5) % 2 ? BRIGHT : DARK));
   assert.deepEqual(flashingField(slow, FPS, GRID, FIELD), { share: 0 });
+});
+
+// #116: the window a flash is counted in is WCAG 2.3.1's one second, however long the run is
+test('a stretch of one second over the limit is caught whole inside a long scene, wherever it stands', () => {
+  const block = (x, y) => x >= 1 && x <= 3 && y === 4, // three of the field's eight cells: over a quarter
+    alone = fieldOf(block, 1).share;
+  assert.equal(alone, 3 / 8);
+  for (const at of [0, 4, 9]) {
+    const long = fieldOf((x, y, frame) => block(x, y) && frame >= at * FPS && frame < (at + 1) * FPS, 10);
+    assert.equal(long.share, alone, `a second of flashes from ${at} s`);
+    assert.ok(Math.abs(long.at - at) <= 0.5, `found at ${long.at} s`);
+  }
 });
 
 test('a field larger than the grid is cut to it, and a run shorter than a second is one window', () => {

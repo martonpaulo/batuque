@@ -194,6 +194,20 @@ export function spanOf(scene, seconds, end) {
   return { from: scene.start, span: Math.min(scene.length + OVERLAP, end - scene.start) };
 }
 
+/**
+ * The seconds of the show a measurement draws, one frame apart: { before, measured }. Frame numbers,
+ * never a running sum: a sum of 1 / fps drifts, and a frame drawn a hair before `from` is echoed on
+ * top of itself, which the first second measured shows as a flash that no viewer sees (#116).
+ */
+export function framesOf(from, span, fps, warmUp) {
+  const run = Math.round(warmUp * fps),
+    secondsAt = frame => from + frame / fps;
+  return {
+    before: Array.from({ length: run }, (_, k) => Math.max(0, secondsAt(k - run))),
+    measured: Array.from({ length: Math.floor(span * fps) + 1 }, (_, k) => secondsAt(k)),
+  };
+}
+
 /** Pearson's r of two lists of the same length; 0 when either does not vary. */
 export function correlation(xs, ys) {
   const mean = list => list.reduce((sum, value) => sum + value, 0) / list.length,
@@ -205,8 +219,8 @@ export function correlation(xs, ys) {
   return vx > 0 && vy > 0 ? cov / Math.sqrt(vx * vy) : 0;
 }
 
-/** In the page: draw the frames of `span` seconds from `from` and return each one's cells and energy. */
-async function drawFrames(from, span, fps, warmUp, grid) {
+/** In the page: draw the frames `before`, then each of `measured`, and return those frames' cells and mean energy. */
+async function drawFrames({ before, measured }, grid) {
   const { energyOf, recentHits, RECENT_WINDOW } = await import('/src/show.js');
   const small = document.createElement('canvas');
   small.width = grid.width;
@@ -227,11 +241,10 @@ async function drawFrames(from, span, fps, warmUp, grid) {
       out.push(Number((0.2126 * linear(data[i]) + 0.7152 * linear(data[i + 1]) + 0.0722 * linear(data[i + 2])).toFixed(5)));
     return out;
   };
-  for (let t = from - warmUp; t < from; t += 1 / fps) window.baque.frame(Math.max(0, t));
+  for (const seconds of before) window.baque.frame(seconds);
   const frames = [];
   let energy = 0;
-  for (let k = 0; k <= span * fps; k++) {
-    const seconds = from + k / fps;
+  for (const seconds of measured) {
     window.baque.frame(seconds);
     frames.push(cells());
     energy += energyOf(recentHits(seconds / window.baque.BAR, RECENT_WINDOW));
@@ -252,27 +265,31 @@ export async function measureShow(browser, url, id, { seconds = DEFAULT_SECONDS,
     await page.goto(`${url}${id}`);
     await page.waitForFunction(() => window.baque && typeof window.baque.frame === 'function', { timeout: READY_MS });
     // the stage as it looks while the show plays: no Play button over it
-    const { scenes, stage } = await page.evaluate(async () => {
+    const { scenes, stage, density } = await page.evaluate(async () => {
       document.getElementById('tap').dataset.state = 'pause';
       const { SCENES } = await import('/src/show.js');
       const { width, height } = document.getElementById('stage').getBoundingClientRect();
       return {
         scenes: SCENES.map(scene => ({ id: scene.id, start: scene.start * window.baque.BAR, length: scene.bars * window.baque.BAR })),
         stage: { width, height },
+        density: window.devicePixelRatio,
       };
     });
     // the grid keeps the stage's shape, and the 10° field is counted in its cells
     const grid = { width: GRID_WIDTH, height: Math.round((GRID_WIDTH * stage.height) / stage.width) },
       cell = { width: stage.width / grid.width, height: stage.height / grid.height },
       area = { grid, field: { width: Math.round(FIELD.width / cell.width), height: Math.round(FIELD.height / cell.height) } };
-    say(`\n${id} (stage ${Math.round(stage.width)} by ${Math.round(stage.height)} px, ${grid.width} by ${grid.height} cells)`);
+    // the browser and the density move a reading by some points, so two are compared only on the same (#116)
+    say(
+      `\n${id} (stage ${Math.round(stage.width)} by ${Math.round(stage.height)} px at ${density} device px per CSS px, ${grid.width} by ${grid.height} cells, ${await browser.version()})`,
+    );
     const rows = [];
     const unknown = (only ?? []).filter(name => !scenes.some(scene => scene.id === name));
     if (unknown.length) throw new Error(`${id} has no scene ${unknown.join(', ')}: its scenes are ${scenes.map(scene => scene.id).join(', ')}`);
     const end = Math.max(...scenes.map(scene => scene.start + scene.length));
     for (const scene of only ? scenes.filter(each => only.includes(each.id)) : scenes) {
       const { from, span } = spanOf(scene, seconds, end);
-      const { frames, energy } = await page.evaluate(drawFrames, from, span, FPS, WARM_UP, grid);
+      const { frames, energy } = await page.evaluate(drawFrames, framesOf(from, span, FPS, WARM_UP), grid);
       const row = { id: scene.id, ...summarise(frames, FPS, area), energy };
       rows.push(row);
       const percent = share => `${(share * PERCENT).toFixed(share > 0 && share < 1 / PERCENT ? 1 : 0).padStart(3)} %`;

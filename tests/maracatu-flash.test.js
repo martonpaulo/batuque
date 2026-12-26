@@ -1,6 +1,8 @@
 // The maracatu's background stays inside the flash limit the owner set (#76): at most a quarter of
 // a 10° field of view flashes more than three times in one second (WCAG 2.3.1; docs/product.md,
-// Limits the owner set). Measured through the page with the motion lab, as a viewer sees it.
+// Limits the owner set). Measured through the page with the motion lab. A scene measured whole hides no
+// short stretch: the lab reads the worst of every second that starts at a frame, the window WCAG names
+// (`flashingField`, tests/lab-motion.test.js, #116).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
