@@ -31,6 +31,10 @@ A voice names its strokes; each stroke is a list of recorded takes. A take has a
 - **Round robin.** The candidates are shuffled by the position, and the take this voice played
   last is never played again at once while another exists. A layer with one take borrows from
   the next layer; a note with one take near it borrows one a little further away.
+- **Players of one note.** A section's players, and the two sides of a `double`, never sound one
+  recording together: with no take free, a player repeats one of the note before, never one another
+  player of this note holds. With one take in reach, the note has one player
+  ([#95](https://github.com/martonpaulo/batuque/issues/95)).
 - **Pitch zones.** A note plays a take recorded within four semitones, retuned by the playback
   rate; never further than eight (nine for an 808 sub).
 - **Chords and strums.** A chord is several notes, each its own take; a strum spreads them.

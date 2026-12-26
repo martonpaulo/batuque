@@ -523,7 +523,8 @@ for (const voice of MELODIC) {
     if (!reaches(set, note.midi)) throw new Error(`frevo: no ${voice} take near ${note.note} in bar ${note.bar + 1}`);
     const players = note.stroke === 'longa' ? (horn.held ?? horn.parts) : horn.parts;
     const below = harmony ? [partBelow(note.midi, harmony)].filter(midi => reaches(set, midi)) : [];
-    // two players in unison need four takes within a borrow of the note: the note before may have used two, and the two of this one never share a take
+    // two players in unison need four takes within a borrow of the note, so neither repeats a take of the note before; the lab reads no
+    // gain from a second player there (#95)
     const doubled = horn.unison && SAMPLE_NOTES[set].filter(take => Math.abs(midiOf(take) - note.midi) <= MAX_BORROW).length >= 2 * horn.parts;
     note.sounds =
       horn.second && below.length

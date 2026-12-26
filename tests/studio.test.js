@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { RHYTHMS } from '../src/rhythms/index.js';
+import { straightMeter } from '../src/rhythms/meter.js';
 import { createShow } from '../src/show.js';
 import { createStudioMix, pink, planStudio, ROLES } from '../src/studio.js';
 import { installRecordingContext, namedBank } from './support/recording-context.js';
@@ -53,6 +54,58 @@ test('a voice never plays the same take twice in a row when another take is near
         assert.ok(!last[event.voice].includes(first.file), `${rhythm.id} ${event.voice} repeats ${first.file} at step ${event.step}`);
       last[event.voice] = event.sources.map(source => source.file);
     }
+  }
+});
+
+/** A one-voice show of `bars` bars, one hit a bar, whose event plays `notes` on `takes`. */
+const planOfVoice = (takes, notes, { strum = 0.007, bars = 3, ...spec } = {}) => {
+  const voice = { seed: 7, role: 'grid', strokes: () => ({ hit: takes }), shape: () => ({ stroke: 'hit', notes, strum }), ...spec };
+  const rhythm = {
+    ...straightMeter(120, 4, 4),
+    voices: { voice: {} },
+    sounds: { studio: { lead: 'voice', voices: { voice } } },
+  };
+  const show = { TOTAL_BARS: bars, barTimeline: () => ({ scene: {} }), hitsInBar: () => [{ voice: 'voice', hit: { step: 0, velocity: 1 }, swing: 0 }] };
+  return events(planStudio(rhythm, show, {}));
+};
+const filesOf = event => event.sources.map(source => source.file);
+const A4 = 69;
+const take = (file, root = A4) => ({ file, root });
+
+test('two players of one note never play one recording twice (#95)', () => {
+  // two takes in reach, both used by the note before: each player still has its own
+  for (let seed = 0; seed < 20; seed++)
+    for (const event of planOfVoice([take('a'), take('b')], [A4, A4], { seed })) assert.deepEqual(filesOf(event).sort(), ['a', 'b'], `seed ${seed}`);
+  // one take in reach: one player
+  for (const event of planOfVoice([take('a')], [A4, A4])) assert.deepEqual(filesOf(event), ['a']);
+  // a chord keeps its second note and a roll its strokes, whatever the takes
+  for (const event of planOfVoice([take('a')], [A4, A4 + 3])) assert.equal(event.sources.length, 2);
+  for (const event of planOfVoice([take('a')], [null, null, null], { strum: 0.04 })) assert.equal(event.sources.length, 3);
+  // a player left out does not move the double of the next note
+  for (const event of planOfVoice([take('a')], [A4, A4, A4 + 3], { double: {} }))
+    assert.deepEqual(
+      event.sources.filter(source => source.twin).map(source => source.rate),
+      event.sources.filter(source => !source.twin).map(source => source.rate),
+    );
+  // a double takes the note before's recording rather than the one its own side plays
+  for (const event of planOfVoice([take('a'), take('b')], [A4], { double: {} })) assert.deepEqual(filesOf(event).sort(), ['a', 'b']);
+});
+
+// Chords whose strings share a recording, each at its own pitch, outside a `double` or an `echo`: too few takes
+// for the chord. A show's count only goes down.
+const SHARED_IN_CHORDS = { forro: 50, brega: 1 };
+test('no event of any show holds one recording twice at one rate, and few chords share one (#95)', () => {
+  for (const rhythm of STUDIO_RHYTHMS) {
+    let shared = 0;
+    for (const event of events(planOf(rhythm))) {
+      const own = event.sources.filter(source => !source.twin);
+      const strokes = own.map(source => `${source.file} at ${source.rate}`);
+      assert.equal(new Set(strokes).size, own.length, `${rhythm.id} ${event.voice} at step ${event.step}: ${strokes.join(', ')}`);
+      for (const twin of event.sources.filter(source => source.twin))
+        assert.ok(!own.some(source => source.file === twin.file), `${rhythm.id} ${event.voice} at step ${event.step} is doubled by its own take ${twin.file}`);
+      if (new Set(own.map(source => source.file)).size < own.length) shared++;
+    }
+    assert.equal(shared, SHARED_IN_CHORDS[rhythm.id] ?? 0, `${rhythm.id}: chords whose strings share a recording`);
   }
 });
 

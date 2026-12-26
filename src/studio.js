@@ -54,6 +54,7 @@ const DEFAULT_BRIGHT = [2500, 16000]; // low-pass at velocity 0 and 1, in Hz
 const MIN_VELOCITY = 0.05;
 const MAX_VELOCITY = 1.25;
 const SEMITONES = 12;
+const TOGETHER = 0.03; // seconds: strokes of one note closer than this are its players; further apart, a roll
 const DOUBLE_DELAY = 0.012; // a doubled part's second take lands this much later
 
 /** The velocity layer group of takes nearest to `velocity`, widened by LAYER_WINDOW. */
@@ -75,13 +76,14 @@ function byZone(takes, note, zone) {
 
 /**
  * Pick one take: shuffled by the position, never the one this voice played last when another exists
- * (Fagerström et al. 2021: one repeated sample sounds dead; many takes sound real).
+ * (Fagerström et al. 2021: one repeated sample sounds dead; many takes sound real). With none free, a
+ * take of the voice's last note comes before one of `unison`, the takes other players of this very note
+ * hold: one recording twice, a few milliseconds apart, sounds hollow, not like two players (#95).
  */
-function pickTake(candidates, seed, ordinal, avoid) {
-  let index = Math.floor(hash(Math.imul(ordinal, SALT.ordinal) + Math.imul(seed, SALT.take)) * candidates.length);
-  if (candidates.length > 1)
-    for (let tries = 0; tries < candidates.length && avoid.has(candidates[index].file); tries++) index = (index + 1) % candidates.length;
-  return candidates[index];
+function pickTake(candidates, seed, ordinal, avoid, unison) {
+  const index = Math.floor(hash(Math.imul(ordinal, SALT.ordinal) + Math.imul(seed, SALT.take)) * candidates.length),
+    shuffled = [...candidates.slice(index), ...candidates.slice(0, index)];
+  return shuffled.find(take => !avoid.has(take.file)) ?? shuffled.find(take => !unison.has(take.file)) ?? shuffled[0];
 }
 
 /** Each beat's timing offset (seconds) for every voice: the lead drifts, followers chase it. */
@@ -164,7 +166,10 @@ export function planStudio(rhythm, show, choice) {
       const notes = shaped.notes ?? [null];
       const avoid = new Set(last[voice] || []),
         played = [];
-      const sources = notes.map((note, i) => {
+      const sources = [],
+        sounding = []; // the note each source plays
+      const unisonOf = note => new Set(sources.filter((_, i) => sounding[i] === note).map(source => source.file));
+      for (const [i, note] of notes.entries()) {
         const zone = spec.zone ?? DEFAULT_ZONE;
         let candidates = byZone(byLayer(takes, Math.min(1, velocity)), note, zone);
         // a layer with one take would repeat it: borrow from the neighbouring layers instead
@@ -172,20 +177,25 @@ export function planStudio(rhythm, show, choice) {
         // and a note with one take near it borrows one a little further away
         for (let wider = zone + 1; wider <= (spec.maxZone ?? MAX_ZONE) && candidates.every(take => avoid.has(take.file)); wider++)
           candidates = byZone(takes, note, wider);
-        const take = pickTake(candidates, spec.seed + i, ordinal * 8 + i, avoid);
+        const unison = unisonOf(note),
+          delay = i * (shaped.strum ?? 0),
+          take = pickTake(candidates, spec.seed + i, ordinal * 8 + i, avoid, unison);
+        // the only take in reach already plays this note: one player, not two copies of a recording
+        if (unison.has(take.file) && delay - sources.at(-1).delay < TOGETHER) continue;
         avoid.add(take.file);
         played.push(take.file);
         const rate = (take.rate ?? 1) * (note === null ? 1 : 2 ** ((note - take.root) / SEMITONES));
         // `only`: no other take was near enough, so this one may repeat
-        return { file: take.file, rate, gain: take.gain ?? 1, delay: i * (shaped.strum ?? 0), only: candidates.length === 1 };
-      });
+        sources.push({ file: take.file, rate, gain: take.gain ?? 1, delay, only: candidates.length === 1 });
+        sounding.push(note);
+      }
       // double-tracking: a second, different take a few ms later, on the other side of the stereo field
       if (spec.double)
         sources.push(
           ...sources.map((source, i) => {
-            const note = notes[i],
+            const note = sounding[i],
               pool = byZone(takes, note, spec.maxZone ?? MAX_ZONE),
-              take = pickTake(pool, spec.seed + SALT.ghost + i, ordinal * 8 + i, avoid);
+              take = pickTake(pool, spec.seed + SALT.ghost + i, ordinal * 8 + i, avoid, unisonOf(note));
             avoid.add(take.file);
             played.push(take.file); // the next hit repeats neither side
             const rate = (take.rate ?? 1) * (note === null ? 1 : 2 ** ((note - take.root) / SEMITONES)) * 2 ** ((spec.double.cents ?? 0) / CENTS_PER_OCTAVE);
