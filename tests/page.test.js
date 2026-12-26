@@ -1873,13 +1873,15 @@ for (const viewport of [PHONES[0], DESKTOP])
       /^img: Tablatura do baixo: .*Eco: /,
     );
     assert.deepEqual(await page.$$eval('#graphic [data-graphic]', groups => groups.map(group => group.dataset.graphic)), ['tablatura', 'eco']);
-    // the introduction: the bass rests, and the alfaia's one stroke is in the echo, a copy more every three sixteenths
-    await mangueAt(page, 'introducao', 1.6 * SIXTEENTH);
+    // the drums alone: the bass rests, and the tablature is empty
+    await mangueAt(page, 'abertura', 1.6 * SIXTEENTH);
     assert.equal(await page.$$eval('#graphic [data-step]', notes => notes.length), 0);
     assert.deepEqual(await tabNow(page), ['', '']);
+    // the Dub: the alfaia's one stroke is in the echo, a copy more every three sixteenths
+    await mangueAt(page, 'dub', 1.6 * SIXTEENTH);
     assert.equal(await page.$$eval('#graphic [data-copy]', copies => copies.length), 5); // the stroke and four repeats
     assert.deepEqual(await litCopies(page), [0]);
-    await mangueAt(page, 'introducao', 4 * SIXTEENTH);
+    await mangueAt(page, 'dub', 4 * SIXTEENTH);
     assert.deepEqual(await litCopies(page), [0, 1]);
     assert.equal(await page.$eval('#graphic [data-graphic="eco"]', trail => trail.dataset.voice), 'main');
     assert.equal(
@@ -1894,25 +1896,28 @@ for (const viewport of [PHONES[0], DESKTOP])
     await mangueAt(page, 'baixo', 0.3 * SIXTEENTH);
     assert.deepEqual(await page.$$eval('#graphic [data-step]', notes => notes.map(note => `${note.dataset.string}${note.textContent}`)), [
       'E0',
+      'E0',
       'D2',
-      'D0',
-      'A2',
+      'A0',
+      'E3',
+      'E0',
+      'D2',
       'D0',
     ]);
     assert.deepEqual(await page.$$eval('#graphic [data-now="true"]', notes => notes.map(note => note.dataset.step)), ['0']);
     assert.deepEqual(await tabNow(page), ['E', '0']);
-    await mangueAt(page, 'baixo', 2.5 * SIXTEENTH); // the first note is held three sixteenths
+    await mangueAt(page, 'baixo', 1.5 * SIXTEENTH); // the first note is held two sixteenths
     assert.deepEqual(await tabNow(page), ['E', '0']);
-    await mangueAt(page, 'baixo', 3.5 * SIXTEENTH); // a rest
+    await mangueAt(page, 'baixo', 2.5 * SIXTEENTH); // a rest
     assert.deepEqual(await tabNow(page), ['', '']);
     await mangueAt(page, 'baixo', 5.5 * SIXTEENTH);
     assert.deepEqual(await tabNow(page), ['D', '2']);
     await assertLabelSizes(page);
-    // no two numbers of a bar overlap (the last bar of the second part plays four sixteenths in a row), and
+    // no two numbers of a bar overlap (the bass alone plays five sixteenths in a row in its second bar), and
     // nothing of the graphic leaves the main circle
-    await mangueAt(page, 'segunda', 3 + 13.5 * SIXTEENTH);
+    await mangueAt(page, 'baixo', 1 + 13.5 * SIXTEENTH);
     const { marks: numbers } = await drawnBoxes(page, '#graphic [data-step] text');
-    assert.ok(numbers.length >= 7, 'the bar of four sixteenths in a row');
+    assert.ok(numbers.length >= 7, 'the bar of five sixteenths in a row');
     await assertClear(page, numbers, 'fret numbers');
     assert.deepEqual(errors, []);
     await page.close();
@@ -1933,7 +1938,7 @@ test('a muted bass or alfaia shows the manguebeat’s graphics disabled', async 
   await page.evaluate(() => localStorage.setItem('baque-virado:volume-alfaia', 'mute'));
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.baque && document.readyState === 'complete');
-  await mangueAt(page, 'introducao', 4 * SIXTEENTH);
+  await mangueAt(page, 'dub', 4 * SIXTEENTH);
   assert.deepEqual(await litCopies(page), []);
   assert.deepEqual(await page.$eval('#graphic [data-graphic="eco"]', trail => [trail.dataset.voice, trail.getAttribute('opacity')]), ['main', '0.38']);
   assert.equal(await page.$eval('#graphic svg > text:last-of-type', name => `${name.textContent}|${getComputedStyle(name).display !== 'none'}`), 'ALFAIA|true');

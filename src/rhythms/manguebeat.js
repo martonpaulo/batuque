@@ -1,13 +1,13 @@
-// Manguebeat: everything the engine plays and shows that belongs to this rhythm. Instrumental: a dub
-// of a coco, played as one track: the band plays from the third bar, and each scene brings one
-// characteristic forward (the cell, the hands, the caixa, the bass, the riff, the dub, the two
-// guitars' talk, the second part) the way a band does, by thinning the rest. Two alfaia voices (the main hand on the coco cell, 3 + 3 + 2 twice a bar, and the answer
-// hand's pick-ups), the caixa on the same cell with ghost notes, the ganzá, an electric bass riff, a
-// distorted guitar riff in power chords, a clean guitar drenched in echo and a sampler (a worn
-// record's noise). 4/4 at one tempo, a 16-step wheel, one bar per turn. The dub echo is a real delay
-// of a dotted eighth (three sixteenths) in the studio; the parts also write each repeat as a silent
-// mark, softer each time, so the wheel shows it. The riffs are original to this project. Choices and
-// sources: docs/rhythms/manguebeat.md.
+// Manguebeat: everything the engine plays and shows that belongs to this rhythm. Instrumental, in the
+// form of round two (#93): the drum section alone, then one riff of two bars, the bass and the guitar in
+// unison on the cell 3 + 3 + 2, in rounds that each bring one thing forward; the drop into the dub echo
+// and the way back; the riff a fourth up; the whole band with a clean guitar in the hole the riff leaves;
+// one stroke for all, the drums alone again and their last stroke into the echo. Two alfaia hands, the
+// caixa with ghost notes, the ganzá, an electric bass, a distorted guitar in power chords, a clean guitar
+// drenched in echo and a sampler (a worn record's noise). 4/4 at one tempo, a 16-step wheel, one bar per
+// turn. The dub echo is a real delay of a dotted eighth (three sixteenths) in the studio; the parts also
+// write each repeat as a silent mark, softer each time, so the wheel shows it. The riff is original to
+// this project. Choices and sources: docs/rhythms/manguebeat.md.
 import { label, notation, row, stat, stats } from '../readout-markup.js';
 import { rollReadout } from '../roll.js';
 import { fgAlpha } from '../theme.js';
@@ -84,8 +84,9 @@ const stepsOf = (text, marks) => tokens(text).flatMap((token, step) => (marks.in
 export const MAIN = 'X . . X . . X . X . . X . . X .';
 const MAIN_VELOCITY = { 0: ACCENT, 3: 0.88, 6: 0.93, 8: 0.94, 11: 0.86, 14: 0.93 };
 // The answer hand: the pick-up before beats 3 and 1 (the «2» of the cell) and soft strokes between the
-// main hand's; every second bar it rolls into the next, and a fill closes each phrase.
-export const ANSWER = ['. x . . . x . X . . . . . x . X', '. x . . . x . X . x . . x x . X'];
+// main hand's; every second bar it plays the drums' answer in the hole the riff leaves, and a fill closes
+// each phrase.
+export const ANSWER = ['. x . . . x . X . . . . . x . X', '. x . . . x . X . x . . x X . X'];
 const ANSWER_FILL = '. x . . . x . X . x . X x X X X';
 const PICK_UP = '. . . . . . . . . . . . x X X X';
 // The caixa plays the same cell, its syncopated strokes the loudest, with ghost notes around them.
@@ -96,56 +97,51 @@ const CAIXA_VELOCITY = { 0: PLAIN, 3: STRONG, 6: ACCENT, 8: PLAIN, 11: STRONG, 1
 export const GANZA = 'X x x X x x X x X x x X x x X x';
 
 // Pitched lines, one bar each: a note name starts a note, '-' holds it one sixteenth more, '.' rests;
-// '!' accents it, '*' mutes it (a palm-muted chug). E minor: the tonic riff (A) closes through the
-// fourth, the third and the flat seventh; the second part (B) starts on the fourth and climbs back.
-export const BASS_A = [
-  'E1 - - . . E2 . D2 . . . B1 . . D2 .',
-  'E1 - - . . . G1 - . . . A1 - . G1 .',
-  'E1 - - . . E2 . D2 . . G1 . A1 . D2 .',
-  'A1 - - A1 . . G1 - . . . G1 - . D2 D2',
+// '!' accents it, '*' mutes it (a palm-muted chug).
+// The riff, the show's hook: two bars in E minor, the bass and the guitar in unison an octave apart, every
+// accent on a stroke of the cell. The first bar asks and ends up on the seventh; the second answers,
+// comes home and leaves three sixteenths empty for the drums. The guitar plays power chords, written by
+// their root, with chugs between.
+const RIFF_ASKS = 'E2! . E2* E2! . E2* A2! - G2! - . E2! . E2* D3! -';
+const RIFF_ANSWERS = 'E2! . E2* G2! . E2* A2! - G2! - . E2! - . . .';
+const BASS_ASKS = 'E1 - . E1 - . A1 - G1 - . E1 - . D2 -';
+const BASS_ANSWERS = 'E1 - . G1 - . A1 - G1 - . E1 - . . .';
+export const RIFF = [RIFF_ASKS, RIFF_ANSWERS];
+export const BASS = [BASS_ASKS, BASS_ANSWERS];
+// Before the drop the band asks twice, and the echo has the answer.
+export const RIFF_OPEN = [RIFF_ASKS, RIFF_ANSWERS, RIFF_ASKS, RIFF_ASKS];
+export const BASS_OPEN = [BASS_ASKS, BASS_ANSWERS, BASS_ASKS, BASS_ASKS];
+// The bass alone under the drums: the riff with its octave between, and a run home in the hole.
+export const BASS_ALONE = ['E1 - . E1 - E2 A1 - G1 - . E1 - E2 D2 -', 'E1 - . G1 - E2 A1 - G1 - . E1 D2 E2 D2 B1'];
+// The second part: the riff a fourth up (its seventh an octave down, on the guitar's low string), and a
+// last bar that turns on the fifth, B, back to E.
+export const RIFF_B = [
+  'A2! . A2* A2! . A2* D3! - C3! - . A2! . A2* G2! -',
+  'A2! . A2* C3! . A2* D3! - C3! - . A2! - . . .',
+  'A2! . A2* A2! . A2* D3! - C3! - . A2! . A2* G2! -',
+  'A2! . A2* C3! . A2* D3! - C3! - . B2! - . B2! -',
 ];
 export const BASS_B = [
-  'A1 - - . . A1 . C2 . . . E2 . . C2 .',
-  'G1 - - . . G1 . B1 . . . D2 . . G1 .',
-  'E1 - - . . E2 . D2 . . . B1 . . D2 .',
-  'G1 - - G1 . . A1 - . . E1 . A1 A1 A1 B1',
+  'A1 - . A1 - . D2 - C2 - . A1 - . G1 -',
+  'A1 - . C2 - . D2 - C2 - . A1 - . . .',
+  'A1 - . A1 - . D2 - C2 - . A1 - . G1 -',
+  'A1 - . C2 - . D2 - C2 - . B1 - . B1 -',
 ];
-// The guitar's power chords, by their root: stabs on the cell with the alfaias, chugs between, rests.
-export const RIFF_A = [
-  'E2! . E2* E2! . E2* G2! - . . . . . E2* D3! .',
-  'E2! . E2* E2! . E2* G2! - . . . A2! . . G2! .',
-  'E2! . E2* E2! . E2* G2! - . . . . . E2* D3! .',
-  'A2! - - A2! . . G2! - . . . G2! - . D3! -',
-];
-export const RIFF_B = [
-  'A2! . A2* A2! . A2* C3! - . . . . . A2* C3! .',
-  'G2! . G2* G2! . G2* G2! - . . . D3! . . G2! .',
-  'E2! . E2* E2! . E2* G2! - . . . . . E2* D3! .',
-  'G2! - - G2! . . A2! - . . . . A2 A2 A2! A2',
-];
-// The band holds back for the alfaia's hands: one held chord a bar, then the riff's last bar.
-const HOLD_RIFF = ['E2! - - - - - . . . . . . . . . .', 'G2! - - - - - . . . . . . . . . .', 'E2! - - - - - . . . . . . . . . .', RIFF_A[3]];
-const HOLD_BASS = ['E1 - - - - - - - . . . . . . D2 .', 'G1 - - - - - - - . . . . . . D2 .', 'E1 - - - - - - - . . . . . . D2 .', BASS_A[3]];
-// The second guitar, clean and in the echo: it answers the riff in the space the riff leaves.
+// The second guitar, clean and in the echo: it answers in the hole the riff leaves, once down to the
+// tonic and once up to the fifth, and lands on the riff's next first beat.
 export const LICK = [
-  '. . . . . . . . . B4! . A4 G4 . . .',
-  '. . . . . . . . . . . . . . . .',
-  '. . . . . . . . . G4 . A4! B4 . A4 G4',
-  '. . . . E4! - - . G4 - - . A4! - B4 -',
+  'B4! - - . . . . . . . . . . . . .',
+  '. . . . . . . . . . . . . B4! A4 G4',
+  'E4 - - . . . . . . . . . . . . .',
+  '. . . . . . . . . . . . . E4 G4 A4!',
 ];
-// Its answers to the second part.
-export const LICK_B = [
-  '. . . . . . . . . C5! . A4 G4 . E4 .',
-  '. . . . . . . . . B4! . G4 . D4 - .',
-  '. . . . . . . . . G4 . A4! B4 . . .',
-  '. . . . D4! - - . G4 - - . A4! - - .',
-];
-// In the dub it leads, and each phrase rings on in the echo.
+// In the dub it leads, and each phrase rings on in the echo; its last two bars are the riff, thin and far
+// away, before the band brings it back.
 const LICK_DUB = [
   'B4! - . A4 . G4 - . . . . . . . . .',
   '. . . . . . E4 . G4 . A4! - - . . .',
-  '. . E4 . G4 . A4! - - . . . . . . .',
-  'B4! . A4 G4 . E4 - - . . . . D4 E4! - .',
+  'E4 - - E4 - . A4! - G4 - . E4 . . D4 -',
+  'E4 - - G4 - . A4! - G4 - . E4! - . . .',
 ];
 // The dub: the band stops. The bass and one stroke of the alfaia a bar stay; the echo plays the cell.
 const DUB_MAIN = 'X . . . . . . . . . . . . . . .';
@@ -184,55 +180,46 @@ const toneOf = ({ note, steps = 1, muted = false, swell = false }) => `${note}${
 const pitched = (text, velocity = PLAIN) => lineOf(text).map(n => hit(n.step, n.accent ? ACCENT : n.muted ? GHOST : velocity, toneOf(n)));
 const held = (note, steps = STEPS_PER_BAR, swell = false) => toneOf({ note, steps, swell });
 
-const PHRASE_BARS = 4; // every riff's length; a fill closes each
+const PHRASE_BARS = 4; // the riff twice; a fill closes each
 const lastOfPhrase = bar => bar % PHRASE_BARS === PHRASE_BARS - 1;
 /** The answer hand in unison with the main hand, picking the band up at the end of the phrase. */
 const unisonBar = bar => (lastOfPhrase(bar) ? [...mainBar().slice(0, -1), ...strokes(PICK_UP).slice(1)] : mainBar());
 /**
- * The whole band, one bar into its riffs; `fill` closes a phrase, `lick` adds the second guitar,
- * `unison` puts the answer hand on the main hand's strokes.
+ * The whole band, one bar into its riff; `fill` closes a phrase, `lick` adds the second guitar,
+ * `together` puts every drum on the cell alone: the answer hand on the main hand's strokes, the caixa
+ * with no ghost note.
  */
-const bandBar = (bar, { bass = BASS_A, riff = RIFF_A, lick = null, fill = lastOfPhrase(bar), unison = false } = {}) => ({
-  main: mainBar(),
-  answer: unison ? unisonBar(bar) : strokes(fill ? ANSWER_FILL : ANSWER[bar % ANSWER.length]),
-  caixa: caixaBar(fill ? CAIXA_FILL : CAIXA[bar % CAIXA.length]),
-  ganza: ganzaBar(),
-  baixo: pitched(bass[bar % PHRASE_BARS], STRONG),
-  guitarra: pitched(riff[bar % PHRASE_BARS]),
-  eco: lick ? pitched(lick[bar % PHRASE_BARS], SOFT) : [],
-  sampler: samplerAt(0, HALF_BAR),
+const bandBar = (bar, { bass = BASS, riff = RIFF, lick = null, fill = lastOfPhrase(bar), together = false } = {}) => ({
+  ...drumsBar(bar, { fill, together }),
+  baixo: pitched(bass[bar % bass.length], STRONG),
+  guitarra: pitched(riff[bar % riff.length]),
+  eco: lick ? pitched(lick[bar % lick.length], SOFT) : [],
 });
-/** Everyone on the first beat, the guitar and the bass held. */
-const tutti = () => ({
-  main: [hit(0, ACCENT)],
-  answer: [hit(0, ACCENT)],
-  caixa: [hit(0, ACCENT)],
-  baixo: [hit(0, ACCENT, held('E1'))],
-  guitarra: [hit(0, ACCENT, held('E2'))],
-});
-/** The band on the cell's strokes alone, together: the stop-time bar. */
-const stopTime = () => {
-  const chords = ['E2', 'E2', 'G2', 'E2', 'E2', 'D3'];
-  const steps = stepsOf(MAIN, ['X']);
+/** The drum section over the record's noise, one bar into its phrase. */
+function drumsBar(bar, { fill = lastOfPhrase(bar), together = false } = {}) {
   return {
     main: mainBar(),
-    answer: mainBar(),
-    caixa: strokes(MAIN, STRONG, CAIXA_VELOCITY),
-    baixo: steps.map((step, i) =>
-      hit(
-        step,
-        STRONG,
-        chords[i].replace(/\d/, d => String(d - 1)),
-      ),
-    ),
-    guitarra: steps.map((step, i) => hit(step, i ? STRONG : ACCENT, chords[i])),
+    answer: together ? unisonBar(bar) : strokes(fill ? ANSWER_FILL : ANSWER[bar % ANSWER.length]),
+    caixa: caixaBar(fill ? CAIXA_FILL : together ? MAIN : CAIXA[bar % CAIXA.length]),
+    ganza: ganzaBar(),
+    sampler: samplerAt(0, HALF_BAR),
   };
-};
+}
+/** One stroke of the whole drum section. */
+const drumStroke = () => ({ main: [hit(0, ACCENT)], answer: [hit(0, ACCENT)], caixa: [hit(0, ACCENT)], sampler: samplerAt(0) });
+/** Everyone on the first beat, the guitars and the bass held. */
+const tutti = () => ({
+  ...drumStroke(),
+  baixo: [hit(0, ACCENT, held('E1'))],
+  guitarra: [hit(0, ACCENT, held('E2'))],
+  eco: [hit(0, SOFT, held('B4', HALF_BAR))],
+});
 
 // ---------- the show script ----------
-// The band plays from the third bar to the end; no part waits for its turn. Each scene brings one
-// characteristic of the rhythm forward as a band would: the others drop back, thin out or stop for a
-// few bars (`gain`, `voices`, the options of `bandBar`), then the full band returns.
+// The drum section opens alone and has the last word; between the two the band plays the riff in rounds,
+// and each scene brings one characteristic of the rhythm forward as a band would: the others drop back,
+// thin out or stop for a few bars (`gain`, `voices`, the options of `bandBar`). The bar before each scene
+// leads into it (`leadIn`): a fill, the answer hand's pick-up, or the echo over the bar line.
 // Each scene: id, bars, voices, lanes (rows under the wheel), named (the centre names it), mode per
 // bar, `gain` per voice, `parts(bar)`: the hits of each voice in its bar, and `echo`: which voices
 // throw their accents into the echo, how many repeats the wheel marks, and on which bars (all when
@@ -241,76 +228,79 @@ const always = value => () => value;
 const ALL = VOICE_ORDER;
 const SHORT_ECHO = 4; // repeats the wheel marks
 const LONG_ECHO = 7;
-const BAND_BARS = 8; // the full band at the end: the riff twice, the second guitar answering
+const BAND_BARS = 8; // the loudest round: the riff four times, the second guitar answering
 const BAND = ALL.filter(voice => voice !== 'eco'); // the band without the second guitar
-const RHYTHM_SECTION = [...DRUMS, 'baixo', 'sampler'];
+const DRUM_SECTION = [...DRUMS, 'sampler'];
+const RHYTHM_SECTION = [...DRUM_SECTION, 'baixo'];
 // How far a scene pulls its subject forward and the rest back.
 const FORWARD = 1.2;
 const BACK = 0.8;
+const LOUDEST = 1.15; // every voice of the loudest round
+// The final's bars: one stroke for all, two bars of the drums alone, their last stroke, and its echo.
+const FINAL = { stroke: 0, lastDrums: 2, lastStroke: 3, bars: 5 };
 const SCENE_LIST = [
   {
-    id: 'introducao',
-    bars: 2,
-    voices: always(['main', 'guitarra', 'sampler']),
-    lanes: ['sampler', 'main', 'guitarra'],
-    echo: { voices: ['main'], repeats: SHORT_ECHO },
-    // the record's noise, one stroke into the echo, the guitar's feedback swelling under it
-    parts: bar =>
-      bar === 0
-        ? { sampler: samplerAt(0, HALF_BAR), main: [hit(0, ACCENT)], guitarra: [hit(HALF_BAR, SOFT, held('E2', STEPS_PER_BAR, true))] }
-        : { sampler: samplerAt(0, HALF_BAR), main: strokes(PICK_UP, STRONG, {}, SOFT) },
+    // the drum section alone, both hands together at first, over the record's noise
+    id: 'abertura',
+    bars: 4,
+    voices: always(DRUM_SECTION),
+    lanes: [...HANDS, 'caixa', 'ganza'],
+    parts: bar => ({ ...drumsBar(bar), ...(bar === 0 ? { answer: mainBar() } : {}) }),
   },
   {
-    // the band comes in whole; the two hands of the alfaia hit the cell together, in front
+    // the bass and the guitar come in with the riff, and the band is whole
+    id: 'riff',
+    bars: 4,
+    leadIn: 'fill',
+    voices: always(BAND),
+    lanes: ['guitarra', 'baixo', 'main', 'caixa'],
+    parts: bar => bandBar(bar),
+  },
+  {
+    // every drum on the cell, together, in front of the riff
     id: 'celula',
     bars: 4,
+    leadIn: 'fill',
     voices: always(BAND),
     lanes: [...HANDS, 'caixa', 'guitarra'],
     named: true,
     gain: { main: FORWARD, answer: FORWARD, guitarra: BACK, baixo: BACK },
-    parts: bar => bandBar(bar, { unison: true }),
+    parts: bar => bandBar(bar, { together: true }),
   },
   {
-    // the guitar and the bass hold one chord a bar, so the hands are heard: the cell and its pick-ups
-    id: 'maos',
-    bars: 4,
-    voices: always(BAND),
-    lanes: [...HANDS, 'guitarra', 'baixo'],
-    gain: { answer: FORWARD, caixa: BACK, ganza: BACK },
-    parts: bar => bandBar(bar, { bass: HOLD_BASS, riff: HOLD_RIFF }),
-  },
-  {
-    // the riff is back; the caixa in front, its last accents of the phrase thrown into the echo
+    // the caixa in front with its ghost notes
     id: 'caixa',
     bars: 4,
+    leadIn: 'fill',
     voices: always(BAND),
     lanes: ['caixa', 'main', 'guitarra', 'baixo'],
     focus: 'caixa',
-    gain: { caixa: FORWARD, guitarra: BACK },
-    echo: { voices: ['caixa'], repeats: SHORT_ECHO, bars: lastOfPhrase },
-    parts: bandBar,
+    gain: { caixa: FORWARD, guitarra: BACK, answer: BACK },
+    parts: bar => bandBar(bar),
   },
   {
-    // the guitars stop: the bass riff over the drums, starting each bar with the alfaia
+    // the guitar stops: the bass plays the riff under the drums, a note on each stroke of the alfaia
     id: 'baixo',
     bars: 4,
+    leadIn: 'fill',
     voices: always(RHYTHM_SECTION),
     lanes: ['baixo', 'main', 'caixa'],
     focus: 'baixo',
     gain: { baixo: FORWARD },
-    parts: bandBar,
+    parts: bar => bandBar(bar, { bass: BASS_ALONE }),
   },
   {
-    // the riff in front, the whole band under it
+    // the guitar in front, the whole band under it; the last bar leaves the riff's question open
     id: 'guitarra',
     bars: 4,
+    leadIn: 'fill',
     voices: always(BAND),
     lanes: ['guitarra', 'baixo', 'main', 'caixa'],
     focus: 'guitarra',
     gain: { guitarra: FORWARD },
     // the last bar's accents of the caixa and the guitar's chords are thrown into the echo: they ring over the bar line into the Dub
     echo: { voices: ['caixa', 'guitarra'], repeats: SHORT_ECHO, bars: lastOfPhrase },
-    parts: bandBar,
+    parts: bar => bandBar(bar, { riff: RIFF_OPEN, bass: BASS_OPEN }),
   },
   {
     id: 'dub',
@@ -332,54 +322,40 @@ const SCENE_LIST = [
   {
     id: 'retorno',
     bars: 4,
+    leadIn: 'pickup',
     // the layers come back one per bar; the entering one is named in the readout
     voices: bar => [['main', 'answer', 'baixo', 'sampler'], ['caixa'], ['ganza'], ['guitarra']].slice(0, bar + 1).flat(),
     lanes: ['main', 'baixo', 'caixa', 'guitarra'],
-    parts: bandBar,
+    parts: bar => bandBar(bar),
   },
   {
-    // call and response: the riff asks in the first half of the bar, the clean guitar answers in the echo
-    id: 'conversa',
-    bars: 4,
-    lanes: ['guitarra', 'eco', 'baixo', 'main'],
-    focus: 'guitarra',
-    gain: { eco: FORWARD },
-    parts: bar => bandBar(bar, { lick: LICK }),
-  },
-  {
-    id: 'corte',
-    bars: 2,
-    voices: always(BAND.filter(voice => voice !== 'sampler')),
-    lanes: ['guitarra', 'main', 'caixa'],
-    // one bar on the first beat, thrown into the echo, and silence; then the band on the cell alone
-    mode: bar => (bar === 0 ? 'cut' : 'normal'),
-    echo: { voices: ['caixa', 'guitarra'], repeats: SHORT_ECHO, bars: bar => bar === 0 },
-    parts: bar => (bar === 0 ? tutti() : stopTime()),
-  },
-  {
-    // the second part: the riffs move to the fourth and climb back
+    // the second part: the riff a fourth up, and a turn back to the tonic
     id: 'segunda',
     bars: 4,
-    lanes: ['guitarra', 'baixo', 'eco', 'main'],
-    parts: bar => bandBar(bar, { bass: BASS_B, riff: RIFF_B, lick: LICK_B }),
+    leadIn: 'fill',
+    voices: always(BAND),
+    lanes: ['guitarra', 'baixo', 'main', 'caixa'],
+    parts: bar => bandBar(bar, { bass: BASS_B, riff: RIFF_B }),
   },
   {
+    // the loudest round: the whole band, and the clean guitar answers in the hole of the riff
     id: 'banda',
     bars: BAND_BARS,
-    lanes: ['guitarra', 'baixo', 'main', 'caixa'],
-    echo: { voices: ['caixa'], repeats: SHORT_ECHO, bars: lastOfPhrase },
+    leadIn: 'fill',
+    lanes: ['guitarra', 'eco', 'baixo', 'main'],
+    gain: Object.fromEntries(ALL.map(voice => [voice, LOUDEST])),
     parts: bar => bandBar(bar, { lick: LICK }),
   },
   {
     id: 'final',
-    bars: 4,
-    lanes: ['guitarra', 'main', 'caixa'],
+    bars: FINAL.bars,
+    leadIn: 'fill',
+    lanes: ['main', 'caixa', 'guitarra'],
     isEnd: true,
-    // the band once more, one stroke for all, then only its echo until the silence
-    mode: bar => (bar === 0 ? 'normal' : 'cut'),
-    echo: { voices: ['main', 'caixa', 'guitarra'], repeats: LONG_ECHO, bars: bar => bar === 1 },
+    mode: bar => (bar >= FINAL.lastStroke ? 'cut' : 'normal'), // the end is named only after the last stroke
+    echo: { voices: ['main', 'caixa'], repeats: LONG_ECHO, bars: bar => bar === FINAL.lastStroke },
     parts: bar =>
-      bar === 0 ? bandBar(0, { lick: LICK }) : bar === 1 ? { ...tutti(), sampler: samplerAt(0) } : bar === 2 ? { sampler: [hit(0, SOFT, 'chiado')] } : {},
+      bar === FINAL.stroke ? tutti() : bar <= FINAL.lastDrums ? drumsBar(bar, { fill: bar === FINAL.lastDrums }) : bar === FINAL.lastStroke ? drumStroke() : {},
   },
 ];
 for (const scene of SCENE_LIST) if (scene.named) scene.pattern = scene.id;
@@ -481,19 +457,17 @@ function barHits(scene, barInScene) {
 // does not use.
 const LOOK = { zoom: 0, rot: 0, hue: 0, keep: 0, speed: 1 };
 const SCENE_LOOKS = {
-  introducao: { ...LOOK, mud: 0.3, grain: 0.5, cables: 0, fury: 0, flash: 0 },
-  celula: { ...LOOK, mud: 0.8, grain: 0.5, cables: 3, fury: 0.5, flash: 1 },
-  maos: { ...LOOK, mud: 0.6, grain: 0.35, cables: 2, fury: 0.2, flash: 0 },
+  abertura: { ...LOOK, mud: 0.6, grain: 0.5, cables: 0, fury: 0.5, flash: 0 },
+  riff: { ...LOOK, mud: 0.9, grain: 0.6, cables: 5, fury: 0.7, flash: 1 },
+  celula: { ...LOOK, mud: 0.8, grain: 0.5, cables: 3, fury: 0.5, flash: 0 },
   caixa: { ...LOOK, mud: 0.8, grain: 0.5, cables: 3, fury: 0.5, flash: 0 },
   baixo: { ...LOOK, mud: 0.8, grain: 0.45, cables: 3, fury: 0.3, flash: 0 },
   guitarra: { ...LOOK, mud: 1, grain: 0.6, cables: 5, fury: 0.8, flash: 1 },
   dub: { ...LOOK, mud: 0.5, grain: 0.25, cables: 3, fury: 0, flash: 0 },
   retorno: { ...LOOK, mud: 0.8, grain: 0.5, cables: 4, fury: 0.4, flash: 0 },
-  conversa: { ...LOOK, mud: 0.9, grain: 0.6, cables: 5, fury: 0.6, flash: 0 },
-  corte: { ...LOOK, mud: 0.7, grain: 0.3, cables: 6, fury: 1, flash: 1 },
   segunda: { ...LOOK, mud: 0.9, grain: 0.7, cables: 6, fury: 0.8, flash: 1 },
   banda: { ...LOOK, mud: 1, grain: 0.8, cables: 6, fury: 1, flash: 1 },
-  final: { ...LOOK, mud: 0.6, grain: 0.4, cables: 6, fury: 0.3, flash: 1 },
+  final: { ...LOOK, mud: 0.6, grain: 0.4, cables: 6, fury: 0.5, flash: 1 },
 };
 
 // ---------- sound: the studio (src/studio.js) ----------
@@ -522,6 +496,8 @@ const alfaiaHand = (hand, other, rate) => [
 ];
 const MAIN_TUNING = 0.84; // three semitones down
 const ANSWER_TUNING = 0.9; // and the answer hand's drum a little above it
+// The wall: each hand is played by two drums, the second a few milliseconds behind on the other side.
+const WALL = { spread: 0.25, delay: 0.012, gain: 0.7 };
 const CAIXA_TAKE_GAIN = 2; // the recorded caixa is quiet beside the alfaias
 const asTakes = files => files.map(file => ({ file }));
 const BASS_NOTES = ['E1', 'G1', 'A1', 'B1', 'C2', 'D2', 'E2'].map(midiOf);
@@ -573,22 +549,23 @@ const STUDIO = {
   roomLevel: 1.3,
   lead: 'main',
   phraseBars: PHRASE_BARS,
-  output: 0.34,
+  output: 0.39,
   // the dub echo: a dotted eighth, each repeat darker and thinner, a little to the left
   echo: { time: seconds(ECHO_STEPS), feedback: ECHO_FEEDBACK, lowpass: 2600, highpass: 350, level: 0.7, pan: -0.25, room: 0.4 },
   // the whole mix's tilt toward the reference: more air, a little more of the lowest octave
   tone: [
-    { type: 'lowshelf', frequency: 60, gain: 6 },
-    { type: 'peaking', frequency: 600, gain: -2, Q: 0.7 },
-    { type: 'highshelf', frequency: 2500, gain: -1.5 },
+    { type: 'lowshelf', frequency: 60, gain: 5 },
+    { type: 'peaking', frequency: 600, gain: -1, Q: 0.7 },
+    { type: 'highshelf', frequency: 2000, gain: 1 },
   ],
   voices: {
     main: {
       seed: 61,
       role: 'lead',
-      gain: 1.4,
+      gain: 0.8,
       pan: -0.15,
       send: 0.14,
+      double: WALL,
       bright: [1200, 14000],
       template: ALFAIA_TEMPLATE,
       eq: [{ type: 'peaking', frequency: 3500, gain: 5, Q: 0.8 }], // the stick on the skin
@@ -598,9 +575,10 @@ const STUDIO = {
     answer: {
       seed: 62,
       role: 'follower',
-      gain: 1.1,
+      gain: 0.62,
       pan: 0.3,
       send: 0.16,
+      double: WALL,
       bright: [1200, 14000],
       template: ALFAIA_TEMPLATE,
       eq: [{ type: 'peaking', frequency: 3500, gain: 5, Q: 0.8 }],
@@ -610,7 +588,7 @@ const STUDIO = {
     caixa: {
       seed: 63,
       role: 'follower',
-      gain: 1.3,
+      gain: 1.75,
       pan: 0.1,
       send: 0.28,
       bright: [5000, 19000],
@@ -664,7 +642,7 @@ const STUDIO = {
     guitarra: {
       seed: 66,
       role: 'follower',
-      gain: 0.3,
+      gain: 0.5,
       send: 0.14,
       bright: [1500, 14000],
       template: ALFAIA_TEMPLATE,
@@ -743,50 +721,53 @@ const READ = {
   echo: 'eco',
   echoValue: `colcheia\u00a0pontuada, ${Math.round(seconds(ECHO_STEPS) * MS_PER_SECOND)}\u00a0ms`, // no-break spaces: a line never ends inside the term or before the unit
   unison: 'uníssono',
-  unisonValue: 'mão principal e resposta juntas',
   cell: 'célula',
   cellValue: '3 + 3 + 2, duas vezes por compasso',
   strokes: 'batidas',
   mainHand: 'mão principal',
   answerHand: 'resposta',
-  pickUp: 'resposta antes dos tempos 1 e 3',
   repeat: 'repetição', // the row under it names the echo: a label keeps one line (#77)
   withAlfaia: 'acentos',
   withAlfaiaValue: 'os da alfaia; os mais fortes fora do tempo',
   notes: 'notas',
-  bassNotesValue: rootsOf(BASS_A)
+  bassNotesValue: rootsOf(BASS_ALONE)
     .map(note => NOTE_WORDS[note])
     .join(' '),
   key: 'tom',
   keyValue: 'mi menor',
   chords: 'acordes',
-  chordsValue: rootsOf(RIFF_A)
+  chordsValue: rootsOf(RIFF)
     .map(root => `${root}5`)
     .join(' '),
-  held: 'guitarra e baixo',
-  heldValue: 'um acorde por compasso',
+  plays: 'toca',
+  playsValue: 'só a percussão',
+  noise: 'fundo',
+  noiseValue: 'chiado de disco',
+  asks: 'pergunta',
+  asksValue: '1º compasso, termina no ré agudo',
+  answers: 'resposta',
+  answersValue: '2º compasso, volta ao mi e para',
+  caixaBars: 'caixa, dois compassos',
+  firstBar: '1º',
+  secondBar: '2º',
   locks: 'baixo e alfaia',
-  locksValue: 'juntos no tempo\u00a01; depois, pausas', // a line never ends between «tempo» and its number
-  call: 'pergunta',
-  callValue: 'guitarra distorcida, 1ª metade',
-  response: 'resposta',
-  responseValue: 'guitarra com eco, 2ª metade',
+  locksValue: 'juntos nas seis batidas da célula',
+  secondRiff: 'riff',
+  secondRiffValue: 'uma quarta acima',
   secondChords: 'acordes',
   secondChordsValue: rootsOf(RIFF_B)
     .map(root => `${root}5`)
     .join(' '),
-  band: 'riff',
-  bandValue: 'com a resposta da guitarra com eco',
+  band: 'resposta',
+  bandValue: 'guitarra com eco, na pausa do riff',
   space: 'espaço',
   spaceValue: 'ficam o baixo e o eco',
   echoPlays: 'o eco toca',
   echoPlaysValue: 'a célula 3 + 3 + 2',
-  cutBars: 'compasso de parada',
-  together: 'batidas juntas',
   scenes: 'cenas',
   bars: 'compassos',
   howItEnds: 'como termina',
-  endValue: 'eco até o silêncio',
+  endValue: 'só a percussão e o eco',
 };
 const COPY = {
   name: 'manguebeat',
@@ -797,23 +778,21 @@ const COPY = {
     tab: 'baixo',
     echo: 'eco',
   },
-  description: 'Manguebeat do Recife: alfaias na célula do coco, caixa, ganzá, baixo, guitarra distorcida e eco de dub, um de cada vez e depois juntos.', // the page's search and preview description
+  description: 'Manguebeat do Recife: alfaias na célula do coco, caixa, ganzá, um riff de baixo e guitarra distorcida e eco de dub.', // the page's search and preview description
   themeColor: MANGUE_PALETTE.ground, // the page's theme-color: the rhythm's own ground colour
   feminineInstruments: ['alfaia', 'caixa', 'guitarra'],
   scenes: {
-    introducao: { chip: 'Introdução', eyebrow: 'sampler e eco', title: 'Manguebeat' },
-    celula: { chip: 'Célula', eyebrow: 'alfaias em uníssono: 3 + 3 + 2', title: 'Célula' },
-    maos: { chip: 'Mãos', eyebrow: 'mão principal e resposta', title: 'Mãos' },
+    abertura: { chip: 'Abertura', eyebrow: 'só a percussão', title: 'Manguebeat' },
+    riff: { chip: 'Riff', eyebrow: 'baixo e guitarra juntos', title: 'Riff' },
+    celula: { chip: 'Célula', eyebrow: 'alfaias e caixa juntas: 3 + 3 + 2', title: 'Célula' },
     caixa: { chip: 'Caixa', eyebrow: 'acentos fora do tempo, notas fracas', title: 'Caixa' },
-    baixo: { chip: 'Baixo', eyebrow: 'o baixo entra com a alfaia', title: 'Baixo' },
-    guitarra: { chip: 'Riff', eyebrow: 'guitarra nos acentos da célula', title: 'Riff' },
+    baixo: { chip: 'Baixo', eyebrow: 'o riff sem a guitarra', title: 'Baixo' },
+    guitarra: { chip: 'Guitarra', eyebrow: 'acordes nos acentos da célula', title: 'Guitarra' },
     dub: { chip: 'Dub', eyebrow: 'a banda para: baixo e eco', title: 'Dub' },
     retorno: { chip: 'Retorno', eyebrow: 'a banda volta por camadas', title: 'Retorno' },
-    conversa: { chip: 'Conversa', eyebrow: 'o riff pergunta, o eco responde', title: 'Conversa' },
-    corte: { chip: 'Corte', eyebrow: 'parada da banda', title: 'Corte' },
-    segunda: { chip: 'Parte B', eyebrow: 'o riff sobe para o quarto grau', title: 'Parte B' },
+    segunda: { chip: 'Parte B', eyebrow: 'o riff uma quarta acima', title: 'Parte B' },
     banda: { chip: 'Banda completa', eyebrow: 'todos os instrumentos', title: 'Banda' },
-    final: { chip: 'Final', eyebrow: 'eco até o silêncio', title: 'Fim' },
+    final: { chip: 'Final', eyebrow: 'percussão e eco', title: 'Fim' },
   },
   patterns: { celula: 'Coco', dub: 'Dub' },
   voices: {
@@ -857,35 +836,37 @@ function riffRoll(scene, voices) {
 }
 
 const LAYOUTS = {
-  introducao: () =>
+  abertura: () =>
     row(label(T.tempo), T.tempoValue) +
     row(label(T.meter), T.meterValue) +
     row(label(T.bar), T.barValue) +
-    row(label(T.echo), T.echoValue) +
-    row(label(T.instruments), INSTRUMENT_COUNT),
+    row(label(T.plays), T.playsValue) +
+    row(label(T.noise), T.noiseValue, 'sampler'),
   celula: () =>
     rows([seqRow(T.unison, marks(MAIN, ['X']), COLOR.main, 'alfaia')]) +
     row(label(T.cell), T.cellValue, 'alfaia') +
     row(label(T.strokes), countFromOne(stepsOf(MAIN, ['X'])), 'alfaia'),
-  maos: () =>
-    rows([seqRow(T.mainHand, marks(MAIN, ['X']), COLOR.main, 'alfaia'), seqRow(T.answerHand, marks(ANSWER[0], ['X'], ['x']), COLOR.answer, 'alfaia')]) +
-    row(label(T.answerHand, COLOR.answer), T.pickUp, 'alfaia') +
-    row(label(T.held), T.heldValue),
   caixa: () =>
-    rows([seqRow(T.mainHand, marks(MAIN, ['X']), COLOR.main, 'alfaia'), seqRow(COPY.voices.caixa, marks(CAIXA[0], ['X'], ['x']), COLOR.caixa, 'caixa')]) +
-    row(label(T.withAlfaia), T.withAlfaiaValue, 'caixa'),
+    notation(
+      STEPS_PER_BEAT,
+      [T.firstBar, T.secondBar].map((name, bar) => seqRow(name, marks(CAIXA[bar], ['X'], ['x']), COLOR.caixa, 'caixa')),
+      T.caixaBars,
+    ) + row(label(T.withAlfaia), T.withAlfaiaValue, 'caixa'),
   dub: () =>
     rows([seqRow(T.mainHand, marks(DUB_MAIN, ['X'], [], dubEchoSteps()), COLOR.main, 'alfaia')]) +
     row(label(T.repeat), T.echoValue) +
     row(label(T.echoPlays), T.echoPlaysValue) +
     row(label(T.space), T.spaceValue),
   retorno: () => `<div data-entry></div>`,
-  corte: () => stats('two', stat(1, T.cutBars, COLOR.guitarra), stat(stepsOf(MAIN, ['X']).length, T.together, COLOR.main)),
   final: () =>
     stats('', stat(SCENE_LIST.length, T.scenes, COLOR.main), stat(INSTRUMENT_COUNT, T.instruments, COLOR.guitarra), stat(TOTAL_BARS, T.bars, fgAlpha(1))) +
     row(label(T.howItEnds), T.endValue),
 };
 const ROLLS = {
+  riff: scene => ({
+    ...riffRoll(scene, ['guitarra', 'baixo']),
+    rows: row(label(T.asks, COLOR.guitarra), T.asksValue) + row(label(T.answers, COLOR.guitarra), T.answersValue),
+  }),
   baixo: scene => ({
     ...riffRoll(scene, ['baixo']),
     rows: row(label(T.locks, COLOR.baixo), T.locksValue, 'baixo') + row(label(T.notes), T.bassNotesValue, 'baixo'),
@@ -894,12 +875,11 @@ const ROLLS = {
     ...riffRoll(scene, ['guitarra', 'baixo']),
     rows: row(label(T.key), T.keyValue, 'guitarra') + row(label(T.chords), T.chordsValue, 'guitarra'),
   }),
-  conversa: scene => ({
-    ...riffRoll(scene, ['guitarra', 'eco']),
-    rows: row(label(T.call, COLOR.guitarra), T.callValue, 'guitarra') + row(label(T.response, COLOR.eco), T.responseValue, 'guitarra'),
+  segunda: scene => ({
+    ...riffRoll(scene, ['guitarra', 'baixo']),
+    rows: row(label(T.secondRiff), T.secondRiffValue) + row(label(T.secondChords, COLOR.guitarra), T.secondChordsValue, 'guitarra'),
   }),
-  segunda: scene => ({ ...riffRoll(scene, ['guitarra', 'baixo']), rows: row(label(T.secondChords, COLOR.guitarra), T.secondChordsValue, 'guitarra') }),
-  banda: scene => ({ ...riffRoll(scene, ['guitarra', 'baixo']), rows: row(label(T.band, COLOR.guitarra), T.bandValue) }),
+  banda: scene => ({ ...riffRoll(scene, ['guitarra', 'eco']), rows: row(label(T.band, COLOR.eco), T.bandValue, 'guitarra') }),
 };
 
 /**
@@ -907,7 +887,7 @@ const ROLLS = {
  * instrument the whole readout is about (`focus`, '' for none), so a muted one shows disabled.
  */
 function readout(scene) {
-  const focus = scene.focus || (['celula', 'maos'].includes(scene.id) ? 'alfaia' : '');
+  const focus = scene.focus || (scene.id === 'celula' ? 'alfaia' : '');
   if (ROLLS[scene.id]) {
     const { markup, score, rows } = ROLLS[scene.id](scene);
     return { markup: rows + markup, score, focus };
