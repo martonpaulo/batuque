@@ -765,8 +765,6 @@ const READ = {
   bandValue: 'na pausa do riff',
   space: 'espaço',
   spaceValue: 'baixo e eco; o baixo sai no fim',
-  echoPlays: 'o eco toca',
-  echoPlaysValue: 'de 3 em 3 semicolcheias',
   scenes: 'cenas',
   bars: 'compassos',
   howItEnds: 'como termina',
@@ -861,7 +859,6 @@ const LAYOUTS = {
   dub: () =>
     rows([seqRow(T.mainHand, marks(DUB_MAIN, ['X'], [], dubEchoSteps()), COLOR.main, 'alfaia')]) +
     row(label(T.repeat), T.echoValue) +
-    row(label(T.echoPlays), T.echoPlaysValue) +
     row(label(T.space), T.spaceValue),
   retorno: () => `<div data-entry></div>`,
   final: () =>

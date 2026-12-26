@@ -48,10 +48,10 @@ main reference.
   and, in the loudest round, the clean guitar answers. Every accent is a stroke of the cell, so the
   whole band says one rhythm. The guitar plays power chords by their root, with muted chugs between.
 
-  | Sixteenth | 1 | 4 | 7 | 9 | 12 | 15 |
-  | :-------- | :- | :- | :- | :- | :- | :------- |
-  | Bar 1     | E | E | A | G | E  | D, above |
-  | Bar 2     | E | G | A | G | E  | silence  |
+  | Sixteenth | 1   | 4   | 7   | 9   | 12  | 15       |
+  | :-------- | :-- | :-- | :-- | :-- | :-- | :------- |
+  | Bar 1     | E   | E   | A   | G   | E   | D, above |
+  | Bar 2     | E   | G   | A   | G   | E   | silence  |
 
   It is original: written from the approved elements, with no phrase taken from a reference. The guitar
   states it eleven times at its own pitch and the bass thirteen (`tests/manguebeat.test.js` pins the notes
@@ -63,19 +63,19 @@ main reference.
 - **Scenes.** Eleven. Each is led into by the bar before it (`leadIn`), so none arrives cold on the
   bar line ([#46](https://github.com/martonpaulo/batuque/issues/46)):
 
-  | Scene          | Bars | Entered by           | What it brings forward           | How the band does it                                                      |
-  | :------------- | :--- | :------------------- | :------------------------------- | :------------------------------------------------------------------------ |
-  | Abertura       | 4    |                      | the drum section                 | alfaias, caixa and ganzá alone, over the record's noise                   |
-  | Riff           | 4    | a fill               | the hook                         | the bass and the guitar come in, and the band is whole                    |
-  | Célula         | 4    | a fill               | the cell, 3 + 3 + 2 twice a bar  | both alfaia hands and the caixa hit it together, in front                 |
-  | Caixa          | 4    | a fill               | the ghost notes                  | the caixa in front, the answer hand and the guitar back                   |
-  | Baixo          | 4    | a fill               | the bass under the alfaia        | the guitar stops; the bass plays the riff with its octave between         |
-  | Guitarra       | 4    | a fill               | the guitar on the cell's accents | the guitar in front; the last bar asks again and nobody answers           |
-  | Dub            | 4    | the echo ringing over | the drop and the echo           | bass, one stroke a bar, throws; the clean guitar ends on the riff, thin   |
-  | Retorno        | 4    | the hand's pick-up   | the way back from the drop       | one layer a bar: the alfaias with the bass's riff, the caixa, the ganzá, the guitar |
-  | Parte B        | 4    | a fill               | the second part                  | the riff a fourth up, and a turn on B back to E                           |
-  | Banda completa | 8    | a fill               | everything, the loudest round    | the riff four times, the clean guitar answering in its hole               |
-  | Final          | 5    | a fill               | the drums' last word             | one stroke for all, two bars of drums alone, their last stroke, its echo  |
+  | Scene          | Bars | Entered by            | What it brings forward           | How the band does it                                                                |
+  | :------------- | :--- | :-------------------- | :------------------------------- | :---------------------------------------------------------------------------------- |
+  | Abertura       | 4    |                       | the drum section                 | alfaias, caixa and ganzá alone, over the record's noise                             |
+  | Riff           | 4    | a fill                | the hook                         | the bass and the guitar come in, and the band is whole                              |
+  | Célula         | 4    | a fill                | the cell, 3 + 3 + 2 twice a bar  | both alfaia hands and the caixa hit it together, in front                           |
+  | Caixa          | 4    | a fill                | the ghost notes                  | the caixa in front, the answer hand and the guitar back                             |
+  | Baixo          | 4    | a fill                | the bass under the alfaia        | the guitar stops; the bass plays the riff with its octave between                   |
+  | Guitarra       | 4    | a fill                | the guitar on the cell's accents | the guitar in front; the last bar asks again and nobody answers                     |
+  | Dub            | 4    | the echo ringing over | the drop and the echo            | bass, one stroke a bar, throws; the clean guitar ends on the riff, thin             |
+  | Retorno        | 4    | the hand's pick-up    | the way back from the drop       | one layer a bar: the alfaias with the bass's riff, the caixa, the ganzá, the guitar |
+  | Parte B        | 4    | a fill                | the second part                  | the riff a fourth up, and a turn on B back to E                                     |
+  | Banda completa | 8    | a fill                | everything, the loudest round    | the riff four times, the clean guitar answering in its hole                         |
+  | Final          | 5    | a fill                | the drums' last word             | one stroke for all, two bars of drums alone, their last stroke, its echo            |
 
 - **The cell.** The drums of the main reference were separated and folded on the sixteenth grid:
   the low, middle and high bands are all strong on sixteenths 1, 4 and 7 of each half bar, with a
@@ -374,16 +374,16 @@ the mix after:
 Read with the same tools before and after (`node lab/render.mjs out/show.wav manguebeat`, then
 `lab/sections.py map` and `pulse` and `lab/mix.py`), beside the range of the four references:
 
-| Fact                              | Before           | After            | The four references |
-| :-------------------------------- | :--------------- | :--------------- | :------------------ |
-| 20 to 60 Hz                       | -8.6 dB          | -10.3 dB         | -11.9 to -9.3 dB    |
-| 60 to 120 Hz                      | -2.3 dB          | -4.1 dB          | -5.9 to -4.0 dB     |
-| 500 Hz to 1 kHz                   | -16.7 dB         | -13.8 dB         | -15.2 to -8.4 dB    |
-| 1 to 2 kHz                        | -17.8 dB         | -14.0 dB         | -15.5 to -10.0 dB   |
-| 2 to 4 kHz                        | -19.9 dB         | -14.5 dB         | -14.8 to -10.3 dB   |
-| Percussive share, by section      | 0.15, 0.15, 0.17 | 0.26, 0.19, 0.28 | 0.22 to 0.27        |
-| Loudness                          | -12.1 LUFS       | -10.5 LUFS       | -19.3 to -8.0 LUFS  |
-| Deepest 250 ms window of the Dub  | -10.1 dB         | -8.3 dB          | -7.6 dB («Coco Dub») |
+| Fact                             | Before           | After            | The four references  |
+| :------------------------------- | :--------------- | :--------------- | :------------------- |
+| 20 to 60 Hz                      | -8.6 dB          | -10.3 dB         | -11.9 to -9.3 dB     |
+| 60 to 120 Hz                     | -2.3 dB          | -4.1 dB          | -5.9 to -4.0 dB      |
+| 500 Hz to 1 kHz                  | -16.7 dB         | -13.8 dB         | -15.2 to -8.4 dB     |
+| 1 to 2 kHz                       | -17.8 dB         | -14.0 dB         | -15.5 to -10.0 dB    |
+| 2 to 4 kHz                       | -19.9 dB         | -14.5 dB         | -14.8 to -10.3 dB    |
+| Percussive share, by section     | 0.15, 0.15, 0.17 | 0.26, 0.19, 0.28 | 0.22 to 0.27         |
+| Loudness                         | -12.1 LUFS       | -10.5 LUFS       | -19.3 to -8.0 LUFS   |
+| Deepest 250 ms window of the Dub | -10.1 dB         | -8.3 dB          | -7.6 dB («Coco Dub») |
 
 The middle section, 0.19, is the Dub and the way back. The share follows what is played
 ([`sound-lab.md`](../research/sound-lab.md#limits-of-the-method)); here it moved because the alfaias' long low notes
