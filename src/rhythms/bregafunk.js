@@ -9,6 +9,7 @@
 // Research and choices: docs/research/brega-forro.md, docs/rhythms/bregafunk.md.
 import { BETWEEN, label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
 import { BEATS_PER_LEAN, createBregafunkBackground, PALETTE } from './bregafunk-background.js';
+import { BREGAFUNK_GRAPHICS, createBregafunkGraphics } from './bregafunk-graphics.js';
 import { SYNTH_TAKES, synthOf } from './bregafunk-synth.js';
 import { straightMeter } from './meter.js';
 import { midiOf, recordedChoices, studioSounds, takes } from './studio-kit.js';
@@ -386,6 +387,42 @@ const FLUTE_SLIDE = { semitones: 2, at: 0, over: 0.045 };
 const TONGUED = 0.75;
 const GRAVE_GLIDE = { at: 0.3, over: 0.5 }; // where in the note the 808 starts to slide, and for how long (shares)
 const STAB_STRUM = 0.003;
+
+// ---------- the notes as the show's own graphics read them (bregafunk-graphics.js, #57) ----------
+/** A flute hit for the piano roll: { step, steps, midi, strokes, slide }; `slide` is { semitones, steps } for a note the flute slides into, else null. */
+export function fluteNote(h) {
+  const { what, seconds, ornament } = parse(h.tone),
+    steps = Math.round(seconds / STEP_SECONDS),
+    slides = ornament === SLIDE && steps >= LONG_STEPS;
+  return {
+    step: h.step,
+    steps,
+    midi: midiOf(what),
+    strokes: ornament === ROLLED ? ROLL.notes : 1,
+    slide: slides ? { semitones: FLUTE_SLIDE.semitones, steps: FLUTE_SLIDE.over / STEP_SECONDS } : null,
+  };
+}
+/** A grave hit for its pitch curve: { step, steps, from, to, glide }, `from` and `to` MIDI numbers and `glide` the synthesizer's own shares. */
+export function graveNote(h) {
+  const { what, seconds } = parse(h.tone),
+    [from, to] = what.split('>').map(midiOf);
+  return { step: h.step, steps: Math.round(seconds / STEP_SECONDS), from, to, glide: GRAVE_GLIDE };
+}
+const rangeOf = pitches => [Math.min(...pitches), Math.max(...pitches)];
+// Every pitch the flute plays in the show, and where a slide into one starts.
+const FLUTE_PITCHES = [...HOOK.flat(), ...HOOK_VARIED_BAR, [0, STUTTER.note], [0, FINAL_NOTE[0]]].flatMap(([, note, , ornament]) =>
+  ornament === SLIDE ? [midiOf(note), midiOf(note) - FLUTE_SLIDE.semitones] : [midiOf(note)],
+);
+// Every pitch the grave plays or slides to.
+export const GRAVE_PITCHES = [...new Set([...GRAVE_RIFF.flat().flatMap(([, note, , , to = note]) => [note, to]), ROOTS[TONIC]].map(midiOf))].sort(
+  (a, b) => a - b,
+);
+const OPEN_HAT_STEPS = 2; // an open chimbal rings over the next sixteenth too
+export const GRAPHIC_PARTS = {
+  drums: DRUMS.map(voice => ({ voice, tones: voice === 'chimbal' ? { open: { span: OPEN_HAT_STEPS }, double: { strokes: ROLL.notes } } : {} })),
+  theme: { voice: 'flauta', range: rangeOf(FLUTE_PITCHES), noteOf: fluteNote },
+  bass: { voice: 'grave', range: rangeOf(GRAVE_PITCHES), pitches: GRAVE_PITCHES, noteOf: graveNote },
+};
 // The bumbo and the grave both swell from 120 to 250 Hz, over every reference: a dip there on each.
 const LESS_BOX = [{ type: 'peaking', frequency: 180, gain: -4, Q: 1 }];
 // The recorded lata and palma are darker than the references' hits from 4 to 8 kHz: a little air on each.
@@ -623,6 +660,11 @@ const SCENE_COPY = {
 };
 const COPY = {
   name: 'bregafunk',
+  // the words of its own graphics (src/rhythms/bregafunk-graphics.js)
+  graphics: {
+    label:
+      'Piano roll da flauta: cada nota do tema é um bloco do tamanho da sua duração. Grade de passos da bateria: uma linha por instrumento e uma casa por semicolcheia, com a batida que soa em destaque. Curva do grave: a altura do grave no compasso, com os glissandos de uma nota para outra.',
+  },
   description: 'Bregafunk do Recife a 171 BPM: um tema de três notas na flauta, bumbo e lata em 3 + 3 + 2, o grave, as paradas e o pancadão.', // the page's search and preview description
   themeColor: PALETTE.ground, // the page's theme-color: the rhythm's own ground colour
   feminineInstruments: ['lata', 'palma', 'flauta'], // "som da lata", "som do bumbo"
@@ -703,4 +745,9 @@ export const BREGAFUNK = {
   waves: null,
   sounds: { ...studioSounds(STUDIO, SOUND_CHOICES, 'drop'), synth: synthOf(RISER.steps * STEP_SECONDS) },
   copy: COPY,
+  // its own graphics in the stage's main square: the step grid with the piano roll, and the grave's pitch curve (#57)
+  graphics: {
+    ids: BREGAFUNK_GRAPHICS,
+    create: (element, context) => createBregafunkGraphics(element, { ...context, stepsPerBar: STEPS_PER_BAR, stepsPerBeat: STEPS_PER_BEAT, ...GRAPHIC_PARTS }),
+  },
 };

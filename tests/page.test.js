@@ -1073,6 +1073,11 @@ test('every show keeps the scale’s room between groups, rows, legends and labe
       seen(show, fact => fact.card.length),
       `${show}: a card`,
     );
+  // the bregafunk's two groups have no label: each of its rows carries its instrument's name
+  assert.ok(
+    seen('bregafunk', fact => fact.wheel !== null && fact.graphic.length === 2 && fact.graphic[1].fromBefore !== null),
+    'bregafunk: the small wheel, and its second group under the first',
+  );
   for (const show of ['frevo', 'forro', 'manguebeat', 'brega']) {
     assert.ok(
       seen(show, fact => fact.wheel !== null),
@@ -1084,7 +1089,7 @@ test('every show keeps the scale’s room between groups, rows, legends and labe
     );
   }
   // two pieces of each graphic, the brega's chart too: its kit is measured lit and grown in tests/brega.test.js
-  for (const show of ['frevo', 'forro', 'manguebeat', 'brega'])
+  for (const show of ['frevo', 'forro', 'manguebeat', 'brega', 'bregafunk'])
     assert.ok(
       seen(show, fact => fact.shapes.length),
       `${show}: two pieces of a graphic measured`,
@@ -1758,7 +1763,7 @@ const drawnBoxes = (page, selector) =>
   }, selector);
 const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
 /** Nothing of the graphic is drawn outside the main circle, the square's inscribed one. */
-async function assertInsideMainCircle(page) {
+async function assertInsideMainCircle(page, share = 1) {
   const { square, marks } = await drawnBoxes(
     page,
     '#graphic svg text, #graphic svg circle, #graphic svg ellipse, #graphic svg line, #graphic svg rect, #graphic svg path',
@@ -1767,7 +1772,7 @@ async function assertInsideMainCircle(page) {
     centre = [square.left + radius, square.top + radius];
   for (const mark of marks) {
     const reach = Math.hypot(Math.max(centre[0] - mark.left, mark.right - centre[0]), Math.max(centre[1] - mark.top, mark.bottom - centre[1]));
-    assert.ok(reach <= radius + 1, `«${mark.name}» reaches ${reach.toFixed(1)}px from the centre of a main circle of ${radius.toFixed(1)}px`);
+    assert.ok(reach <= radius * share + 1, `«${mark.name}» reaches ${reach.toFixed(1)}px from the centre of a main circle of ${radius.toFixed(1)}px`);
   }
 }
 
@@ -2218,6 +2223,141 @@ test('the frevo cursor follows the show inside a note, and a muted saxofone or t
   await frevoAt(page, 'la-e-ca', 2 + 5.5 / 8);
   assert.equal(await page.$eval('#graphic [data-graphic="pistos"]', group => group.getAttribute('opacity')), '0.38');
   assert.deepEqual([await pressedValves(page), await valveNote(page)], [[], '']);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// ---------- the bregafunk's own graphics (#57) ----------
+const FUNK_SCENES = scenesOf('bregafunk');
+const FUNK_REACH = 0.92; // of the main circle's radius: the background's shapes are born about 47 units of the square's 50 out
+const REST_OUTLINE = 0.45; // of the foreground on the bregafunk's ground: 3:1
+/** Draw the bregafunk's scene `id` at `offset` bars into it. */
+const funkAt = (page, id, offset) => drawAt(page, FUNK_SCENES, id, offset);
+const funkNotes = page => page.$$eval('#graphic [data-note]', notes => notes.map(note => `${note.dataset.note}:${note.dataset.midi}:${note.dataset.now}`));
+const funkCells = (page, lit = '') => page.$$eval(`#graphic [data-cell]${lit}`, cells => cells.map(cell => cell.dataset.cell));
+const graveNow = page =>
+  page.$eval('#graphic [data-graphic="curva"]', curve => [
+    curve.dataset.pitch,
+    ...[...curve.querySelectorAll('[data-grave][data-now="true"]')].map(note => note.dataset.grave),
+  ]);
+
+for (const viewport of [PHONES[0], DESKTOP])
+  test(`the bregafunk draws its step grid with the piano roll and the grave's pitch curve in the main square, at ${viewport.width} px`, async () => {
+    const { page, errors } = await openPage(viewport, { query: '?ritmo=bregafunk' });
+    assert.equal(await page.$eval('#stage', stage => stage.classList.contains('has-graphic')), true);
+    assert.match(
+      await page.$eval('#graphic svg', svg => `${svg.getAttribute('role')}: ${svg.getAttribute('aria-label')}`),
+      /^img: Piano roll da flauta: .*Grade de passos da bateria: .*Curva do grave: /,
+    );
+    assert.deepEqual(await page.$$eval('#graphic [data-graphic]', groups => groups.map(group => group.dataset.graphic)), ['grade', 'curva']);
+    assert.deepEqual(await page.$$eval('#graphic [data-row]', rows => rows.map(row => row.dataset.row)), [
+      'flauta',
+      'bumbo',
+      'lata',
+      'palma',
+      'chimbal',
+      'grave',
+    ]);
+    const [stage, graphic, wheel] = await Promise.all(['#stage', '#graphic', '#scopeBox'].map(selector => boxOf(page, selector)));
+    assert.ok(graphic.width > 0.6 * stage.width, 'the graphic takes the main space');
+    assert.ok(wheel.width < 0.3 * stage.width && wheel.y >= graphic.y + graphic.height - 0.02 * stage.width, 'the wheel sits smaller under it');
+    // the Tema: the flute alone. The riff's six notes are blocks on the roll, the one that sounds lit, and no cell is struck
+    await funkAt(page, 'tema', 0.3 * SIXTEENTH);
+    assert.deepEqual(await funkNotes(page), ['0:69:true', '3:69:false', '4:76:false', '6:76:false', '10:70:false', '12:69:false']);
+    assert.deepEqual(await funkCells(page), []);
+    assert.deepEqual(await graveNow(page), ['']);
+    await funkAt(page, 'tema', 2.5 * SIXTEENTH); // a rest between two notes
+    assert.ok((await funkNotes(page)).every(note => note.endsWith(':false')));
+    await funkAt(page, 'tema', 7.5 * SIXTEENTH); // the long note the flute slides into: a ramp leads up to its block
+    assert.deepEqual(
+      (await funkNotes(page)).filter(note => note.endsWith(':true')),
+      ['6:76:true'],
+    );
+    const rampOf = () => page.$$eval('#graphic [data-note="6"] path', ramps => ramps.map(ramp => ramp.getAttribute('stroke-opacity')));
+    assert.deepEqual(await rampOf(), ['1']);
+    await funkAt(page, 'tema', 2.5 * SIXTEENTH); // while its note waits, the ramp is as faint as a line at rest
+    assert.deepEqual(await rampOf(), ['0.7']);
+    // the Batida: no flute; each drum's strokes fill their cells, and the ones just struck are lit
+    await funkAt(page, 'batida', 0.3 * SIXTEENTH);
+    assert.deepEqual(await funkNotes(page), []);
+    assert.deepEqual(await funkCells(page), [
+      ...['bumbo:0', 'bumbo:8', 'lata:6', 'lata:12'],
+      ...['palma:0', 'palma:2', 'palma:4', 'palma:8', 'palma:10', 'palma:12', 'palma:14'],
+      ...['chimbal:2', 'chimbal:6', 'chimbal:10', 'chimbal:14'],
+    ]);
+    assert.deepEqual(await funkCells(page, '[data-lit="true"]'), ['bumbo:0', 'palma:0']);
+    await funkAt(page, 'batida', 6.5 * SIXTEENTH);
+    assert.deepEqual(await funkCells(page, '[data-lit="true"]'), ['lata:6', 'chimbal:6']);
+    // a phrase's last bar: the doubled chimbal is two half cells a stroke; the bar before it ends on an open one, two cells wide
+    await funkAt(page, 'batida', 3 + 0.3 * SIXTEENTH);
+    assert.deepEqual((await funkCells(page)).slice(-4), ['chimbal:14', 'chimbal:14.5', 'chimbal:15', 'chimbal:15.5']);
+    await funkAt(page, 'batida', 1 + 0.3 * SIXTEENTH);
+    const widths = await page.$$eval('#graphic [data-cell^="chimbal"]', cells => cells.map(cell => cell.getBoundingClientRect().width));
+    assert.ok(widths.at(-1) > 1.9 * widths[0], `the open chimbal is ${widths.at(-1)} px wide, a closed one ${widths[0]}`);
+    // the Grave: its line holds lá, and the riff's second bar ends on a slide from mi down to lá, the dot on the line
+    await funkAt(page, 'grave', 0.5 * SIXTEENTH);
+    assert.deepEqual(await graveNow(page), ['33.00', '0']);
+    await funkAt(page, 'grave', 2.5 * SIXTEENTH); // a rest
+    assert.deepEqual(await graveNow(page), ['']);
+    await funkAt(page, 'grave', 1 + 12.2 * SIXTEENTH);
+    assert.deepEqual(await graveNow(page), ['40.00', '12']);
+    await funkAt(page, 'grave', 1 + 13.1 * SIXTEENTH);
+    assert.deepEqual(await graveNow(page), ['36.50', '12']);
+    const dot = await page.$eval('#graphic [data-graphic="curva"] circle', circle => [circle.getAttribute('fill-opacity'), Number(circle.getAttribute('cy'))]);
+    await funkAt(page, 'grave', 1 + 13.9 * SIXTEENTH);
+    assert.deepEqual(await graveNow(page), ['33.00', '12']);
+    const lower = await page.$eval('#graphic [data-graphic="curva"] circle', circle => Number(circle.getAttribute('cy')));
+    assert.ok(dot[0] === '1' && lower > dot[1], 'the dot goes down with the slide');
+    // the Parada's last bar: ten notes in a row, the last four rolled in two strokes each, and none touches the next
+    await funkAt(page, 'parada', 3 + 8.2 * SIXTEENTH);
+    assert.equal(await page.$$eval('#graphic [data-note]', notes => notes.length), 10);
+    const { marks: blocks } = await drawnBoxes(page, '#graphic [data-note] rect');
+    assert.equal(blocks.length, 6 + 4 * 2);
+    await assertClear(page, blocks, 'flute notes');
+    await assertLabelSizes(page);
+    // the rows' names stand apart, in the Pancadão too, where every part plays
+    await funkAt(page, 'drop', 1 + 6.5 * SIXTEENTH);
+    const { marks: names } = await drawnBoxes(page, '#graphic text');
+    assert.deepEqual(
+      names.map(mark => mark.name),
+      ['FLAUTA', 'BUMBO', 'LATA', 'PALMA', 'CHIMBAL', 'GRAVE'].map(name => `text ${name}`),
+    );
+    // every part stays clear of the background's shapes, born inside the main circle; that two names' inks stand apart is
+    // measured over every bar, with the room between groups (#77)
+    await assertInsideMainCircle(page, FUNK_REACH);
+    // a part at rest that carries meaning has a line of 3:1 or more: an empty cell's outline, a beat's line, a black key's outline
+    const lines = await page.evaluate(() => {
+      const opacityOf = selector => Number(document.querySelector(selector).getAttribute('stroke-opacity'));
+      return [
+        opacityOf('#graphic [data-row="bumbo"] rect'),
+        opacityOf('#graphic [data-row="flauta"] line'),
+        opacityOf('#graphic [data-row="flauta"] rect[fill-opacity="0"]'),
+      ];
+    });
+    for (const opacity of lines) assert.ok(opacity >= REST_OUTLINE, `a resting line at ${opacity}`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+test('a muted flauta, drum or grave shows its part of the bregafunk’s graphics disabled, and lights nothing', async () => {
+  const { page, errors } = await openPage(DESKTOP, { query: '?ritmo=bregafunk' });
+  const opacityOf = selector => page.$eval(selector, part => part.getAttribute('opacity'));
+  await reloadMuted(page, 'flauta');
+  await funkAt(page, 'drop', 0.3 * SIXTEENTH);
+  assert.equal(await opacityOf('#graphic [data-row="flauta"]'), '0.38');
+  assert.ok((await funkNotes(page)).length > 0 && (await funkNotes(page)).every(note => note.endsWith(':false')));
+  assert.ok((await funkCells(page, '[data-lit="true"]')).includes('bumbo:0'));
+  await reloadMuted(page, 'bumbo');
+  await funkAt(page, 'drop', 0.3 * SIXTEENTH);
+  assert.deepEqual([await opacityOf('#graphic [data-row="bumbo"]'), await opacityOf('#graphic [data-row="palma"]')], ['0.38', '1']);
+  assert.ok(!(await funkCells(page, '[data-lit="true"]')).some(cell => cell.startsWith('bumbo')));
+  assert.deepEqual(await graveNow(page), ['33.00', '0']);
+  await reloadMuted(page, 'grave');
+  await funkAt(page, 'drop', 0.3 * SIXTEENTH);
+  assert.equal(await opacityOf('#graphic [data-graphic="curva"]'), '0.38');
+  assert.deepEqual(await graveNow(page), ['']);
+  assert.equal(await page.$eval('#graphic [data-graphic="curva"] circle', circle => circle.getAttribute('fill-opacity')), '0');
+  await reloadMuted(page, null);
   assert.deepEqual(errors, []);
   await page.close();
 });

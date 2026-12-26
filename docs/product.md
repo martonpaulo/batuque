@@ -134,6 +134,8 @@ The rules every rhythm package in `src/rhythms/` follows.
   ([`rhythms/manguebeat.md`](rhythms/manguebeat.md#visuals)). The forró draws the sanfona's keys
   and buttons and the zabumba's two heads ([`rhythms/forro.md`](rhythms/forro.md#visuals)). The frevo
   draws the tune's score with a cursor and the trompete's valves ([`frevo.md`](frevo.md#visuals)).
+  The bregafunk draws a step grid with a piano roll and the grave's pitch curve
+  ([`rhythms/bregafunk.md`](rhythms/bregafunk.md#graphics)).
   `tests/rhythms.test.js` lists the shows that still have none; the list only shrinks.
 - **Rows of strokes.** Every show but the maracatu, whose rows are its approved look, draws its
   rows of strokes with one builder (`notation` in `src/readout-markup.js`) and one layout

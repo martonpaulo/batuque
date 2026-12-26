@@ -19,6 +19,7 @@ Every choice below was made by the agent, as the owner asked, and can be changed
 - [Mix](#mix)
 - [Colours](#colours)
 - [Background and wheel motion](#background-and-wheel-motion)
+- [Graphics](#graphics)
 - [Widgets](#widgets)
 - [Copy](#copy)
 - [Engine hooks this rhythm added](#engine-hooks-this-rhythm-added)
@@ -312,11 +313,58 @@ colour ([#68](https://github.com/martonpaulo/batuque/issues/68), D48).
   lights a purple halo around its scale, the grave half as much, by the stroke's velocity, and both
   have faded within a beat (a time constant of 0.1 s; 3 % is left after a beat). On a phone the
   wheel's top number sits just under the title: 4 % keeps it clear at the strongest push, where 7 %
-  touched the title's box. The halo is none under the wheel's face, brightest on the scale, and at
+  touched the title's box; since the show has graphics of its own
+  ([#57](https://github.com/martonpaulo/batuque/issues/57)) the wheel sits smaller beside the
+  readout and keeps the same push. The halo is none under the wheel's face, brightest on the scale, and at
   its strongest it adds about 0.07 of relative luminance over the night, under the 0.1 of a flash. The strokes come from the timeline, not from
   the sound, so the wheel depends on the position only and the video export matches.
 - The rays are drawn only in the band of the wheel, between the title and the readout: one thrown up
   or down ran through both ([#77](https://github.com/martonpaulo/batuque/issues/77)).
+
+## Graphics
+
+Graphics of its own ([#57](https://github.com/martonpaulo/batuque/issues/57),
+[`bregafunk-graphics.js`](../../src/rhythms/bregafunk-graphics.js)), in the stage's main square,
+with the wheel smaller beside the readout. They are drawn as a producer's pattern view: every part
+shares one time axis, the bar's 16 sixteenths, with a line at each beat and one play line. Every
+row carries its instrument's name, so the two groups have no label of their own.
+
+- **Grade.** A piano roll over a step grid.
+  - The piano roll shows the flute's theme: one row a semitone, from where the lowest slide starts
+    (sol sustenido) up to mi, with a small keyboard on its left. Each note is a block as long as it
+    is held; a note the flute slides into starts with a short ramp from two semitones under it, as
+    long as the slide lasts (45 ms); a rolled note of the Parada is two half blocks. The block that
+    sounds is lit, with a light outline, and its key takes the flute's colour and the same outline;
+    a ramp is as faint as a line at rest until its note sounds.
+  - The step grid shows the beat: one row for the bumbo, the lata, the palma and the chimbal, with
+    the instrument's name and its colour on the left, and one cell a sixteenth, each with an
+    outline, the beats in two shades as a drum machine's pads are, with the roll's beat lines
+    carried down between the cells. A stroke fills its cell, stronger for a louder stroke. An
+    open chimbal takes two cells, as it rings; a doubled one is two half cells. A struck cell
+    lights at its stroke and fades over two sixteenths.
+- **Grave.** The pitch of the grave over the bar, one row a semitone from lá to mi, with the same
+  keyboard. Each note is a line at its pitch for its length. A slide is drawn where the synthesizer
+  slides: it starts 30 % into the note and takes half of it (`GRAVE_GLIDE`). A faint line marks each
+  pitch the grave plays in the show. The note that sounds is thicker, a dot rides it at the play
+  position, and its key takes the grave's colour.
+- A bar where a part rests keeps its empty rows, so each entry of the form shows: the Tema has no
+  struck cell, the Batida no block, and the curve is empty until the Grave.
+- A muted flute, drum or grave shows its part dimmed and lights nothing.
+- Two passes of an independent interface audit found eight points in the first layout and six in
+  the second; all were fixed. The play line is wider and brighter than a beat's line. A stroke
+  that rings over two cells hides the empty cells under it, so it reads as one stroke. The lines
+  that carry meaning at rest (an empty cell's outline, a beat's line, a black key's outline, the
+  grave's pitch lines) read at 3:1 or more on the ground. Every part stays 45 units or less from
+  the square's middle, clear of the background's rings, which are born about 47 units out. A
+  resting white key is fainter than a lit one. The grave is named beside its keyboard, as the
+  flute is, in place of two centred labels that differed by one letter («grade», «grave»).
+- The motion lab reads at most 2 flashes a second on the stage with the graphics drawn, and no part
+  of a 10° field over the limit.
+- The notes come from the engine's timeline through two readers of the package (`fluteNote`,
+  `graveNote`), and every light from the show position, so the video export matches playback. The
+  ranges are read from the package's own riffs.
+- The keyboard stab and the horns have no part here: they stay on the wheel and the lanes.
+
 ## Widgets
 
 - Wheel: shapes of the lata over the bumbo.
@@ -541,6 +589,6 @@ Written from the accepted elements and form above; it is heard by the owner befo
 
 - **Left out**: the Rio tamborzão scene and the one-instrument-at-a-time opening. The tamborzão's
   voice, takes and pattern are still in the package, unused, until the owner approves the form.
-- **Not done on this branch**: the show's own graphics
-  ([#57](https://github.com/martonpaulo/batuque/issues/57)), and the mix: the first round measured
+- **Not done on this branch**: the show's own graphics, which came later
+  ([#57](https://github.com/martonpaulo/batuque/issues/57), [Graphics](#graphics)), and the mix: the first round measured
   the flute about 13 dB under the bumbo, and no level was changed here.

@@ -4,10 +4,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { meterOf } from '../src/music.js';
-import { BEAT, BREGAFUNK, GRAVE_RIFF, HOOK, HOOK_VARIED_BAR, PASSINHO, ROOTS, TAMBORZAO } from '../src/rhythms/bregafunk.js';
+import {
+  BEAT,
+  BREGAFUNK,
+  fluteNote,
+  GRAPHIC_PARTS,
+  GRAVE_PITCHES,
+  GRAVE_RIFF,
+  graveNote,
+  HOOK,
+  HOOK_VARIED_BAR,
+  PASSINHO,
+  ROOTS,
+  TAMBORZAO,
+} from '../src/rhythms/bregafunk.js';
 import { createBregafunkBackground, PALETTE } from '../src/rhythms/bregafunk-background.js';
+import { BREGAFUNK_GRAPHICS, cellLight, cellsOf, curveCorners, pitchAt } from '../src/rhythms/bregafunk-graphics.js';
 import { SYNTH_TAKES } from '../src/rhythms/bregafunk-synth.js';
 import { TAKES } from '../src/rhythms/recorded-takes.js';
+import { midiOf } from '../src/rhythms/studio-kit.js';
 import { pulseOf } from '../src/scope.js';
 import { createShow } from '../src/show.js';
 import { assertMotionFloor } from './support/motion-floor.js';
@@ -610,4 +625,163 @@ test('a jump back on the clock draws no ring before its birth', () => {
     again.some(time => time < drop.start * barSeconds),
     'a ray or a ring is born before the drop on the second pass',
   );
+});
+
+// ---------- its own graphics: the step grid with the piano roll, and the grave's pitch curve (#57) ----------
+const startOf = id => show.SCENES.find(scene => scene.id === id).start;
+const hitsOf = (bar, voice) =>
+  show
+    .hitsInBar(bar)
+    .filter(h => h.voice === voice)
+    .map(h => h.hit);
+
+test('the graphics read the show\u2019s own notes: every flute note is inside the piano roll, and every grave note inside its curve', () => {
+  assert.deepEqual(BREGAFUNK.graphics.ids, BREGAFUNK_GRAPHICS);
+  const { drums, theme, bass } = GRAPHIC_PARTS;
+  assert.deepEqual(
+    drums.map(row => row.voice),
+    ['bumbo', 'lata', 'palma', 'chimbal'],
+  );
+  let flute = 0,
+    slides = 0,
+    grave = 0;
+  for (let bar = 0; bar < show.TOTAL_BARS; bar++) {
+    for (const note of hitsOf(bar, theme.voice).map(theme.noteOf)) {
+      flute++;
+      const lowest = note.slide ? note.midi - note.slide.semitones : note.midi; // a slide starts under its note
+      if (note.slide) slides++;
+      assert.ok(lowest >= theme.range[0] && note.midi <= theme.range[1], `bar ${bar + 1}: MIDI ${note.midi} is off the roll`);
+      assert.ok(note.step + note.steps <= 16, `bar ${bar + 1}: a flute note passes the bar's end`);
+    }
+    for (const note of hitsOf(bar, bass.voice).map(bass.noteOf)) {
+      grave++;
+      for (const pitch of [note.from, note.to]) assert.ok(bass.pitches.includes(pitch), `bar ${bar + 1}: MIDI ${pitch} has no line`);
+      assert.ok(note.step + note.steps <= 16, `bar ${bar + 1}: a grave note passes the bar's end`);
+    }
+  }
+  assert.ok(flute > 200 && slides > 20 && grave > 150, `${flute} flute notes, ${slides} slides, ${grave} grave notes`);
+  // the roll has a row for each semitone from where the lowest slide starts (sol sustenido) up to mi, and the curve from lá to mi
+  assert.deepEqual(theme.range, [midiOf('A4') - 1, midiOf('E5')]);
+  assert.deepEqual(GRAVE_PITCHES, ['A1', 'Bb1', 'E2'].map(midiOf));
+  assert.deepEqual(bass.range, [midiOf('A1'), midiOf('E2')]);
+});
+
+test('a flute or a grave hit is read as the note the studio plays: its length, its slide, its two strokes', () => {
+  assert.deepEqual(fluteNote({ step: 0, tone: 'A4:2' }), { step: 0, steps: 2, midi: midiOf('A4'), strokes: 1, slide: null });
+  const slid = fluteNote({ step: 6, tone: 'E5:3:g' });
+  assert.equal(slid.slide.semitones, 2);
+  assert.ok(slid.slide.steps > 0.4 && slid.slide.steps < 0.6, `the slide takes ${slid.slide.steps} sixteenths`); // 45 ms at 171 BPM
+  assert.equal(fluteNote({ step: 8, tone: 'E5:1:r' }).strokes, 2); // the parada's rolled notes
+  // the parada's last bar: six single notes, then four rolled ones, then the silent beat
+  const stutter = hitsOf(startOf('parada') + 3, 'flauta').map(fluteNote);
+  assert.deepEqual(
+    stutter.map(note => [note.step, note.strokes]),
+    [
+      [0, 1],
+      [2, 1],
+      [4, 1],
+      [5, 1],
+      [6, 1],
+      [7, 1],
+      [8, 2],
+      [9, 2],
+      [10, 2],
+      [11, 2],
+    ],
+  );
+  // the grave: the second bar of its riff ends on a slide from mi down to lá, by the synthesizer's own shares
+  const second = hitsOf(startOf('grave') + 1, 'grave').map(graveNote);
+  assert.deepEqual(
+    second.map(note => [note.step, note.steps, note.from, note.to]),
+    GRAVE_RIFF[1].map(([step, note, length, , to = note]) => [step, length, midiOf(note), midiOf(to)]),
+  );
+  const played = BREGAFUNK.sounds.studio.voices.grave.shape('E2>A1:2'),
+    drawn = second.at(-1).glide;
+  assert.ok(Math.abs(played.glide.at / played.length - drawn.at) < 1e-9 && Math.abs(played.glide.over / played.length - drawn.over) < 1e-9);
+});
+
+test('a stroke fills its cell: an open chimbal rings over two, a doubled one is two half cells, and a ringing cell ends at the next stroke', () => {
+  const tones = GRAPHIC_PARTS.drums.find(row => row.voice === 'chimbal').tones;
+  assert.deepEqual(
+    cellsOf([
+      { step: 0, velocity: 1 },
+      { step: 8, velocity: 0.92 },
+    ]),
+    [
+      { step: 0, span: 1, velocity: 1 },
+      { step: 8, span: 1, velocity: 0.92 },
+    ],
+  );
+  // an odd bar of the beat: the last chimbal is open
+  const open = cellsOf(hitsOf(startOf('batida') + 1, 'chimbal'), tones, 16);
+  assert.deepEqual(open.at(-1), { step: 14, span: 2, velocity: 0.8 });
+  assert.deepEqual(
+    open.slice(0, -1).map(cell => cell.span),
+    [1, 1, 1],
+  );
+  // a phrase's last bar: two doubled strokes, four half cells
+  const turn = cellsOf(hitsOf(startOf('batida') + 3, 'chimbal'), tones, 16);
+  assert.deepEqual(
+    turn.slice(-4).map(cell => [cell.step, cell.span]),
+    [
+      [14, 0.5],
+      [14.5, 0.5],
+      [15, 0.5],
+      [15.5, 0.5],
+    ],
+  );
+  // an open stroke on the bar's last sixteenth, or right before another stroke, keeps to its own cell
+  assert.deepEqual(cellsOf([{ step: 15, velocity: 1, tone: 'open' }], tones, 16)[0].span, 1);
+  assert.deepEqual(
+    cellsOf(
+      [
+        { step: 4, velocity: 1, tone: 'open' },
+        { step: 5, velocity: 1 },
+      ],
+      tones,
+      16,
+    ).map(cell => cell.span),
+    [1, 1],
+  );
+  // no two cells of a row of the show overlap
+  for (let bar = 0; bar < show.TOTAL_BARS; bar++)
+    for (const row of GRAPHIC_PARTS.drums) {
+      const cells = cellsOf(hitsOf(bar, row.voice), row.tones, 16);
+      for (const [i, cell] of cells.slice(1).entries())
+        assert.ok(cell.step >= cells[i].step + cells[i].span - 1e-9, `bar ${bar + 1}, ${row.voice}: two cells overlap at ${cell.step}`);
+      assert.ok(
+        cells.every(cell => cell.step + cell.span <= 16),
+        `bar ${bar + 1}, ${row.voice}: a cell passes the bar's end`,
+      );
+    }
+});
+
+test('a struck cell lights at its stroke and has faded two sixteenths later, by the position alone', () => {
+  const cell = { step: 4, span: 1 };
+  assert.equal(cellLight(cell, 3.9), 0);
+  assert.equal(cellLight(cell, 4), 1);
+  assert.equal(cellLight(cell, 5), 0.5);
+  assert.equal(cellLight(cell, 6), 0);
+  assert.equal(cellLight({ step: 14, span: 2 }, 15), 0.5); // a ringing cell fades over its own length
+});
+
+test('the grave\u2019s line holds its pitch, slides where the synthesizer slides and ends on the lower note', () => {
+  const held = { step: 0, steps: 2, from: 33, to: 33, glide: { at: 0.3, over: 0.5 } },
+    slide = { step: 12, steps: 2, from: 40, to: 33, glide: { at: 0.3, over: 0.5 } };
+  assert.deepEqual(curveCorners(held), [
+    [0, 33],
+    [2, 33],
+  ]);
+  assert.deepEqual(curveCorners(slide), [
+    [12, 40],
+    [12.6, 40],
+    [13.6, 33],
+    [14, 33],
+  ]);
+  assert.equal(pitchAt(held, 1), 33);
+  assert.equal(pitchAt(slide, 12), 40);
+  assert.equal(pitchAt(slide, 12.6), 40); // the slide starts 30 % into the note
+  assert.ok(Math.abs(pitchAt(slide, 13.1) - 36.5) < 1e-9); // half way down
+  assert.ok(Math.abs(pitchAt(slide, 13.6) - 33) < 1e-9); // and is over at 80 %
+  assert.equal(pitchAt(slide, 13.99), 33);
 });

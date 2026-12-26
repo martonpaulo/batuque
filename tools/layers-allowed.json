@@ -9,6 +9,7 @@
   { "break": "src/rhythms/brega.js imports src/roll.js", "count": 1, "step": 8 },
   { "break": "src/rhythms/bregafunk.js imports src/readout-markup.js", "count": 1, "step": 8 },
   { "break": "src/rhythms/bregafunk.js imports src/rhythms/bregafunk-background.js", "count": 1, "step": 8 },
+  { "break": "src/rhythms/bregafunk.js imports src/rhythms/bregafunk-graphics.js", "count": 1, "step": 8 },
   { "break": "src/rhythms/bregafunk.js imports src/rhythms/bregafunk-synth.js", "count": 1, "step": 8 },
   { "break": "src/rhythms/coco-xamba.js imports src/readout-markup.js", "count": 1, "step": 8 },
   { "break": "src/rhythms/coco-xamba.js imports src/util.js", "count": 1, "step": 8 },

@@ -77,8 +77,8 @@ lands.
   `frevo.js`, `manguebeat.js` and `brega.js` import `roll.js` (rule 4).
 - Data imports a background: `forro.js` imports `forro-backdrop.js`, and `bregafunk.js`,
   `frevo.js`, `manguebeat.js` and `brega.js` import their `<id>-background.js` (rule 1).
-- Data imports graphics: `forro.js`, `frevo.js`, `manguebeat.js` and `brega.js` import their
-  `<id>-graphics.js` (rule 1).
+- Data imports graphics: `forro.js`, `frevo.js`, `manguebeat.js`, `brega.js` and `bregafunk.js`
+  import their `<id>-graphics.js` (rule 1).
 - Data imports the engine: `coco-xamba.js` imports `util.js`, and `bregafunk.js` imports its synth,
   `bregafunk-synth.js` (rule 1).
 - The route lives in the data layer: `src/rhythms/index.js` reads `globalThis.location` (path and
