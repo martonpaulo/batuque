@@ -538,20 +538,22 @@ const SOUND_CHOICES = recordedChoices(STUDIO, [
   ['tamborzao', 'atabaque', ['tamborzao'], 'atabaques gravados'],
 ]);
 
-// ---------- the wheel's motion: the hips of the passinho ----------
+// ---------- the wheel's motion: the hips of the passinho, and the paredão's bass ----------
 // At 170 a lean on every beat would be 0.35 s: the hips lean one way over beats 1 and 2 and the
 // other over 3 and 4 (BEATS_PER_LEAN), as the passinho dances it.
 const SWAY_DEGREES = 2.5;
-const KICK_SWELL = 0.03; // and swells a little on each bumbo
-const KICK_SWELL_SECONDS = 0.14;
-/** The wheel at `position` (bars), from its beat and the hits just heard. */
-function wheelMotion(position, recent = []) {
-  const beats = position * BEATS_PER_BAR,
-    lean = Math.sin((Math.PI * beats) / BEATS_PER_LEAN);
-  let swell = 0;
-  for (const h of recent) if (h.voice === 'bumbo') swell = Math.max(swell, h.hit.velocity * Math.exp(-h.age / KICK_SWELL_SECONDS));
-  return { rotate: SWAY_DEGREES * lean * Math.abs(lean), scale: 1 + KICK_SWELL * swell };
+/** The wheel's lean at `position` (bars), from its beat alone; the bass's pulse is WHEEL_PULSE. */
+function wheelMotion(position) {
+  const lean = Math.sin((Math.PI * position * BEATS_PER_BAR) / BEATS_PER_LEAN);
+  return { rotate: SWAY_DEGREES * lean * Math.abs(lean), scale: 1 };
 }
+// The bass moves the wheel as a baile's speakers move the room (#86): each bumbo pushes it 4 %
+// larger and lights a purple halo around its scale, the grave half as much, and both have faded
+// within a beat (0.35 s at 171: e^(-0.35 / 0.1) is 3 %). On a phone the wheel's top number sits
+// just under the title: 4 % keeps it clear at the strongest push, 7 % touched the title's box. The
+// halo stays dark enough that its light changes the picture by less than a flash (WCAG 2.3.1): at
+// 0.6 of the purple over the night, the relative luminance rises by about 0.07, under the 0.1 of a flash.
+const WHEEL_PULSE = { voices: { bumbo: 1, grave: 0.5 }, scale: 0.04, glow: 0.6, color: PALETTE.purple, decay: 0.1 };
 
 // ---------- copy ----------
 const NOTE_NAMES = { A: 'lá', B: 'si', C: 'dó', D: 'ré', E: 'mi', F: 'fá', G: 'sol' };
@@ -696,6 +698,7 @@ export const BREGAFUNK = {
   looks: SCENE_LOOKS,
   background: { create: createBregafunkBackground },
   wheelMotion,
+  wheelPulse: WHEEL_PULSE,
   readout,
   waves: null,
   sounds: { ...studioSounds(STUDIO, SOUND_CHOICES, 'drop'), synth: synthOf(RISER.steps * STEP_SECONDS) },

@@ -41,7 +41,10 @@ A rhythm package is a vertical slice, as an Ink Tools plugin is: its files sit i
 in different layers, told apart by their suffix. `<id>.js` is data; `<id>-sounds.js` is engine;
 `<id>-readout.js`, `<id>-background.js`, `<id>-backdrop.js` and `<id>-graphics.js` are presentation. Only
 `src/rhythms/index.js` lists the packages, and only the engine and views read their fields
-([#18](https://github.com/martonpaulo/baque-virado/issues/18)).
+([#18](https://github.com/martonpaulo/baque-virado/issues/18)). A package moves its wheel only by declaring it:
+`wheelMotion` (a lean by the position) and `wheelPulse` (the low voices whose strokes push the wheel
+and light its halo), which `src/scope.js` reads from the timeline
+([#86](https://github.com/martonpaulo/batuque/issues/86)).
 
 ## Dependency rule
 

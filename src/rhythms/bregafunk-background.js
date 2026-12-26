@@ -29,8 +29,11 @@ const TAU = Math.PI * 2;
 const MIN_FLASH_GAP = 0.34; // seconds between bright emissions: under 3 per second
 const TRAIL_SECONDS = 0.14; // how fast the frame before fades into the night
 // reach in wheel radii; under the wheel the bloom keeps only `under` of its strength, so the bumbo's
-// purple keeps 3:1 against it (WCAG 1.4.11)
-const BLOOM = { decay: 0.4, reach: 3.4, alpha: 0.5, under: 0.3, inner: '#4a0a5c' };
+// purple keeps 3:1 against it (WCAG 1.4.11); it reaches the stage's farthest corner at least, and keeps
+// `far` of its strength there, so the whole room breathes with the bass as a baile's speakers move it (#86)
+// `voices`: how far each low voice lights it; the grave, which plays most steps of its scenes, half
+// as far as the bumbo, so the bumbo still kicks it over the grave's hum.
+const BLOOM = { voices: { bumbo: 1, grave: 0.5 }, decay: 0.4, reach: 3.4, alpha: 0.5, under: 0.3, far: 1, inner: '#4a0a5c' };
 // `band`: the rays are drawn only this far over and under the wheel's centre, the band between the
 // title and the readout: a ray thrown up or down ran through both (#77)
 const RAYS = { count: 4, life: 0.45, from: 1.15, length: 0.9, travel: 2.6, width: 3, band: 1.2 }; // in wheel radii and CSS px
@@ -57,6 +60,25 @@ const RINGS = {
 // silence and all at full energy. Sizes in CSS px.
 const LEDS = { rows: 10, perRow: 5, few: 0.4, from: 1.16, reach: 1.7, rate: 0.22, size: 3, alpha: 0.7, seed: 947 };
 const LED_COLOURS = [PALETTE.purple, PALETTE.aqua, PALETTE.violet];
+// The baile's moving lights (#86): `count` beams in silence and `more` besides at full energy,
+// each a soft cone `width` radians wide from the wheel's edge (`from`, in wheel radii) out past the
+// stage's corners. They sweep on the energy clock, `turn` turns a second, neighbours the other way,
+// so they cross like a club's moving heads, and they brighten with the bass's bloom: in silence a
+// beam keeps `1 - pump` of its `alpha`. A beam is light that travels and swells, never a flash.
+const LIGHTS = { count: 5, more: 4, width: 0.6, from: 1.15, turn: 0.14, alpha: 0.3, pump: 0.5, far: 0.6 };
+const LIGHT_COLOURS = [PALETTE.purple, PALETTE.aqua, PALETTE.violet, PALETTE.lime];
+const LIGHT_EDGE = [1, 2 / 3, 1 / 3]; // the cones each beam is drawn from, as shares of its width: soft at the sides
+// The darkening at the top and the bottom, where the title and the lanes sit ([stop, alpha of the
+// night], top to bottom): the engine's, lighter at the bottom, so the baile's lights and the bass
+// reach the floor under the lanes (#86); the lanes keep their own dark rows.
+const VIGNETTE_STOPS = [
+  [0, 0.85],
+  [0.12, 0.45],
+  [0.26, 0],
+  [0.6, 0],
+  [0.75, 0.5],
+  [1, 0.7],
+];
 const GOLD_RING = { life: 0.6, from: RAYS.from, travel: 2.2, width: 3 }; // born just outside the wheel, like the rays
 const SPARK = { life: 0.3, radius: 1.25, size: 2 };
 const angleAt = bar => (bar % 1) * TAU - Math.PI / 2; // where a hit sits on the wheel
@@ -76,7 +98,7 @@ export function createBregafunkBackground() {
       if (seen.has(key)) continue;
       seen.add(key);
       const born = time - h.age;
-      if (h.voice === 'bumbo' || h.voice === 'grave') bloom = Math.max(bloom, h.hit.velocity);
+      if (BLOOM.voices[h.voice]) bloom = Math.max(bloom, BLOOM.voices[h.voice] * h.hit.velocity);
       const bright = h.voice === 'lata' || h.voice === 'metais';
       if (bright && born - lastFlash < MIN_FLASH_GAP && born !== lastFlash) continue;
       if (bright) {
@@ -108,6 +130,30 @@ export function createBregafunkBackground() {
     ctx.globalAlpha = 1;
   }
 
+  function lights(ctx, { width, height, centreX: cx, centreY: cy, scopeRadius: r }, flow, energy) {
+    const reach = Math.hypot(width, height),
+      shown = LIGHTS.count + LIGHTS.more * energy,
+      pumped = 1 - LIGHTS.pump + LIGHTS.pump * Math.min(1, bloom);
+    for (let k = 0; k < Math.ceil(shown); k++) {
+      const way = k % 2 ? -1 : 1,
+        centre = (k / (LIGHTS.count + LIGHTS.more) + way * flow * LIGHTS.turn) * TAU;
+      const beam = ctx.createRadialGradient(cx, cy, r * LIGHTS.from, cx, cy, reach),
+        colour = LIGHT_COLOURS[k % LIGHT_COLOURS.length],
+        alpha = (LIGHTS.alpha * pumped * Math.min(1, shown - k)) / LIGHT_EDGE.length;
+      beam.addColorStop(0, alphaOf(colour, alpha));
+      beam.addColorStop(1, alphaOf(colour, alpha * LIGHTS.far));
+      ctx.fillStyle = beam;
+      for (const share of LIGHT_EDGE) {
+        const half = (LIGHTS.width * share) / 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, reach, centre - half, centre + half);
+        ctx.arc(cx, cy, r * LIGHTS.from, centre + half, centre - half, true);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+
   /** A ring's half-width on one axis for a lean: wider without limit, narrower by RINGS.sway at most, so no ring crosses the wheel's numbers. */
   const across = lean => Math.max(1 - RINGS.sway, 1 + lean);
 
@@ -134,11 +180,12 @@ export function createBregafunkBackground() {
 
     // the bumbo and the grave: a large dark bloom, felt rather than flashed
     if (bloom > 0) {
-      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * BLOOM.reach);
+      const reach = Math.max(r * BLOOM.reach, Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))),
+        glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
       glow.addColorStop(0, alphaOf(BLOOM.inner, BLOOM.alpha * BLOOM.under * bloom));
-      glow.addColorStop(1 / BLOOM.reach, alphaOf(BLOOM.inner, BLOOM.alpha * BLOOM.under * bloom));
-      glow.addColorStop(RAYS.from / BLOOM.reach, alphaOf(BLOOM.inner, BLOOM.alpha * bloom));
-      glow.addColorStop(1, alphaOf(PALETTE.ground, 0));
+      glow.addColorStop(r / reach, alphaOf(BLOOM.inner, BLOOM.alpha * BLOOM.under * bloom));
+      glow.addColorStop((r * RAYS.from) / reach, alphaOf(BLOOM.inner, BLOOM.alpha * bloom));
+      glow.addColorStop(1, alphaOf(BLOOM.inner, BLOOM.alpha * BLOOM.far * bloom));
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
     }
@@ -146,6 +193,8 @@ export function createBregafunkBackground() {
     // every shape from here on stays off the title and the readout: a ray thrown at 45° ended in
     // the title's first letter (#87)
     clipAround(ctx, width, height, frame.words);
+
+    lights(ctx, frame, flow, energy);
 
     // the hips: rings that lean wide over beats 1 and 2 and tall over 3 and 4
     const lean = Math.sin((Math.PI * position * BEATS_PER_BAR) / BEATS_PER_LEAN) * RINGS.sway * lerp(RINGS.calm, RINGS.full, energy),
@@ -213,8 +262,16 @@ export function createBregafunkBackground() {
     ctx.restore();
     emissions = emissions.filter(e => time - e.born < Math.max(RAYS.life, GOLD_RING.life));
   }
+  /** Darken the top and the bottom in the night's own colour. */
+  function vignette(ctx, g) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, g.height);
+    for (const [stop, alpha] of VIGNETTE_STOPS) gradient.addColorStop(stop, alphaOf(PALETTE.ground, alpha));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, g.width, g.height);
+  }
   return {
     draw,
+    vignette,
     /** The start times of the bright emissions drawn so far (seconds of the background's clock). */
     flashTimes: () => flashes,
   };

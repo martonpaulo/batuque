@@ -3,12 +3,15 @@
 // background and the flash limit.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { meterOf } from '../src/music.js';
 import { BEAT, BREGAFUNK, GRAVE_RIFF, HOOK, HOOK_VARIED_BAR, PASSINHO, ROOTS, TAMBORZAO } from '../src/rhythms/bregafunk.js';
 import { createBregafunkBackground, PALETTE } from '../src/rhythms/bregafunk-background.js';
 import { SYNTH_TAKES } from '../src/rhythms/bregafunk-synth.js';
 import { TAKES } from '../src/rhythms/recorded-takes.js';
+import { pulseOf } from '../src/scope.js';
 import { createShow } from '../src/show.js';
+import { openBrowser } from './support/browser.js';
 
 const show = createShow(BREGAFUNK);
 const ALL_FILES = new Set(Object.values(TAKES).flatMap(list => list.map(take => take.file)));
@@ -506,16 +509,69 @@ test('the lata\u2019s rays are drawn only in the band of the wheel, clear of the
   assert.deepEqual(unclipped, [], 'a ray drawn with no clip to the band of the wheel');
 });
 
-test('the wheel leans on alternate beats and swells on the bumbo, by position alone', () => {
-  const still = BREGAFUNK.wheelMotion(0, []);
-  assert.deepEqual(still, { rotate: 0, scale: 1 });
+test('the wheel leans on alternate beats, by position alone', () => {
+  assert.deepEqual(BREGAFUNK.wheelMotion(0), { rotate: 0, scale: 1 });
   // at 170 the hips lean on alternate beats: one way over beats 1 and 2, the other over 3 and 4
-  const lean = BREGAFUNK.wheelMotion(1 / 4, []);
-  assert.ok(lean.rotate > 0);
-  assert.ok(BREGAFUNK.wheelMotion(1 / 8, []).rotate > 0, 'the second beat keeps the lean');
-  assert.ok(BREGAFUNK.wheelMotion(3 / 4, []).rotate < 0, 'beats 3 and 4 lean the other way');
-  const swell = BREGAFUNK.wheelMotion(2, [{ voice: 'bumbo', hit: { velocity: 1 }, age: 0 }]);
-  assert.ok(swell.scale > 1);
+  assert.ok(BREGAFUNK.wheelMotion(1 / 4).rotate > 0);
+  assert.ok(BREGAFUNK.wheelMotion(1 / 8).rotate > 0, 'the second beat keeps the lean');
+  assert.ok(BREGAFUNK.wheelMotion(3 / 4).rotate < 0, 'beats 3 and 4 lean the other way');
+});
+
+// #86: the owner wants the wheel moved by the bass as a baile's speakers move the room. The package
+// declares the pulse of its low voices and the engine reads it from the timeline's strokes, so the
+// export matches; the amount is one a viewer sees from across a room, and it is gone within a beat.
+test('each bumbo pushes the wheel larger and lights its halo, the grave half as much, and both fade within a beat', () => {
+  const pulse = BREGAFUNK.wheelPulse,
+    beatSeconds = meterOf(BREGAFUNK).beatSeconds;
+  const stroke = (voice, age, velocity = 1) => [{ voice, hit: { velocity }, age }];
+  assert.equal(pulseOf(pulse, []), 0);
+  assert.equal(pulseOf(pulse, stroke('bumbo', 0)), 1);
+  // seen across a room: the wheel grows more than the 3 % it swelled before #86, and its halo lights up
+  assert.ok(pulse.scale > 0.03, `the wheel grows by ${pulse.scale * 100} %`);
+  assert.ok(pulse.glow >= 0.5, `the halo lights to ${pulse.glow}`);
+  assert.equal(pulseOf(pulse, stroke('grave', 0)), 0.5);
+  assert.equal(pulseOf(pulse, stroke('lata', 0)), 0, 'only the low voices push it');
+  assert.ok(pulseOf(pulse, stroke('bumbo', beatSeconds)) < 0.05, 'gone within a beat');
+  assert.ok(pulseOf(pulse, stroke('bumbo', 0, 0.5)) < pulseOf(pulse, stroke('bumbo', 0)), 'a softer stroke pushes less');
+  // the bumbo's strokes on the show's own timeline push it: by the position alone
+  const { stepsPerBar } = meterOf(BREGAFUNK),
+    batida = show.sceneById('batida').start,
+    first = show.hitsInBar(batida).find(h => h.voice === 'bumbo').hit.step;
+  assert.ok(pulseOf(pulse, show.recentHits(batida + first / stepsPerBar + 0.001, 0.5)) > 0.8);
+  // the halo's light at its strongest changes the picture by less than a flash (WCAG 2.3.1)
+  const channel = c => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const luminance = colour => 0.2126 * channel(colour[0]) + 0.7152 * channel(colour[1]) + 0.0722 * channel(colour[2]);
+  const night = rgb(PALETTE.ground),
+    lit = rgb(pulse.color).map((c, i) => c * pulse.glow + night[i] * (1 - pulse.glow));
+  assert.ok(luminance(lit) - luminance(night) < 0.1, `the halo adds ${(luminance(lit) - luminance(night)).toFixed(3)} of luminance`);
+});
+
+// #86: the owner found the bregafunk's stage less alive than the maracatu's, whose calmest scene moves
+// in 61 % of the picture. The wheel covers nearly a quarter of a phone's stage, so the target is
+// 47 % in every scene (61 % of the rest), as for the coco; measured through the page with the
+// motion lab, as a viewer sees it. Half the lab's default window per scene keeps the test short,
+// hence the small margin under the target.
+const MOVING_FLOOR = 0.45;
+const SECONDS_PER_SCENE = 1.5;
+test('every scene of the bregafunk moves in nearly half of the picture or more, inside the flash limit', async () => {
+  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
+  try {
+    const rows = await measureShow(browser, server.url, BREGAFUNK.id, { seconds: SECONDS_PER_SCENE }, () => {});
+    assert.deepEqual(
+      rows.map(row => row.id),
+      show.SCENES.map(scene => scene.id),
+    );
+    for (const row of rows) {
+      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
+      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
+    }
+  } finally {
+    await close();
+  }
 });
 
 // #67: a tool that drew an earlier position after a later one (the motion lab, a scene at a time)

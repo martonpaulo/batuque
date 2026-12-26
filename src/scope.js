@@ -69,7 +69,14 @@ const SHAPE_VOICES = RHYTHM.shapeVoices;
 // A rhythm may move the whole wheel with its pulse: (position, hits just heard) → { rotate
 // (degrees), scale }. It depends on the position only.
 const WHEEL_MOTION = RHYTHM.wheelMotion || null;
+// A rhythm may make its wheel pulse on its low voices (#86): `wheelPulse` is { voices: { voice:
+// weight }, scale, glow, color, decay }. Each stroke of one of `voices` grows the wheel by up to
+// `scale` of its size and lights a halo of `color` around the scale to up to `glow`, by the
+// stroke's velocity times its weight; both fade with `decay` seconds. The strokes come from the
+// timeline, so the pulse depends on the position only and the video export matches.
+const WHEEL_PULSE = RHYTHM.wheelPulse || null;
 const MOTION_WINDOW = 0.5; // seconds of hits the motion reads
+const HALO_DIGITS = 3; // the halo's opacity is written to a thousandth: no write for a change nobody sees
 const SHAPE_GUIDE_OPACITY = 0.13,
   SHAPE_GUIDE_DASH = '1.5 2'; // the dashed full shape
 const SHAPE_LINE_OPACITY = 0.9,
@@ -177,10 +184,35 @@ function drawScale(svg) {
       );
 }
 
+/** How strongly the low voices of `pulse` push the wheel among the `recent` hits: 0 to 1. */
+export function pulseOf(pulse, recent) {
+  let strength = 0;
+  for (const h of recent) {
+    const weight = pulse.voices[h.voice];
+    if (weight) strength = Math.max(strength, weight * h.hit.velocity * Math.exp(-h.age / pulse.decay));
+  }
+  return Math.min(1, strength);
+}
+
+/** The halo a pulsing wheel lights around its scale: none under the face, so the dots keep their contrast, brightest on the scale, gone at the viewBox's edge; it starts dark. */
+function drawHalo(svg, color) {
+  const gradient = svgElement('radialGradient', { id: 'wheelPulseGradient' }, svgElement('defs', {}, svg));
+  for (const [radius, opacity] of [
+    [FACE_RADIUS, 0],
+    [OUTER, 1],
+    [VIEWBOX_RADIUS, 0],
+  ])
+    svgElement('stop', { offset: radius / VIEWBOX_RADIUS, 'stop-color': color, 'stop-opacity': opacity }, gradient);
+  const halo = svgElement('circle', { r: VIEWBOX_RADIUS, fill: 'url(#wheelPulseGradient)' }, svg);
+  halo.style.opacity = 0;
+  return halo;
+}
+
 /** `volume` maps an instrument to its volume level; a quieter voice draws fainter (audio.js visualOf). */
 export function createScope(svg, volume = {}) {
   const side = 2 * VIEWBOX_RADIUS;
   svg.setAttribute('viewBox', `${-VIEWBOX_RADIUS} ${-VIEWBOX_RADIUS} ${side} ${side}`);
+  const halo = WHEEL_PULSE ? drawHalo(svg, WHEEL_PULSE.color) : null;
   drawScale(svg);
   const shapeLayer = svgElement('g', {}, svg);
   const trail = svgElement('path', { fill: 'url(#trailGradient)', opacity: TRAIL_OPACITY }, svg);
@@ -326,8 +358,14 @@ export function createScope(svg, volume = {}) {
     const inBar = position - Math.floor(position),
       sixteenth = inBar * STEPS_PER_BAR;
     setAttr(hand, 'transform', `rotate(${(inBar * 360).toFixed(2)})`);
-    if (WHEEL_MOTION) {
-      const { rotate, scale } = WHEEL_MOTION(position, recentHits(position, MOTION_WINDOW));
+    if (WHEEL_MOTION || WHEEL_PULSE) {
+      const recent = recentHits(position, MOTION_WINDOW);
+      let { rotate, scale } = WHEEL_MOTION ? WHEEL_MOTION(position, recent) : { rotate: 0, scale: 1 };
+      if (WHEEL_PULSE) {
+        const pulse = pulseOf(WHEEL_PULSE, recent);
+        scale *= 1 + WHEEL_PULSE.scale * pulse;
+        setStyle(halo, 'opacity', (WHEEL_PULSE.glow * pulse).toFixed(HALO_DIGITS));
+      }
       setStyle(svg, 'transform', `rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(3)})`);
     }
     const from = angleOf(sixteenth - TRAIL_SIXTEENTHS),

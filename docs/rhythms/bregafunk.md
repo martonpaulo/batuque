@@ -272,6 +272,28 @@ colour ([#68](https://github.com/martonpaulo/batuque/issues/68), D48).
   the busier the beat is and turn slowly on the energy clock, up to four more rings join them one
   by one as the energy rises, every ring is drawn bolder the busier the beat is, and the paredão's
   small LEDs run outward from the wheel all the time.
+- **A baile, as alive as the maracatu.** The owner found the stage still less animated than the
+  maracatu's and wanted the wheel moved by the bass
+  ([#86](https://github.com/martonpaulo/batuque/issues/86)). The measure is the share of the
+  picture that moves (`node lab/motion.mjs`, a phone's window, three seconds in the middle of each
+  scene): the maracatu moves in 62 % to 87 %, the bregafunk moved in 14 % to 34 %, and its change
+  followed the energy with r = 0.93. The wheel covers nearly a quarter of a phone's stage, so the
+  target is 47 % in every scene, the maracatu's calmest scene (61 % when #82 set it) over the rest
+  of the picture, as for the coco. What moves now, and what drives it:
+  - the club's moving lights: five soft beams from the wheel's edge out past the stage's corners in
+    the purple, the turquoise, the violet and the lime of the palette, four more joining as the
+    energy rises; they sweep on the energy clock, neighbours the other way, so they cross like a
+    baile's moving heads, and they swell with the bass;
+  - the room breathes with the bass: the bumbo's dark purple bloom now reaches the stage's corners
+    at full strength, and the grave lights it half as far as the bumbo, so each bumbo still kicks
+    it over the grave's hum;
+  - the darkening under the lanes is lighter than the engine's (70 % of the night at the bottom,
+    not 95 %), so the lights and the bass reach the floor; the lanes keep their own dark rows.
+
+  Measured after the change: 51 % to 75 %, and the change follows the energy with r = 0.96. Over
+  whole scenes, at a phone's and at a desktop's window, every scene moves in 57 % to 76 %, and the
+  largest 10° field that flashes more than three times in a second is 0.2 %, in the drop, far inside
+  the limit of 25 %. `tests/bregafunk.test.js` keeps a floor of 45 % over a shorter window.
   The stage's rule holds: [one motion for everyone](../product.md#rhythm-shows).
 - The wheel stays readable over it: under the wheel the bloom keeps 30 % of its strength, and the
   rays and the gold and leather rings are born just outside the wheel. Measured on rendered frames,
@@ -280,8 +302,15 @@ colour ([#68](https://github.com/martonpaulo/batuque/issues/68), D48).
 - WCAG 2.3.1: bright emissions keep at least 0.34 s apart, so never more than 3 per second; a test
   runs the whole show to prove it. No full-screen flash.
 - The pulse is carried by the wheel itself: it leans 2.5° to one side over beats 1 and 2 and to the
-  other over 3 and 4, like hips in the passinho (a lean on every beat would last only 0.35 s at 170),
-  and swells 3 % on each bumbo. It depends on the position only.
+  other over 3 and 4, like hips in the passinho (a lean on every beat would last only 0.35 s at 170).
+- The bass moves the wheel as a baile's speakers move the room
+  ([#86](https://github.com/martonpaulo/batuque/issues/86)): each bumbo pushes it 4 % larger and
+  lights a purple halo around its scale, the grave half as much, by the stroke's velocity, and both
+  have faded within a beat (a time constant of 0.1 s; 3 % is left after a beat). On a phone the
+  wheel's top number sits just under the title: 4 % keeps it clear at the strongest push, where 7 %
+  touched the title's box. The halo is none under the wheel's face, brightest on the scale, and at
+  its strongest it adds about 0.07 of relative luminance over the night, under the 0.1 of a flash. The strokes come from the timeline, not from
+  the sound, so the wheel depends on the position only and the video export matches.
 - The rays are drawn only in the band of the wheel, between the title and the readout: one thrown up
   or down ran through both ([#77](https://github.com/martonpaulo/batuque/issues/77)).
 ## Widgets
@@ -307,7 +336,9 @@ Each is optional, and maracatu, which uses none, is unchanged:
 - `sounds.synth`: name → render(sampleRate); the sample bank renders these instead of fetching.
 - `voices[voice].pitched`: a melodic voice keeps its tuning, without the per-hit pitch jitter.
 - `background.create()`: a rhythm draws its own background layer in place of the kaleidoscope.
-- `wheelMotion(position, recent)`: the wheel leans and swells with the pulse.
+- `wheelMotion(position, recent)`: the wheel leans with the pulse.
+- `wheelPulse`: `{ voices: { voice: weight }, scale, glow, color, decay }`, the strokes that push
+  the wheel larger and light its halo ([#86](https://github.com/martonpaulo/batuque/issues/86)).
 
 ## Round two: a first reading of the references
 
