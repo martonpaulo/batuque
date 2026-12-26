@@ -25,7 +25,7 @@ const CRACK_DECAY = 0.05; // accent flash time constant (the caixa's)
 
 // Feedback tunnel.
 const INITIAL_SHADER_SCALE = 0.5; // shader resolution before main.js sets it
-const FEEDBACK_FPS = 30; // frame rate the `keep` factor was tuned at
+const FEEDBACK_FPS = 30; // frame rate the `keep` factor was tuned at, and the most echoes the live tunnel draws in a second
 const KEEP_EXPONENT = 0.32; // softens `keep`: alpha = keep ^ (frames × this)
 const FEEDBACK_SATURATE = 1.06; // saturation boost per feedback pass
 // The hue and saturation filter costs a full-canvas filter pass, so live it runs once every this
@@ -211,6 +211,8 @@ export function createBackground(fxCanvas, feedbackCanvas) {
   let geometry = null,
     shaderScale = INITIAL_SHADER_SCALE,
     filterInterval = LIVE_FILTER_INTERVAL,
+    everyFrame = false, // the export: one echo a frame, whatever its step
+    sinceEcho = 0, // seconds since the tunnel last drew
     hasFrame = false,
     pendingHue = 0, // degrees of hue rotation owed since the filter last ran
     pendingPasses = 0,
@@ -351,6 +353,14 @@ export function createBackground(fxCanvas, feedbackCanvas) {
     if (!geometry?.width || !geometry.height) return; // not laid out, or hidden: a 0-px canvas cannot be drawn
     const { width, height, centreX, centreY } = geometry;
     if (kaleidoscope) kaleidoscope.draw({ centreX: centreX * fxRatio(), centreY: centreY * fxRatio(), time: clock.time, params, ...hitEnergy(recent) });
+    // Each echo lays its shapes on the ones before, so a screen of 60 frames a second drew twice the
+    // layers the look was tuned and approved with, and flashed over the limit (#118). Live, a frame
+    // between two echoes leaves the tunnel as it is; half a frame early counts as due, so a late
+    // callback never costs one.
+    sinceEcho += clock.step;
+    if (!layer && !everyFrame && hasFrame && sinceEcho + clock.step / 2 < 1 / FEEDBACK_FPS) return;
+    const step = sinceEcho;
+    sinceEcho = 0;
     ctx.clearRect(0, 0, width, height);
     if (layer) {
       const fresh = !hasFrame || clock.step >= FEEDBACK_MAX_STEP;
@@ -374,7 +384,7 @@ export function createBackground(fxCanvas, feedbackCanvas) {
       };
       layer.draw(ctx, { ...frame, mode: scene.mode(bar - scene.start), barStart: bar });
     } else {
-      if (clock.step > 0 && clock.step < FEEDBACK_MAX_STEP && hasFrame) drawFeedback(params, clock.step);
+      if (step > 0 && step < FEEDBACK_MAX_STEP && hasFrame) drawFeedback(params, step);
       drawEmissions(recent, shapes, clock.time, params.pulse);
     }
     if (SCENE_LOOKS[params.sceneId].moire) drawMoire(position, clock.time);
@@ -413,8 +423,9 @@ export function createBackground(fxCanvas, feedbackCanvas) {
       shaderScale = scale;
       if (geometry) resize(geometry);
     },
-    /** The export filters the feedback every frame, so its frames stay as they were. */
-    filterEveryFrame() {
+    /** The export echoes and filters the feedback on every frame it draws, so its frames stay as they were. */
+    echoEveryFrame() {
+      everyFrame = true;
       filterInterval = 1;
     },
   };

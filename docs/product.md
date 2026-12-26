@@ -152,7 +152,10 @@ The rules every rhythm package in `src/rhythms/` follows.
   improve, not a finished design. Flashes stay within WCAG 2.3.1: in the maracatu's Martelo and
   Final the echoed shapes take 0.3 of a hand's hit (`pulse` in the scene's look), and
   `tests/maracatu-flash.test.js` measures the scenes with the fastest echo through the page
-  ([#76](https://github.com/martonpaulo/batuque/issues/76), D50). A background moves through the
+  ([#76](https://github.com/martonpaulo/batuque/issues/76), D50), as a screen of 60 frames a second
+  draws them: live, the maracatu's tunnel echoes at most 30 times a second, whatever the screen's
+  rate, on a canvas of at most one pixel per CSS pixel
+  ([#118](https://github.com/martonpaulo/batuque/issues/118), D55). A background moves through the
   whole show and follows the music: faster and stronger where the music is busy, slower and softer
   where it is calm ([#63](https://github.com/martonpaulo/batuque/issues/63)). The engine gives every
   painter the music's energy and an energy clock, both read from the timeline at the show position

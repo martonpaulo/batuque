@@ -28,6 +28,7 @@ const AUDIO_LEAD_IN = 0.03; // seconds of silence before the first hit in the of
 const MIN_VISUAL_SPEED = 0.55; // slowest background speed, as a multiple of real time
 const MAX_DPR = 2; // canvases never render above 2× device pixels
 const FEEDBACK_DEVICE_SCALE = 0.5; // live, the feedback canvases render at half the device resolution (#8)
+const MAX_TUNNEL_SCALE = 1; // canvas px per CSS px of the live feedback tunnel: finer, a dense phone draws the echo's edges sharp enough to flash over the limit (#118)
 const WORDS_MARGIN = 4; // CSS px around the title's band and the readout's box kept clear of the background's shapes (#87)
 const LIVE_MAX_STEP = 0.1; // seconds; a longer frame gap (tab hidden) advances the visuals this much only
 const END_EPSILON = 1e-6; // bars; keeps the last position inside the final bar
@@ -85,9 +86,11 @@ const sizeKey = box => {
 function measure() {
   const device = window.devicePixelRatio || 1,
     dpr = Math.min(MAX_DPR, device);
-  // The feedback tunnel is soft, so live it renders at half the device resolution and CSS scales it
-  // up; the export keeps full resolution, so its frames do not change.
-  const feedback = clock.exporting ? dpr : device * FEEDBACK_DEVICE_SCALE;
+  // The feedback tunnel is soft, so live it renders at half the device resolution, at most
+  // MAX_TUNNEL_SCALE, and CSS scales it up; the export keeps full resolution, so its frames do not
+  // change. A rhythm's own painter echoes no tunnel and takes no such limit.
+  const live = device * FEEDBACK_DEVICE_SCALE,
+    feedback = clock.exporting ? dpr : RHYTHM.background ? live : Math.min(MAX_TUNNEL_SCALE, live);
   const box = stage.getBoundingClientRect(),
     wheel = mainSquare.getBoundingClientRect();
   measuredSize = sizeKey(box);
@@ -362,7 +365,7 @@ window.baque = {
     if (!clock.exporting) {
       clock.exporting = true;
       background.setShaderScale(EXPORT_SHADER_SCALE);
-      background.filterEveryFrame();
+      background.echoEveryFrame();
       measure();
     }
     const jumped = clock.lastPosition === null || Math.abs(at - clock.lastPosition) * BAR_SECONDS > EXPORT_JUMP;
