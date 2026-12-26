@@ -93,7 +93,8 @@ main reference.
 - **Bass.** The riff, short notes and rests. Alone under the drums, in Baixo, it adds its octave between
   the accents and runs home through the hole, a note on each stroke of the main hand.
 - **Second part.** The riff a fourth up: A, A, D, C, A, and its seventh, G, an octave down, where the
-  recorded chords are. Its last bar turns on B, the fifth, back to E.
+  recorded chords are. Its last bar turns on B, the fifth, back to E. The guitar chugs between D, C and B:
+  the three share their recordings, and no recording sounds twice running.
 - **Second guitar.** Clean, in the echo. It leads in the Dub, and in Banda completa it answers in the
   riff's hole: once down (B, A, G) to E, once up (E, G, A) to B, each landing on the next first beat.
 - **Dub.** The band stops. One stroke of the alfaia a bar, thrown into the echo, which repeats it
