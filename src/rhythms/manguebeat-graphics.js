@@ -6,7 +6,7 @@
 // Nothing here has a clock of its own, so the video export matches playback (docs/product.md,
 // Constraints).
 import { createGraphicImage, DECIMALS, DIM, fillAt, LIT_FILL, OUTLINE, REST_LINE, VIEW, WAITING } from '../graphics.js';
-import { COLORS, MONO_FONT, REDUCED_MOTION_QUERY } from '../theme.js';
+import { COLORS, MONO_FONT } from '../theme.js';
 import { clamp, setAttr, svgElement } from '../util.js';
 
 export const MANGUEBEAT_GRAPHICS = ['tablatura', 'eco']; // the ids of this show's graphics: no other show uses them
@@ -76,13 +76,11 @@ export function copyPlaces(repeats, feedback) {
 
 /**
  * The light of the echo's copy `n` (0 is the stroke itself), `elapsed` sixteenths after the stroke:
- * 0 before it sounds, 1 as it sounds, then fading over RING_REPEATS repeats; with `still` it is lit
- * until the next copy sounds and never fades.
+ * 0 before it sounds, 1 as it sounds, then fading over RING_REPEATS repeats.
  */
-export function copyLight(n, elapsed, every, still) {
+export function copyLight(n, elapsed, every) {
   const age = elapsed - n * every;
   if (age < 0) return 0;
-  if (still) return age < every ? 1 : 0;
   return clamp(1 - age / (RING_REPEATS * every), 0, 1);
 }
 
@@ -94,11 +92,7 @@ export function copyLight(n, elapsed, every, still) {
  * `volume`: each instrument's level, so a muted part shows disabled; `labelPixels()`: the stage's
  * label size as the page renders it now, which every label of the graphic matches.
  */
-export function createManguebeatGraphics(
-  element,
-  { voices, copy, stepsPerBar, notesIn, lastThrow, echo, labelPixels, volume = {}, matchMedia = globalThis.matchMedia },
-) {
-  const still = matchMedia?.(REDUCED_MOTION_QUERY);
+export function createManguebeatGraphics(element, { voices, copy, stepsPerBar, notesIn, lastThrow, echo, labelPixels, volume = {} }) {
   const words = copy.graphics;
   const bass = voices.baixo;
   const { svg, label, resize } = createGraphicImage(element, words.label, labelPixels);
@@ -235,7 +229,7 @@ export function createManguebeatGraphics(
         setAttr(note.text, 'fill-opacity', now ? '1' : String(WAITING));
         if (note.hold) setAttr(note.hold, 'stroke-opacity', now ? '1' : String(REST_LINE));
       }
-      const light = sounding ? (still?.matches ? 1 : 1 - (DOT.swell * (sixteenth - sounding.step)) / sounding.steps) : 0;
+      const light = sounding ? 1 - (DOT.swell * (sixteenth - sounding.step)) / sounding.steps : 0;
       strings.forEach(({ wire }, string) => {
         const rings = sounding?.place.string === string;
         setAttr(wire, 'stroke-width', rings ? NECK.lit : NECK.string);
@@ -260,7 +254,7 @@ export function createManguebeatGraphics(
       const thrown = lastThrow(position),
         instrument = thrown && voices[thrown.voice].instrument,
         elapsed = thrown ? (position - thrown.at) * stepsPerBar : 0,
-        lights = copies.map((_, n) => (thrown && n <= thrown.repeats ? copyLight(n, elapsed, echo.steps, still?.matches) : 0)),
+        lights = copies.map((_, n) => (thrown && n <= thrown.repeats ? copyLight(n, elapsed, echo.steps) : 0)),
         holds = lights.some(light => light > 0), // a stroke is in the echo now
         muted = holds && volume[instrument] === 'mute',
         color = holds ? voices[thrown.voice].color : COLORS.fg;

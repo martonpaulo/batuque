@@ -7,11 +7,10 @@
 // the time, more of them and faster as the trio fills.
 // It depends only on the show position and the hits, never on earlier frames. Flash safety (WCAG
 // 2.3.1): nothing changes brightness in a beat; the pulse is motion (the bellows, the flags and the
-// sparks), and each flag or spark covers far less than a quarter of a 10° field. Reduced motion
-// holds the picture still: the bellows rest where a bar begins, and no flag or spark flies; only
-// the dusk goes on, over the whole show.
+// sparks), and each flag or spark covers far less than a quarter of a 10° field. Every viewer
+// sees the same motion (#78).
 
-import { FORRO, REDUCED_MOTION_QUERY } from '../theme.js';
+import { FORRO } from '../theme.js';
 import { hash } from '../util.js';
 
 const TAU = Math.PI * 2;
@@ -57,11 +56,6 @@ const SPARKS = {
   seed: 613,
 };
 const SPARK_COLOURS = [FORRO.flame, FORRO.ember, FORRO.paper];
-let motionQuery; // read at the first frame it exists, not when the module loads
-function reducedMotion() {
-  motionQuery ??= globalThis.matchMedia?.(REDUCED_MOTION_QUERY);
-  return Boolean(motionQuery?.matches);
-}
 const FLAGS = {
   voices: ['grave'], // the low end throws them
   from: 1.6, // wheel radii, outside the bellows
@@ -162,16 +156,14 @@ function sparks(ctx, { centreX, centreY, scopeRadius, dpr }, flow, amount) {
 /** One frame of the forró background: `frame` is the canvas geometry plus `position` (bars), `totalBars`, the recent hits, and the music's `energy` and energy clock `flow`. */
 export function drawForroBackdrop(ctx, frame) {
   const { position, totalBars, recent } = frame,
-    still = reducedMotion(),
     energy = frame.energy ?? 0,
     flow = frame.flow ?? 0;
   // the bellows open on the bar's first half and close on its second, wider the busier the music is
   const depth = BELLOWS.depth * (BELLOWS.calm + (BELLOWS.full - BELLOWS.calm) * energy),
-    breath = still ? 0 : Math.sin((position % 1) * TAU);
+    breath = Math.sin((position % 1) * TAU);
   sky(ctx, frame, Math.min(1, position / totalBars), SKY.lean * energy * breath);
   // they open wider with the energy, and close no further than `depth`: the pleats stay outside the wheel's numbers
-  bellows(ctx, frame, Math.max(-BELLOWS.depth, depth * breath), still ? 0 : flow * BELLOWS.travel);
-  if (still) return;
+  bellows(ctx, frame, Math.max(-BELLOWS.depth, depth * breath), flow * BELLOWS.travel);
   sparks(ctx, frame, flow, energy);
   flags(ctx, frame, recent);
 }

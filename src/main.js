@@ -12,7 +12,6 @@ import { reportUrl } from './report.js';
 import { RHYTHM, ROUTES, redirectFor, rhythmChoices } from './rhythms/index.js';
 import { createScope, SCOPE_GEOMETRY } from './scope.js';
 import { hitsInBar, RECENT_WINDOW, recentHits, SCENES, sceneAt, sceneIndexAt, TOTAL_BARS, TOTAL_SECONDS } from './show.js';
-import { REDUCED_MOTION_QUERY } from './theme.js';
 import { createTitle } from './title.js';
 import { canExportVideo, formatClock, formatPrecise, pad2, pauseWhileHidden, setText } from './util.js';
 
@@ -24,7 +23,6 @@ if (redirect) location.replace(redirect + location.hash);
 const $ = id => document.getElementById(id);
 const DESKTOP_QUERY = '(min-width: 900px)'; // also where styles.css switches to the side panels
 const DESKTOP = window.matchMedia(DESKTOP_QUERY).matches; // at load: which sounds and volumes start
-const REDUCED_MOTION = window.matchMedia(REDUCED_MOTION_QUERY);
 const AUDIO_LEAD_IN = 0.03; // seconds of silence before the first hit in the offline render
 const MIN_VISUAL_SPEED = 0.55; // slowest background speed, as a multiple of real time
 const MAX_DPR = 2; // canvases never render above 2× device pixels
@@ -126,8 +124,8 @@ function measureWords() {
 }
 
 // ---------- visual clock ----------
-// Live: wall time, so the background keeps moving while paused, unless the viewer asks for reduced
-// motion (then Pause stops it). Export: derived from the position only, so every frame is reproducible.
+// Live: wall time, so the background keeps moving while paused, for every viewer alike (#78).
+// Export: derived from the position only, so every frame is reproducible.
 const speedOf = scene => Math.max(MIN_VISUAL_SPEED, SCENE_LOOKS[scene.id].speed);
 const clock = {
   exporting: false,
@@ -172,7 +170,7 @@ function render(at, force = false) {
   const heard = recentHits(p, RECENT_WINDOW).filter(h => isHeard(volume, h.voice));
   const drawBackground = () => background.draw(p, params, heard, clock.tick(p, params), shapes);
   if (p === renderedAt && !force) {
-    if (!REDUCED_MOTION.matches) drawBackground(); // paused: only the background moves
+    drawBackground(); // paused: only the background moves
     return;
   }
   renderedAt = p;

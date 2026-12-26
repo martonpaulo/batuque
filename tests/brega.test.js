@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { CAP_HEIGHT, lightOf, room } from '../src/graphics.js';
 import { meterOf } from '../src/music.js';
 import { ACCENT_BARS, BEAT, BREGA, BREGA_LINES, COMP, chordSymbolAt, HEARTBEAT, parseBar, THEME, thirdBelow } from '../src/rhythms/brega.js';
-import { BREGA_PALETTE, createBregaPainter } from '../src/rhythms/brega-background.js';
+import { BREGA_PALETTE } from '../src/rhythms/brega-background.js';
 import { BREGA_GRAPHICS, CELL, cellPlaces, KIT_LABEL_Y, KIT_PIECES, pieceOf, SWELL } from '../src/rhythms/brega-graphics.js';
 import { midiOf } from '../src/rhythms/studio-kit.js';
 import { createShow } from '../src/show.js';
@@ -341,17 +341,6 @@ test('under the wheel the background keeps the ground: every wheel colour stays 
   assert.ok(innermost > RADIUS, 'rings, petals and blooms stay outside the wheel');
 });
 
-test('with reduced motion the background has no bloom and nothing travels', () => {
-  const previous = globalThis.matchMedia;
-  globalThis.matchMedia = () => ({ matches: true });
-  try {
-    const painter = createBregaPainter({ beatsPerBar: 4, barSeconds: meter.barSeconds, petalBars: () => 3, accentBars: [0, 4] });
-    assert.deepEqual(painter.flashTimes(), []);
-  } finally {
-    globalThis.matchMedia = previous;
-  }
-});
-
 // Found by the desktop page test: the vinheta's roll read a melodic line the horns do not have.
 test('every scene renders its readout; the rolls keep a cursor', () => {
   for (const scene of show.SCENES) {
@@ -434,13 +423,11 @@ test('a stroke lights its own piece of the kit for as long as it rings, and no l
   assert.equal(pieceOf('tom', 'grave'), 'tom-grave');
   assert.equal(pieceOf('chimbal', 'aberto'), 'chimbal');
   assert.equal(pieceOf('bumbo', undefined), 'bumbo');
-  // with motion on the light decays over the ring; with reduced motion it is on, then off
-  assert.equal(lightOf(0, 0.3, false), 1);
-  assert.ok(Math.abs(lightOf(0.15, 0.3, false) - 0.5) < 1e-9);
-  assert.equal(lightOf(0.3, 0.3, false), 0);
-  assert.equal(lightOf(-0.01, 0.3, false), 0); // a stroke still to come
-  assert.equal(lightOf(0.29, 0.3, true), 1);
-  assert.equal(lightOf(0.3, 0.3, true), 0);
+  // the light decays over the ring
+  assert.equal(lightOf(0, 0.3), 1);
+  assert.ok(Math.abs(lightOf(0.15, 0.3) - 0.5) < 1e-9);
+  assert.equal(lightOf(0.3, 0.3), 0);
+  assert.equal(lightOf(-0.01, 0.3), 0); // a stroke still to come
   // nothing in the kit can flash: the fastest piece, the chimbal in eighths, is under one hundredth of the stage
   const eighthSeconds = meter.barSeconds / 8;
   assert.ok(eighthSeconds > 0.2, 'the chimbal plays under five strokes a second');

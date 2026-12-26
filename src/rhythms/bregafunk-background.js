@@ -5,9 +5,9 @@
 // and turn slowly on the energy clock, and the paredão's small LEDs run outward from the wheel all
 // the time, more rows of them and faster as the beat fills. Bright emissions are limited to 3 per
 // second (WCAG 2.3.1); an LED is a dot a few pixels wide that travels, never a change of the picture.
-// Reduced motion drops the LEDs and the turn, and keeps the lean at half, whatever the energy.
+// Every viewer sees the same motion (#78).
 // Palette and reasons: docs/rhythms/bregafunk.md.
-import { alphaOf, REDUCED_MOTION_QUERY } from '../theme.js';
+import { alphaOf } from '../theme.js';
 import { clipAround, hash, lerp } from '../util.js';
 
 export const PALETTE = {
@@ -34,10 +34,10 @@ const BLOOM = { decay: 0.4, reach: 3.4, alpha: 0.5, under: 0.3, inner: '#4a0a5c'
 // `band`: the rays are drawn only this far over and under the wheel's centre, the band between the
 // title and the readout: a ray thrown up or down ran through both (#77)
 const RAYS = { count: 4, life: 0.45, from: 1.15, length: 0.9, travel: 2.6, width: 3, band: 1.2 }; // in wheel radii and CSS px
-// The rings lean `sway` of their radius with reduced motion; with motion, from `calm` of it in
+// The rings lean from `calm` of `sway` of their radius in
 // silence to `full` of it at full energy, and each turns `turn` turns in a second of the energy
 // clock, the outer ones slower (`lag` less for each ring out). `more`: the rings between them that
-// join one by one as the energy rises, so a full beat fills the floor; with motion every ring is
+// join one by one as the energy rises, so a full beat fills the floor; every ring is
 // drawn from `thin` of its width and strength in silence to `bold` of them at full energy.
 const RINGS = {
   radii: [1.3, 1.65, 2.05],
@@ -59,12 +59,6 @@ const LEDS = { rows: 10, perRow: 5, few: 0.4, from: 1.16, reach: 1.7, rate: 0.22
 const LED_COLOURS = [PALETTE.purple, PALETTE.aqua, PALETTE.violet];
 const GOLD_RING = { life: 0.6, from: RAYS.from, travel: 2.2, width: 3 }; // born just outside the wheel, like the rays
 const SPARK = { life: 0.3, radius: 1.25, size: 2 };
-const MOTION_SCALE_REDUCED = 0.5;
-let motionQuery; // read at the first frame it exists, not when the module loads
-function reducedMotion() {
-  motionQuery ??= globalThis.matchMedia?.(REDUCED_MOTION_QUERY);
-  return Boolean(motionQuery?.matches);
-}
 const angleAt = bar => (bar % 1) * TAU - Math.PI / 2; // where a hit sits on the wheel
 
 export function createBregafunkBackground() {
@@ -119,9 +113,7 @@ export function createBregafunkBackground() {
 
   function draw(ctx, frame) {
     const { width, height, centreX: cx, centreY: cy, scopeRadius: r, dpr, position, params, recent, time, step, fresh } = frame;
-    const reduced = reducedMotion(),
-      calm = reduced ? MOTION_SCALE_REDUCED : 1,
-      energy = frame.energy ?? 0,
+    const energy = frame.energy ?? 0,
       flow = frame.flow ?? 0;
     ctx.save();
     ctx.globalAlpha = fresh ? 1 : 1 - Math.exp(-step / TRAIL_SECONDS);
@@ -156,31 +148,29 @@ export function createBregafunkBackground() {
     clipAround(ctx, width, height, frame.words);
 
     // the hips: rings that lean wide over beats 1 and 2 and tall over 3 and 4
-    const lean = Math.sin((Math.PI * position * BEATS_PER_BAR) / BEATS_PER_LEAN) * RINGS.sway * (reduced ? calm : lerp(RINGS.calm, RINGS.full, energy)),
+    const lean = Math.sin((Math.PI * position * BEATS_PER_BAR) / BEATS_PER_LEAN) * RINGS.sway * lerp(RINGS.calm, RINGS.full, energy),
       drop = params.sceneId === 'drop';
-    const weight = reduced ? 1 : lerp(RINGS.thin, RINGS.bold, energy);
+    const weight = lerp(RINGS.thin, RINGS.bold, energy);
     ctx.lineWidth = RINGS.width * weight * dpr;
     RINGS.radii.forEach((radius, i) => {
       const last = i === RINGS.radii.length - 1;
       ctx.strokeStyle = alphaOf(drop && last ? PALETTE.gold : PALETTE.purple, Math.min(1, RINGS.alpha * weight));
       ctx.beginPath();
-      ctx.ellipse(cx, cy, r * radius * across(lean), r * radius * across(-lean), reduced ? 0 : flow * RINGS.turn * (1 - RINGS.lag * i) * TAU, 0, TAU);
+      ctx.ellipse(cx, cy, r * radius * across(lean), r * radius * across(-lean), flow * RINGS.turn * (1 - RINGS.lag * i) * TAU, 0, TAU);
       ctx.stroke();
     });
-    if (!reduced) {
-      // the floor fills: one more ring for each step of the energy, the newest fading in
-      ctx.strokeStyle = alphaOf(PALETTE.violet, Math.min(1, RINGS.alpha * weight));
-      RINGS.more.forEach((radius, i) => {
-        const shown = Math.min(1, energy * RINGS.more.length - i);
-        if (shown <= 0) return;
-        ctx.globalAlpha = shown;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, r * radius * across(-lean), r * radius * across(lean), -flow * RINGS.turn * TAU, 0, TAU);
-        ctx.stroke();
-      });
-      ctx.globalAlpha = 1;
-      leds(ctx, frame, flow, energy);
-    }
+    // the floor fills: one more ring for each step of the energy, the newest fading in
+    ctx.strokeStyle = alphaOf(PALETTE.violet, Math.min(1, RINGS.alpha * weight));
+    RINGS.more.forEach((radius, i) => {
+      const shown = Math.min(1, energy * RINGS.more.length - i);
+      if (shown <= 0) return;
+      ctx.globalAlpha = shown;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * radius * across(-lean), r * radius * across(lean), -flow * RINGS.turn * TAU, 0, TAU);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    leds(ctx, frame, flow, energy);
 
     ctx.globalCompositeOperation = 'lighter';
     for (const e of emissions) {
@@ -190,7 +180,7 @@ export function createBregafunkBackground() {
         if (life <= 0) continue;
         ctx.strokeStyle = alphaOf(PALETTE.lime, life);
         ctx.lineWidth = RAYS.width * dpr;
-        const from = r * (RAYS.from + (1 - life) * RAYS.travel * calm);
+        const from = r * (RAYS.from + (1 - life) * RAYS.travel);
         ctx.save();
         ctx.beginPath();
         ctx.rect(0, cy - r * RAYS.band, ctx.canvas.width, 2 * r * RAYS.band);
@@ -209,7 +199,7 @@ export function createBregafunkBackground() {
         ctx.strokeStyle = alphaOf(e.kind === 'gold' ? PALETTE.gold : PALETTE.leather, life);
         ctx.lineWidth = GOLD_RING.width * dpr;
         ctx.beginPath();
-        ctx.arc(cx, cy, r * (GOLD_RING.from + (1 - life) * GOLD_RING.travel * calm), 0, TAU);
+        ctx.arc(cx, cy, r * (GOLD_RING.from + (1 - life) * GOLD_RING.travel), 0, TAU);
         ctx.stroke();
       } else {
         const life = 1 - age / SPARK.life;

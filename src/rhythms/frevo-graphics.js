@@ -6,7 +6,7 @@
 // (docs/product.md, Constraints).
 import { createGraphicImage, DIM, fillAt, OUTLINE, REST_LINE, VIEW, WAITING } from '../graphics.js';
 import { SCORE_SHAPES } from '../score.js';
-import { COLORS, MONO_FONT, REDUCED_MOTION_QUERY, ROLES } from '../theme.js';
+import { COLORS, MONO_FONT, ROLES } from '../theme.js';
 import { setAttr, svgElement } from '../util.js';
 
 export const FREVO_GRAPHICS = ['partitura', 'pistos']; // the ids of this show's graphics: no other show uses them
@@ -264,11 +264,7 @@ export function barPieces(notes, stepsPerBar) {
  * instrument's level, so a muted part shows disabled; `labelPixels()`: the stage's label size as the
  * page renders it now, which every label matches.
  */
-export function createFrevoGraphics(
-  element,
-  { voices, copy, stepsPerBar, beatsPerBar, tuneIn, trumpetIn, flats, labelPixels, volume = {}, matchMedia = globalThis.matchMedia },
-) {
-  const still = matchMedia?.(REDUCED_MOTION_QUERY);
+export function createFrevoGraphics(element, { voices, copy, stepsPerBar, beatsPerBar, tuneIn, trumpetIn, flats, labelPixels, volume = {} }) {
   const words = copy.graphics;
   const { svg, label, resize } = createGraphicImage(element, words.label, labelPixels);
   const signature = FLAT_ORDER.slice(0, flats);
@@ -533,12 +529,11 @@ export function createFrevoGraphics(
         setAttr(piece.group, 'opacity', now ? '1' : String(WAITING));
         if (piece.band) setAttr(piece.band, 'fill-opacity', now ? String(BAND.opacity) : '0');
       }
-      // the cursor: at the show's place, or with reduced motion at the note or rest that holds it
+      // the cursor: at the show's place
       const inPage = bar - scene.start - page * BARS_PER_PAGE,
         staff = Math.floor(inPage / BARS_PER_STAFF),
-        held = pieces.find(piece => piece.bar === bar && sixteenth >= piece.step && sixteenth < piece.step + piece.steps),
         left = barLeft(inPage % BARS_PER_STAFF),
-        x = still?.matches && held ? (held.steps === stepsPerBar ? left + slot / 2 : held.x) : xIn(left, layouts.get(bar), sixteenth);
+        x = xIn(left, layouts.get(bar), sixteenth);
       setAttr(cursor, 'x1', x.toFixed(2));
       setAttr(cursor, 'x2', x.toFixed(2));
       setAttr(cursor, 'y1', (STAFF.tops[staff] - CURSOR.reach).toFixed(2));

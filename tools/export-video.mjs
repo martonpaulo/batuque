@@ -4,6 +4,7 @@
 //
 // The page must expose window.baque = { frame(seconds), renderAudio() -> Promise<ArrayBuffer WAV>,
 // TOTAL (bars), BAR (seconds per bar), audioOffset (seconds of lead-in at the start of the WAV) }.
+// The stage moves the same whatever the machine's motion setting (#78), so the export states none.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -160,7 +161,6 @@ async function main() {
       ],
     });
     const page = await browser.newPage();
-    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
     page.on('pageerror', error => console.error(`page error: ${error.message}`));
     // the reel keeps its 9:16 layout; the browser view uses the taller phone-shaped stage
     await page.evaluateOnNewDocument(() => addEventListener('DOMContentLoaded', () => document.documentElement.classList.add('video-export')));

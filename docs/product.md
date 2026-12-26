@@ -126,7 +126,7 @@ The rules every rhythm package in `src/rhythms/` follows.
   in the main square, where the wheel is in the other shows, and the wheel sits beside the readout.
   A graphic is built once a scene and updated from the show position alone: it reads what sounds
   from the engine's own timeline (`hitsInBar`, which the stage hands it) or from its package's
-  notes, never from a clock; with reduced motion a part is lit or not, and nothing grows or fades.
+  notes, never from a clock.
   What every graphic shares (the square's units, the stage's label, how strong a part is at rest,
   lit or disabled) has one owner, `src/graphics.js`. The brega was the first: its chord chart and
   its drum kit ([`rhythms/brega.md`](rhythms/brega.md#visuals)). The manguebeat draws the bass
@@ -154,9 +154,10 @@ The rules every rhythm package in `src/rhythms/` follows.
   whole show and follows the music: faster and stronger where the music is busy, slower and softer
   where it is calm ([#63](https://github.com/martonpaulo/batuque/issues/63)). The engine gives every
   painter the music's energy and an energy clock, both read from the timeline at the show position
-  (`energyOf` and `flowAt` in `src/show.js`), and each painter moves by them in its own way; with
-  reduced motion they move nothing, but in the coco, which moves the same for everyone
-  ([#82](https://github.com/martonpaulo/batuque/issues/82)). `node lab/motion.mjs <id>` measures it through the page: how
+  (`energyOf` and `flowAt` in `src/show.js`), and each painter moves by them in its own way.
+  The whole stage animates the same for every viewer, whatever the system's motion setting, and
+  Pause is the one way to still it ([#78](https://github.com/martonpaulo/batuque/issues/78), D53).
+  `node lab/motion.mjs <id>` measures it through the page: how
   much of the picture moves in each scene, whether that follows the energy, the flashes and how
   much of a 10° field flashes at once, against the quarter WCAG 2.3.1 allows
   ([`lab/README.md`](../lab/README.md#motion)).
@@ -219,5 +220,4 @@ on 2026-11-12.
 ## Accepted evidence gaps
 
 - Accessibility: no automated accessibility test runs; the markup and `src/controls.js` are the
-  evidence (labelled stage, `aria-pressed` sound chips, an `aria-current` scene timeline, focus outlines, reduced
-  motion). Accepted by the owner on 2026-11-13 for a single static page.
+  evidence (labelled stage, `aria-pressed` sound chips, an `aria-current` scene timeline, focus outlines). Accepted by the owner on 2026-11-13 for a single static page.

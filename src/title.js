@@ -3,7 +3,7 @@
 
 import { COPY } from './copy.js';
 import { SCENES } from './show.js';
-import { REDUCED_MOTION_QUERY, TINTS } from './theme.js';
+import { TINTS } from './theme.js';
 import { drawnWidth, hash, setStyle } from './util.js';
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=/<>';
@@ -29,8 +29,6 @@ const SPLIT_GLITCH = 1.6; // ...plus this much at full glitch
 const JITTER = 2.4; // cqw, peak-to-peak horizontal shake at full glitch
 const SKEW = 6; // degrees at full glitch
 const GLITCH_FADE = 0.25; // opacity lost at full glitch
-
-const REDUCED_MOTION = window.matchMedia(REDUCED_MOTION_QUERY);
 
 const MARK_ABOVE = /[\u0300-\u0303\u0308]/; // grave, acute, circumflex, tilde and diaeresis, apart from their letter
 
@@ -106,8 +104,7 @@ export function createTitle(head) {
     const split = (SPLIT_REST + glitch * SPLIT_GLITCH).toFixed(2),
       jitter = glitch ? ((hash(Math.floor(position * GLYPH_RATE)) - 0.5) * JITTER * glitch).toFixed(2) : 0;
     setStyle(titleEl, 'textShadow', `-${split}cqw 0 0 ${TINTS.titleSplitLeft}, ${split}cqw 0 0 ${TINTS.titleSplitRight}`);
-    // reduced motion keeps the letter scramble and the fade, without the shake and skew
-    setStyle(titleEl, 'transform', glitch && !REDUCED_MOTION.matches ? `translateX(${jitter}cqw) skewX(${(-glitch * SKEW).toFixed(1)}deg)` : '');
+    setStyle(titleEl, 'transform', glitch ? `translateX(${jitter}cqw) skewX(${(-glitch * SKEW).toFixed(1)}deg)` : '');
     setStyle(titleEl, 'opacity', (1 - glitch * GLITCH_FADE).toFixed(2));
   }
 

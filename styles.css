@@ -1423,11 +1423,6 @@ html:not(.video-export) .has-graphic .below .scope {
 html:not(.video-export) .has-graphic .below .read {
   height: auto;
 }
-@media (prefers-reduced-motion: reduce) {
-  .fade {
-    animation: none;
-  }
-}
 /* until src/main.js has filled them, the controls and the counters stay hidden, so nothing shows
    empty for a moment and then changes */
 html:not(.ready) .tap,

@@ -6,7 +6,7 @@ import { COPY } from './copy.js';
 import { BAR_SECONDS, BEATS_PER_BAR, INSTRUMENTS, isHand, isOffbeat, STEPS_PER_BAR, STEPS_PER_BEAT, VOICE_ORDER, VOICES } from './music.js';
 import { RHYTHM } from './rhythms/index.js';
 import { barTimeline, recentHits } from './show.js';
-import { COLORS, MONO_FONT, REDUCED_MOTION_QUERY, ROLES, TINTS } from './theme.js';
+import { COLORS, MONO_FONT, ROLES, TINTS } from './theme.js';
 import { fixed2, pad2, polylinePath, setAttr, setStyle, setText, svgElement } from './util.js';
 
 // Radii, in SVG units of the viewBox, which spans -VIEWBOX_RADIUS..VIEWBOX_RADIUS on both axes.
@@ -67,10 +67,9 @@ const FERMATA_DOT_Y = -22.5,
 // Rhythm shapes and dots.
 const SHAPE_VOICES = RHYTHM.shapeVoices;
 // A rhythm may move the whole wheel with its pulse: (position, hits just heard) → { rotate
-// (degrees), scale }. It depends on the position only, and reduced motion keeps the wheel still.
+// (degrees), scale }. It depends on the position only.
 const WHEEL_MOTION = RHYTHM.wheelMotion || null;
 const MOTION_WINDOW = 0.5; // seconds of hits the motion reads
-const REDUCED_MOTION = globalThis.matchMedia?.(REDUCED_MOTION_QUERY);
 const SHAPE_GUIDE_OPACITY = 0.13,
   SHAPE_GUIDE_DASH = '1.5 2'; // the dashed full shape
 const SHAPE_LINE_OPACITY = 0.9,
@@ -328,7 +327,7 @@ export function createScope(svg, volume = {}) {
       sixteenth = inBar * STEPS_PER_BAR;
     setAttr(hand, 'transform', `rotate(${(inBar * 360).toFixed(2)})`);
     if (WHEEL_MOTION) {
-      const { rotate, scale } = REDUCED_MOTION?.matches ? { rotate: 0, scale: 1 } : WHEEL_MOTION(position, recentHits(position, MOTION_WINDOW));
+      const { rotate, scale } = WHEEL_MOTION(position, recentHits(position, MOTION_WINDOW));
       setStyle(svg, 'transform', `rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(3)})`);
     }
     const from = angleOf(sixteenth - TRAIL_SIXTEENTHS),

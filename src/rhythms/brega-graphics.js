@@ -4,7 +4,7 @@
 // `update` reads the bar and the strokes that just sounded. Nothing here has a clock of its own, so
 // the video export matches playback (docs/product.md, Constraints).
 import { createGraphicImage, DECIMALS, DIM, fillAt, LABEL_SIZE, lightOf, OUTLINE, room, VIEW, WAITING } from '../graphics.js';
-import { COLORS, MONO_FONT, REDUCED_MOTION_QUERY, ROLES } from '../theme.js';
+import { COLORS, MONO_FONT, ROLES } from '../theme.js';
 import { clamp, setAttr, svgElement } from '../util.js';
 
 export const BREGA_GRAPHICS = ['cifras', 'bateria']; // the ids of this show's graphics: no other show uses them
@@ -38,7 +38,7 @@ const OPEN = { tone: 'aberto', ring: 0.36, grow: 1.6 }; // the open chimbal ring
 const OPEN_RING_GAP = 1.6; // the chimbal's second ring, outside its edge
 const PIECE_STROKE = 0.5;
 const NAME_HALO = 0.7; // a light name keeps a rim of the ground's colour, so it reads on a fill that is filling or fading
-export const SWELL = 0.07; // a lit piece grows by this share, with motion on
+export const SWELL = 0.07; // a lit piece grows by this share
 const CELL_STROKE = 0.4;
 const CELL_FILL = 0.16; // the lit cell's fill, of the accent
 
@@ -63,8 +63,7 @@ export function cellPlaces(count) {
  * `volume`: each instrument's level, so a muted piece shows disabled; `labelPixels()`: the stage's
  * label size as the page renders it now, which every label of the graphic matches.
  */
-export function createBregaGraphics(element, { voices, copy, symbolAt, labelPixels, volume = {}, matchMedia = globalThis.matchMedia }) {
-  const still = matchMedia?.(REDUCED_MOTION_QUERY);
+export function createBregaGraphics(element, { voices, copy, symbolAt, labelPixels, volume = {} }) {
   const words = copy.graphics;
   const { svg, labels, label: labelAt, resize } = createGraphicImage(element, words.label, labelPixels);
   const label = (text, y) => labelAt(text, VIEW / 2, y);
@@ -157,14 +156,14 @@ export function createBregaGraphics(element, { voices, copy, symbolAt, labelPixe
         const muted = volume[piece.group.dataset.inst] === 'mute';
         const strokes = heard.filter(h => pieceOf(h.voice, h.hit.tone) === piece.id);
         const opened = strokes.some(h => h.hit.tone === OPEN.tone && h.age < OPEN.ring);
-        const light = muted ? 0 : Math.max(0, ...strokes.map(h => lightOf(h.age, h.hit.tone === OPEN.tone ? OPEN.ring : piece.ring, still?.matches)));
+        const light = muted ? 0 : Math.max(0, ...strokes.map(h => lightOf(h.age, h.hit.tone === OPEN.tone ? OPEN.ring : piece.ring)));
         setAttr(piece.group, 'data-lit', light > 0 ? 'true' : 'false');
         setAttr(piece.group, 'opacity', muted ? String(DIM) : '1');
         setAttr(piece.disc, 'fill-opacity', fillAt(light));
         // on a bright fill the name is the ground's colour, with no rim; under it, light with its rim
         setAttr(piece.name, 'fill', light > piece.dark ? COLORS.void : COLORS.fg);
         setAttr(piece.name, 'stroke-width', light > piece.dark ? '0' : String(NAME_HALO));
-        setAttr(piece.body, 'transform', still?.matches ? '' : `scale(${(1 + SWELL * clamp(light, 0, 1)).toFixed(DECIMALS)})`);
+        setAttr(piece.body, 'transform', `scale(${(1 + SWELL * clamp(light, 0, 1)).toFixed(DECIMALS)})`);
         if (piece.open) setAttr(piece.open, 'stroke-opacity', opened && !muted ? String(OUTLINE) : '0');
       }
     },

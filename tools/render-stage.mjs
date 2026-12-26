@@ -7,8 +7,8 @@
 //   node tools/render-stage.mjs [--out DIR] [SHOT...]
 //
 // A SHOT is `<show>` (each scene of the show, half a bar in), `<show>:<scene>` or
-// `<show>:<scene>+<bars>` (that many bars into the scene; `+-0.1` is before its start), and a `!` at
-// its end draws it with reduced motion. With no SHOT: each scene of every show.
+// `<show>:<scene>+<bars>` (that many bars into the scene; `+-0.1` is before its start). With no SHOT:
+// each scene of every show. The stage is drawn the same whatever the machine's motion setting (#78).
 // DIR is by default the folder the landing script names for the change of this checkout
 // (`render_evidence.py dir`, read from the Workbench checkout WORKBENCH names, else the one beside
 // this repository), so commit the change first: the folder is named for the committed change.
@@ -38,24 +38,23 @@ const READY_MS = 120000; // a loaded machine takes up to a minute to open a page
 const FAILED = 1,
   USAGE = 2; // exit statuses
 
-/** `<show>[:<scene>[+<bars>]][!]` as the renders it asks for; throws a message for one it cannot read. */
+/** `<show>[:<scene>[+<bars>]]` as the renders it asks for; throws a message for one it cannot read. */
 export function shotsOf(text, rhythms = RHYTHMS) {
-  const still = text.endsWith('!'),
-    [id, where] = (still ? text.slice(0, -1) : text).split(':'),
+  const [id, where] = text.split(':'),
     rhythm = rhythms.find(candidate => candidate.id === id);
   if (!rhythm) throw new Error(`no show «${id}»: one of ${rhythms.map(candidate => candidate.id).join(', ')}`);
   const { SCENES } = createShow(rhythm);
-  if (!where) return SCENES.map(scene => ({ show: id, name: scene.id, at: scene.start + MID_BAR, still }));
+  if (!where) return SCENES.map(scene => ({ show: id, name: scene.id, at: scene.start + MID_BAR }));
   const [sceneId, bars] = where.split('+'),
     scene = SCENES.find(candidate => candidate.id === sceneId),
     offset = bars === undefined ? MID_BAR : Number(bars);
   if (!scene) throw new Error(`the ${id} has no scene «${sceneId}»: one of ${SCENES.map(candidate => candidate.id).join(', ')}`);
   if (bars === '' || Number.isNaN(offset)) throw new Error(`«${bars}» is not a number of bars`);
-  return [{ show: id, name: bars === undefined ? sceneId : `${sceneId}+${bars}`, at: scene.start + offset, still }];
+  return [{ show: id, name: bars === undefined ? sceneId : `${sceneId}+${bars}`, at: scene.start + offset }];
 }
 
 /** The file a render is written to: the landing script reads its appearance and its size from the end of the name. */
-export const fileName = (shot, size) => `${shot.show}-${shot.name}${shot.still ? '-still' : ''}-${APPEARANCE}-${size}.png`;
+export const fileName = (shot, size) => `${shot.show}-${shot.name}-${APPEARANCE}-${size}.png`;
 
 /** The command line as { out, shots }: `out` is null where no folder is named; throws a message for a line it cannot read. */
 export function parseArguments(words, rhythms = RHYTHMS) {
@@ -89,9 +88,9 @@ async function drawStage(at, runUp) {
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
-/** Every shot of one show at one size and one motion setting, on one page: opening a page is what takes the time. */
+/** Every shot of one show at one size, on one page: opening a page is what takes the time. */
 async function renderGroup(session, out, size, shots) {
-  const [{ show, still }] = shots,
+  const [{ show }] = shots,
     // its own context, so nothing a page stores (a volume, a sound) reaches the next one
     context = await session.browser.createBrowserContext(),
     page = await context.newPage(),
@@ -100,8 +99,6 @@ async function renderGroup(session, out, size, shots) {
     page.setDefaultTimeout(READY_MS);
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewport(SIZES[size]);
-    // stated, never the machine's own setting, so a render is the same picture on every machine
-    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: still ? 'reduce' : 'no-preference' }]);
     await page.goto(`${session.server.url}${show}`, { waitUntil: 'load', timeout: READY_MS });
     await page.waitForFunction(() => window.baque && document.readyState === 'complete');
     await page.evaluate(() => document.fonts.ready);
@@ -128,7 +125,7 @@ async function main() {
     process.exit(USAGE);
   }
   mkdirSync(parsed.out, { recursive: true });
-  const groups = Map.groupBy(parsed.shots, shot => `${shot.show} ${shot.still}`);
+  const groups = Map.groupBy(parsed.shots, shot => shot.show);
   const session = await openBrowser();
   try {
     for (const size of Object.keys(SIZES)) for (const shots of groups.values()) await renderGroup(session, parsed.out, size, shots);

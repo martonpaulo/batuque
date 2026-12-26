@@ -29,16 +29,16 @@ test('a show alone asks for each of its scenes, half a bar in', () => {
     shots = shotsOf('maracatu');
   assert.deepEqual(
     shots,
-    SCENES.map(scene => ({ show: 'maracatu', name: scene.id, at: scene.start + 0.5, still: false })),
+    SCENES.map(scene => ({ show: 'maracatu', name: scene.id, at: scene.start + 0.5 })),
   );
 });
 
-test('a scene, bars into it, and reduced motion are read from one word', () => {
+test('a scene and bars into it are read from one word', () => {
   const { SCENES } = createShow(MARACATU),
     swing = SCENES.find(scene => scene.id === 'swing');
-  assert.deepEqual(shotsOf('maracatu:swing'), [{ show: 'maracatu', name: 'swing', at: swing.start + 0.5, still: false }]);
-  assert.deepEqual(shotsOf('maracatu:swing+2'), [{ show: 'maracatu', name: 'swing+2', at: swing.start + 2, still: false }]);
-  assert.deepEqual(shotsOf('maracatu:swing+-0.1!'), [{ show: 'maracatu', name: 'swing+-0.1', at: swing.start - 0.1, still: true }]);
+  assert.deepEqual(shotsOf('maracatu:swing'), [{ show: 'maracatu', name: 'swing', at: swing.start + 0.5 }]);
+  assert.deepEqual(shotsOf('maracatu:swing+2'), [{ show: 'maracatu', name: 'swing+2', at: swing.start + 2 }]);
+  assert.deepEqual(shotsOf('maracatu:swing+-0.1'), [{ show: 'maracatu', name: 'swing+-0.1', at: swing.start - 0.1 }]);
 });
 
 test('a word that names no show, no scene or no number of bars is refused with what it could be', () => {
@@ -46,6 +46,8 @@ test('a word that names no show, no scene or no number of bars is refused with w
   assert.throws(() => shotsOf('maracatu:refrao'), /the maracatu has no scene «refrao»: one of opening/);
   assert.throws(() => shotsOf('maracatu:swing+two'), /«two» is not a number of bars/);
   assert.throws(() => shotsOf('maracatu:swing+'), /«» is not a number of bars/);
+  // #78: the stage has one motion, so a shot has no reduced-motion form
+  assert.throws(() => shotsOf('maracatu:swing!'), /the maracatu has no scene «swing!»/);
 });
 
 test('the command line gives the folder and the shots: every show where it names none', () => {
@@ -62,11 +64,11 @@ test('the command line gives the folder and the shots: every show where it names
 });
 
 test('every file it writes has the name the landing script reads, dark, at each size, and no two share one', () => {
-  const shots = [...parseArguments([]).shots, ...shotsOf('maracatu:swing+2'), ...shotsOf('maracatu:swing+-0.1!'), ...shotsOf('maracatu:swing!')],
+  const shots = [...parseArguments([]).shots, ...shotsOf('maracatu:swing+2'), ...shotsOf('maracatu:swing+-0.1')],
     names = Object.keys(SIZES).flatMap(size => shots.map(shot => fileName(shot, size)));
   for (const size of LANDING_SIZES) assert.ok(size in SIZES, `the landing script's ${size} size is rendered`);
   for (const name of names) assert.match(name, name.endsWith('-tablet.png') ? /^.+-dark-tablet\.png$/ : EVIDENCE_NAME);
   assert.ok(names.every(name => name.includes('-dark-')));
   assert.equal(new Set(names).size, names.length);
-  assert.equal(fileName(shotsOf('maracatu:swing!')[0], 'small'), 'maracatu-swing-still-dark-small.png');
+  assert.equal(fileName(shotsOf('maracatu:swing')[0], 'small'), 'maracatu-swing-dark-small.png');
 });

@@ -12,7 +12,6 @@ import { STEPS } from '../src/graphics.js';
 import { BARS_PER_PAGE } from '../src/rhythms/frevo-graphics.js';
 import { RHYTHMS, redirectFor } from '../src/rhythms/index.js';
 import { createShow, SCENES } from '../src/show.js';
-import { REDUCED_MOTION_QUERY } from '../src/theme.js';
 import { buildSite } from '../tools/build-site.mjs';
 import { startStaticServer } from '../tools/static-server.mjs';
 import { openBrowser } from './support/browser.js';
@@ -64,12 +63,13 @@ after(async () => {
 /**
  * A fresh page on the site. Every request must stay on the local server. `errors` collects page
  * errors and console errors; `contexts()` counts the audio contexts the page opened. `videoExport`
- * sets the class tools/export-video.mjs sets. `still` gives a page that draws only when asked: reduced
- * motion, and no WebGL, as on a device without it. For a test that measures the layout of many pages:
- * the software renderer takes seconds to compile the kaleidoscope and to draw a moving background at
- * a desktop's size.
+ * sets the class tools/export-video.mjs sets. `still` gives a page that draws only when asked: a
+ * frame at a fixed show position drawn through `window.baque`, as the video export draws (#78), and no
+ * WebGL, as on a device without it. For a test that measures the layout of many pages: the software
+ * renderer takes seconds to compile the kaleidoscope and to draw a moving background at a desktop's
+ * size. `reducedMotion` sets the browser's own motion setting, which the stage must not read.
  */
-async function openPage(viewport, { delaySounds = false, videoExport = false, query = '', registry = null, still = false } = {}) {
+async function openPage(viewport, { delaySounds = false, videoExport = false, query = '', registry = null, still = false, reducedMotion = false } = {}) {
   const page = await session.browser.newPage();
   page.setDefaultNavigationTimeout(PAGE_OPEN_MS);
   page.setDefaultTimeout(PAGE_OPEN_MS);
@@ -115,13 +115,25 @@ async function openPage(viewport, { delaySounds = false, videoExport = false, qu
   });
   await page.setViewport(viewport);
   // Headless Chrome takes the machine's own Reduce Motion setting, which the owner's Mac has on and
-  // CI has off: every page test states the setting, so both run the same page.
-  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: still ? 'reduce' : 'no-preference' }]);
+  // CI has off: every page test states it, so both run the same page.
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: reducedMotion ? 'reduce' : 'no-preference' }]);
   await page.goto(session.server.url + query, { waitUntil: 'load' });
   // `?ritmo=<id>` of a rhythm path reloads the page there: wait for the page at the final address
   const path = redirectFor(query, REGISTRY_ROUTES[registry]) ?? '/';
   await page.waitForFunction(at => location.pathname === at && window.baque && document.readyState === 'complete', {}, path);
   await page.evaluate(() => document.fonts.ready);
+  // the exporter's clock: the live loop stops, and the page draws again only when a test asks; each
+  // frame shows the stage at rest at its position, a readout that fades in whole, as
+  // tools/render-stage.mjs draws it
+  if (still)
+    await page.evaluate(() => {
+      const render = window.baque.render.bind(window.baque);
+      window.baque.render = at => {
+        render(at);
+        for (const animation of document.getAnimations()) animation.finish();
+      };
+      window.baque.render(0);
+    });
   return { page, errors, contexts: () => page.evaluate(() => window.__audioContexts) };
 }
 
@@ -151,10 +163,43 @@ test('the page loads with no error and exposes the exporter contract', async () 
   await page.close();
 });
 
-test('a page test runs with motion on, whatever the machine’s own Reduce Motion setting is', async () => {
-  const { page } = await openPage(DESKTOP);
-  assert.equal(await page.evaluate(query => matchMedia(query).matches, REDUCED_MOTION_QUERY), false);
-  await page.close();
+// #78: the stage animates the same for everyone. With Reduce Motion on, the forró's bellows rested,
+// no flag or spark flew, and the paused page held its background still.
+test('the background moves the same with the browser’s Reduce Motion on and off', async () => {
+  const CELLS = 16, // the background canvas read as a grid of CELLS × CELLS cells
+    CHANGED = 2, // a cell changed: its mean brightness moved by more than this, of 255
+    MOVING = 0.2; // the share of the cells that must change between two moments of one scene: the bellows open, then closed
+  const { start } = scenesOf('forro').find(scene => scene.id === 'fole');
+  const seen = [];
+  for (const reducedMotion of [true, false]) {
+    const { page, errors } = await openPage(DESKTOP, { query: '?ritmo=forro', reducedMotion });
+    const found = await page.evaluate(
+      (start, cells) => {
+        const canvas = document.getElementById('bg'),
+          copy = document.createElement('canvas');
+        copy.width = cells;
+        copy.height = cells;
+        const ctx = copy.getContext('2d', { willReadFrequently: true });
+        /** The background at `at` bars, as the mean brightness of each cell. */
+        const cellsAt = at => {
+          window.baque.render(at);
+          ctx.drawImage(canvas, 0, 0, cells, cells);
+          const { data } = ctx.getImageData(0, 0, cells, cells);
+          return Array.from({ length: cells * cells }, (_, i) => (data[4 * i] + data[4 * i + 1] + data[4 * i + 2]) / 3);
+        };
+        return { before: cellsAt(start + 1.25), after: cellsAt(start + 1.75), reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+      },
+      start,
+      CELLS,
+    );
+    assert.equal(found.reduced, reducedMotion, 'the browser states the setting asked for');
+    const changed = found.before.filter((value, i) => Math.abs(value - found.after[i]) > CHANGED).length;
+    assert.ok(changed >= MOVING * CELLS * CELLS, `Reduce Motion ${reducedMotion ? 'on' : 'off'}: ${changed} of ${CELLS * CELLS} cells changed`);
+    seen.push(found.after);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  assert.deepEqual(seen[0], seen[1], 'the same picture with the setting on and off');
 });
 
 // The frame is read in the same task as the render: every canvas (the WebGL one through a 2D copy,
@@ -1700,12 +1745,6 @@ const drawnBoxes = (page, selector) =>
         .map(element => ({ ...box(element), name: `${element.tagName} ${element.textContent}` })),
     };
   }, selector);
-/** A desktop page of a show, for a viewer who asks for reduced motion. */
-async function openStill(query) {
-  const opened = await openPage(DESKTOP, { query });
-  await opened.page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  return opened;
-}
 const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
 /** Nothing of the graphic is drawn outside the main circle, the square's inscribed one. */
 async function assertInsideMainCircle(page) {
@@ -1776,22 +1815,14 @@ for (const viewport of [PHONES[0], DESKTOP])
     await page.close();
   });
 
-test('with reduced motion the brega kit lights without growing, and a muted piece shows disabled and stays dark', async () => {
+test('a brega piece that sounds grows with its light, and a muted piece shows disabled and stays dark', async () => {
   const { page, errors } = await openPage(DESKTOP, { query: '?ritmo=brega' });
-  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await bregaAt(page, 'refrao', 0.02);
   const lit = await page.$$eval('#graphic [data-lit="true"]', pieces =>
-    pieces.map(piece => [
-      piece.dataset.piece,
-      piece.firstElementChild.getAttribute('transform') || '',
-      piece.querySelector('circle:last-of-type').getAttribute('fill-opacity'),
-    ]),
+    pieces.map(piece => [piece.dataset.piece, piece.firstElementChild.getAttribute('transform') || '']),
   );
   assert.ok(lit.length > 0);
-  for (const [id, transform, fill] of lit) {
-    assert.equal(transform, '', `${id} does not grow`);
-    assert.equal(Number(fill), 0.9, `${id} is fully lit, not fading`);
-  }
+  for (const [id, transform] of lit) assert.ok(Number(transform.match(/^scale\(([\d.]+)\)$/)?.[1]) > 1, `${id} grows: «${transform}»`);
   // the bumbo muted (the volume a desktop viewer stored): its piece is dimmed and its strokes light nothing
   await page.evaluate(() => localStorage.setItem('baque-virado:volume-bumbo', 'mute'));
   await page.reload({ waitUntil: 'load' });
@@ -1876,14 +1907,8 @@ for (const viewport of [PHONES[0], DESKTOP])
     await page.close();
   });
 
-test('with reduced motion the manguebeat lights one copy at a time and nothing fades, and a muted bass shows disabled', async () => {
+test('a muted bass or alfaia shows the manguebeat’s graphics disabled', async () => {
   const { page, errors } = await openPage(DESKTOP, { query: '?ritmo=manguebeat' });
-  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await mangueAt(page, 'introducao', 4 * SIXTEENTH);
-  assert.deepEqual(await litCopies(page), [1]); // the copy that sounds now, alone
-  assert.equal(await page.$eval('#graphic [data-copy="1"]', copy => Number(copy.getAttribute('fill-opacity'))), 0.9);
-  await mangueAt(page, 'baixo', 5.9 * SIXTEENTH); // the end of a fretted note: its dot is as lit as at its start
-  assert.equal(await page.$eval('#graphic [data-graphic="tablatura"] > circle', finger => Number(finger.getAttribute('fill-opacity'))), 0.9);
   // the bass muted (the volume a desktop viewer stored): its tablature is dimmed and no note lights
   await page.evaluate(() => localStorage.setItem('baque-virado:volume-baixo', 'mute'));
   await page.reload({ waitUntil: 'load' });
@@ -1999,13 +2024,8 @@ for (const viewport of [PHONES[0], DESKTOP])
     await page.close();
   });
 
-test('with reduced motion the forró lights a button and a head whole and nothing fades, and a muted sanfona or zabumba shows disabled', async () => {
-  const { page, errors } = await openStill('?ritmo=forro');
-  await forroAt(page, 'fole', 2.5 * STEP); // a faint stroke: lit whole
-  assert.equal(await fillOf(page, '#graphic [data-button="menor-A"]'), '0.900');
-  await forroAt(page, 'abertura', 1.5 * STEP); // half way through the open stroke's ring: as lit as at its start
-  assert.equal(await fillOf(page, '#graphic [data-head="grave"] ellipse'), '0.900');
-  assert.deepEqual(await litButtons(page), []); // the bass button's sixteenth has passed: plain, not fading
+test('a muted sanfona or zabumba shows the forró’s graphics disabled', async () => {
+  const { page, errors } = await openPage(DESKTOP, { query: '?ritmo=forro' });
   // the sanfona muted (the volume a desktop viewer stored): its keys and buttons are dimmed and none lights
   await reloadMuted(page, 'sanfona');
   await forroAt(page, 'primeira', 4 + 0.5 * STEP);
@@ -2170,14 +2190,12 @@ for (const viewport of [PHONES[0], DESKTOP])
     await page.close();
   });
 
-test('with reduced motion the frevo cursor stands on the note that holds the show, and a muted saxofone or trompete shows disabled', async () => {
-  const { page, errors } = await openStill('?ritmo=frevo');
-  // inside a dotted quarter the cursor does not move
+test('the frevo cursor follows the show inside a note, and a muted saxofone or trompete shows disabled', async () => {
+  const { page, errors } = await openPage(DESKTOP, { query: '?ritmo=frevo' });
+  // inside a dotted quarter the cursor moves on with the show (#78: the same for every viewer)
   await frevoAt(page, 'entrada', 2 + 0.5 / 8);
   const [, early] = await cursorOf(page);
   await frevoAt(page, 'entrada', 2 + 4.5 / 8);
-  assert.equal((await cursorOf(page))[1], early);
-  await frevoAt(page, 'entrada', 2 + 6.5 / 8); // the next note
   assert.ok((await cursorOf(page))[1] > early);
   // the saxofone muted (the volume a desktop viewer stored): the score is dimmed and no note lights
   await reloadMuted(page, 'sax');

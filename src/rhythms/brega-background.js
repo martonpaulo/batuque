@@ -9,9 +9,7 @@
 // dark ground; the slow, sad pole of Palmer et al. 2013. Motion is smooth and long-trailed.
 // Safety (WCAG 2.3.1): the only bright change is the bloom, at most once per four bars; nothing is
 // drawn under the wheel but the ground, so the wheel's dots keep their contrast. Everything but the
-// trail is a function of the show position. Reduced motion also drops the motes and keeps the
-// halo's and the rings' strength as each scene sets it.
-import { REDUCED_MOTION_QUERY } from '../theme.js';
+// trail is a function of the show position, the same for every viewer (#78).
 import { hash, lerp } from '../util.js';
 
 export const BREGA_PALETTE = {
@@ -36,8 +34,8 @@ const TRAIL_SECONDS = 0.9; // long trails: the frame before fades slowly into th
 // It breathes `breath` of its reach in silence and `deep` times that at full energy.
 const HALO = { inside: 1, peak: 1.35, reach: 3.2, alpha: 0.42, breathBars: 2, breath: 0.07, deep: 2.4 };
 // Rings born far out that contract towards the wheel over `beats`, one each beat.
-// With motion a scene never shows less than `least` of them, and they show `calm` of their strength in silence.
-const RINGS = { from: 2.7, to: 1.12, beats: 2, alpha: 0.3, width: 1.5, least: 0.45, calm: 0.6, still: { alpha: 0.16, width: 1 } }; // `still`: as drawn with reduced motion
+// A scene never shows less than `least` of them, and they show `calm` of their strength in silence.
+const RINGS = { from: 2.7, to: 1.12, beats: 2, alpha: 0.3, width: 1.5, least: 0.45, calm: 0.6 };
 // Motes of dust in the cold light: each appears beside the wheel and, in 1 / `rate` seconds of the
 // energy clock, falls `fall` wheel radii while it drifts `out`, further out than down, so none falls
 // back across the wheel; `few` of them hang in silence and all at full energy. Sizes in wheel radii.
@@ -76,13 +74,11 @@ const VIGNETTE_STOPS = [
  * none); `accentBars`: the bars whose downbeat blooms; `barSeconds`: one bar's length.
  */
 export function createBregaPainter({ beatsPerBar, barSeconds, petalBars, accentBars }) {
-  const reduced = globalThis.matchMedia?.(REDUCED_MOTION_QUERY);
-  const calm = () => Boolean(reduced?.matches);
   const accents = [...accentBars].sort((a, b) => a - b);
 
   function halo(ctx, g, position, glow, energy) {
     const r = g.scopeRadius,
-      breath = calm() ? 0 : HALO.breath * lerp(1, HALO.deep, energy) * Math.sin((TAU * position) / HALO.breathBars),
+      breath = HALO.breath * lerp(1, HALO.deep, energy) * Math.sin((TAU * position) / HALO.breathBars),
       reach = r * HALO.reach * (1 + breath);
     const gradient = ctx.createRadialGradient(g.centreX, g.centreY, 0, g.centreX, g.centreY, reach);
     gradient.addColorStop(0, alphaOf(BREGA_PALETTE.blue, 0));
@@ -96,13 +92,11 @@ export function createBregaPainter({ beatsPerBar, barSeconds, petalBars, accentB
   function rings(ctx, g, position, strength) {
     if (strength <= 0) return;
     const beats = position * beatsPerBar;
-    const drawn = calm() ? RINGS.still : RINGS;
-    ctx.lineWidth = drawn.width * g.dpr;
+    ctx.lineWidth = RINGS.width * g.dpr;
     for (let k = 0; k < RINGS.beats; k++) {
-      // a reduced-motion viewer sees the rings resting, not moving
-      const phase = calm() ? (k + 1) / (RINGS.beats + 1) : (beats - Math.floor(beats) + k) / RINGS.beats;
+      const phase = (beats - Math.floor(beats) + k) / RINGS.beats;
       const eased = 1 - (1 - phase) ** 2; // fast out of the beat, settling on the wheel
-      ctx.strokeStyle = alphaOf(BREGA_PALETTE.light, drawn.alpha * strength * Math.sin(Math.PI * phase));
+      ctx.strokeStyle = alphaOf(BREGA_PALETTE.light, RINGS.alpha * strength * Math.sin(Math.PI * phase));
       ctx.beginPath();
       ctx.arc(g.centreX, g.centreY, g.scopeRadius * lerp(RINGS.from, RINGS.to, eased), 0, TAU);
       ctx.stroke();
@@ -146,7 +140,7 @@ export function createBregaPainter({ beatsPerBar, barSeconds, petalBars, accentB
         age = (position - bar) * barSeconds,
         life = 1 - (position - bar) / PETALS.bars;
       if (!count || age < 0 || life <= 0) continue;
-      const travel = calm() ? 0 : age;
+      const travel = age;
       for (let i = 0; i < count; i++) {
         const seed = bar * count + i,
           angle = hash(seed * SEED.angle) * TAU,
@@ -168,7 +162,6 @@ export function createBregaPainter({ beatsPerBar, barSeconds, petalBars, accentB
   const bloomsAt = position => accents.map(bar => ({ bar, age: (position - bar) * barSeconds })).filter(b => b.age >= 0 && b.age < BLOOM.seconds);
 
   function blooms(ctx, g, position) {
-    if (calm()) return;
     ctx.lineWidth = BLOOM.width * g.dpr;
     for (const { age } of bloomsAt(position)) {
       const progress = age / BLOOM.seconds;
@@ -190,8 +183,8 @@ export function createBregaPainter({ beatsPerBar, barSeconds, petalBars, accentB
     ctx.globalAlpha = 1;
     const energy = frame.energy ?? 0;
     halo(ctx, frame, position, look('glow'), energy);
-    rings(ctx, frame, position, calm() ? look('rings') : Math.max(RINGS.least, look('rings')) * lerp(RINGS.calm, 1, energy));
-    if (!calm()) motes(ctx, frame, frame.flow ?? 0, energy);
+    rings(ctx, frame, position, Math.max(RINGS.least, look('rings')) * lerp(RINGS.calm, 1, energy));
+    motes(ctx, frame, frame.flow ?? 0, energy);
     petals(ctx, frame, position);
     blooms(ctx, frame, position);
     ctx.restore();
@@ -209,6 +202,6 @@ export function createBregaPainter({ beatsPerBar, barSeconds, petalBars, accentB
     draw,
     vignette,
     /** When each bright change (a bloom) starts, in seconds of the show: for the flash limit's test. */
-    flashTimes: () => (calm() ? [] : accents.map(bar => bar * barSeconds)),
+    flashTimes: () => accents.map(bar => bar * barSeconds),
   };
 }

@@ -90,9 +90,9 @@ lands.
   are data (`src/rhythms/recorded-takes.js`, written by `tools/prepare-takes.mjs`, and
   `studio-kit.js`). It follows the rules; it only reads the meter of `RHYTHM` through `music.js`
   (rule 3).
-- Backgrounds read the viewer's motion setting themselves: each `<id>-background.js` (and the coco
-  painter inside `coco-xamba.js`) calls `globalThis.matchMedia(REDUCED_MOTION_QUERY)` (rule 2). The
-  query and the `alphaOf` colour builder have one owner, `src/theme.js`.
+- No part of the stage reads the viewer's motion setting: every viewer sees the same animated show
+  ([#78](https://github.com/martonpaulo/batuque/issues/78), D53). The `alphaOf` colour builder has
+  one owner, `src/theme.js`.
 - Backgrounds follow the music through the frame the engine hands them: `energy` and `flow`, which
   `src/show.js` reads from the timeline and `src/background.js` passes on. A painter never reads the
   timeline or a clock of its own for this (rule 2).

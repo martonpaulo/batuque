@@ -200,12 +200,11 @@ Tried and measured on the chorus, not kept:
   outward on a phrase accent only. Long trails (0.9 s). The bar follows the music's energy
   ([#63](https://github.com/martonpaulo/batuque/issues/63)), slowly, as the rhythm asks: motes of
   dust fall through the cold light on the energy clock, more of them as the band fills; the halo
-  breathes deeper; and the rings never vanish, they only fade in the quiet scenes. Reduced motion
-  drops the motes and keeps each scene's own strength.
+  breathes deeper; and the rings never vanish, they only fade in the quiet scenes. As the whole stage,
+  it has [one motion for everyone](../product.md#rhythm-shows).
 - Flash safety: the bloom is the only bright change, six in the show, at least four bars apart
   (one per 7 s at most, far under WCAG 2.3.1's three per second). Nothing is drawn under the
-  wheel but the ground. No red passes R/(R+G+B) 0.8. Reduced motion stops the rings and petals
-  moving, the halo breathing and the blooms.
+  wheel but the ground. No red passes R/(R+G+B) 0.8.
 
 - **Graphics of its own** ([#49](https://github.com/martonpaulo/batuque/issues/49),
   [`brega-graphics.js`](../../src/rhythms/brega-graphics.js)), in the stage's main square, with
@@ -215,8 +214,7 @@ Tried and measured on the chorus, not kept:
     Virada) shows no cell; the last chorus shows the chords a whole tone up, as they sound.
   - **Bateria.** The kit seen from above: chimbal, caixa, bumbo and the three toms. A piece fills
     with its colour while its stroke rings (0.14 s for the closed chimbal, 0.3 s for the bumbo) and
-    grows by 7 %; the open chimbal shows a second ring. With reduced motion a piece is lit or not
-    and never grows. A muted instrument's piece is dimmed and stays dark.
+    grows by 7 %; the open chimbal shows a second ring. A muted instrument's piece is dimmed and stays dark.
   - Every label is the stage's label size as the page renders it (the HUD's), and a piece's name
     keeps a dark rim, so it reads on the fill at rest, lit and between. The wheel beside the
     readout is 21 % of the stage's width and draws no text: its numbers would be under that size.

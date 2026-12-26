@@ -371,7 +371,7 @@ test('every stroke of the left hand has its button, in columns a fifth apart', (
   for (const row of BUTTON_ROWS) assert.ok(FORRO.copy.graphics.rows[row].length > 0, row);
 });
 
-test('a key sounds for as long as its note is written, a button lights as strong as its stroke, and with reduced motion nothing fades', () => {
+test('a key sounds for as long as its note is written, a button lights as strong as its stroke, then fades', () => {
   const notes = [
     { from: 3.875, to: 4.25, notes: [81] }, // held over the bar line
     { from: 4.25, to: 4.375, notes: [79] },
@@ -380,18 +380,15 @@ test('a key sounds for as long as its note is written, a button lights as strong
     [3.8, 3.875, 4.1, 4.25, 4.3, 4.375].map(position => soundingAt(notes, position).flatMap(note => note.notes)),
     [[], [81], [81], [79], [79], []],
   );
-  assert.equal(pressLight(0, 1, false), 1);
-  assert.equal(pressLight(0.9, 0.45, false), 0.45); // a faint stroke of the jogo de fole
-  assert.ok(Math.abs(pressLight(1.5, 1, false) - 0.5) < 1e-9); // fading
-  assert.equal(pressLight(2, 1, false), 0);
-  assert.equal(pressLight(-0.1, 1, false), 0); // a stroke still to come
-  assert.equal(pressLight(0.9, 0.45, true), 1); // lit whole, however faint the stroke
-  assert.equal(pressLight(1, 1, true), 0);
+  assert.equal(pressLight(0, 1), 1);
+  assert.equal(pressLight(0.9, 0.45), 0.45); // a faint stroke of the jogo de fole
+  assert.ok(Math.abs(pressLight(1.5, 1) - 0.5) < 1e-9); // fading
+  assert.equal(pressLight(2, 1), 0);
+  assert.equal(pressLight(-0.1, 1), 0); // a stroke still to come
 });
 
-// Found while every background was read for #63: the forró's never read the viewer's motion setting,
-// so its bellows and its flags moved for a viewer who asked for reduced motion.
-test('with reduced motion the background holds still: the bellows rest and no flag or spark flies', () => {
+// #78: the night moves the same for every viewer, whatever the system's motion setting.
+test('the background moves within a bar: the bellows breathe', () => {
   const FPS = 30,
     BAR = 40, // a bar of the Rabeca scene, far from a scene change
     geometry = { width: 400, height: 800, centreX: 200, centreY: 330, scopeRadius: 120, dpr: 1 };
@@ -425,23 +422,13 @@ test('with reduced motion the background holds still: the bellows rest and no fl
     }
     return frames;
   };
-  const motion = { matches: false };
-  const saved = globalThis.matchMedia;
-  globalThis.matchMedia = () => motion;
-  try {
-    const moving = framesOf();
-    assert.ok(
-      moving.some(frame => JSON.stringify(frame) !== JSON.stringify(moving[0])),
-      'with motion the bellows breathe',
-    );
-    motion.matches = true;
-    const still = framesOf().map(frame => frame.filter(([name]) => name !== 'createRadialGradient' && name !== 'stop')); // but the sky, which dims over the whole show
-    assert.ok(still.length > 1);
-    for (const frame of still) assert.deepEqual(frame, still[0], 'every frame draws the same picture');
-  } finally {
-    motion.matches = false;
-    globalThis.matchMedia = saved;
-  }
+  // the sky dims over the whole show: the bellows, the flags and the sparks are what moves in a bar
+  const moving = framesOf().map(frame => JSON.stringify(frame.filter(([name]) => name !== 'createRadialGradient' && name !== 'stop')));
+  assert.ok(moving.length > 1);
+  assert.ok(
+    moving.some(frame => frame !== moving[0]),
+    'the bellows breathe',
+  );
 });
 
 // The trio answers its basic bar in every second bar, so a row of strokes drawn from the basic bar is

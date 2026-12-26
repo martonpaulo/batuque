@@ -215,15 +215,14 @@ What the numbers do not show: whether it grooves. No number here replaces the ow
   rings that step outward. The mud follows the music's energy
   ([#63](https://github.com/martonpaulo/batuque/issues/63)): the tide creeps out from the wheel as
   slow, uneven rings of mangrove green on the energy clock; the cables swing all the time, wider
-  the busier the band is; and the field heaves outward in one heavy step a beat. Reduced motion
-  drops all three.
+  the busier the band is; and the field heaves outward in one heavy step a beat. It keeps
+  the stage's [one motion for everyone](../product.md#rhythm-shows).
 - Under the wheel the field is clear: every gradient stop under the wheel keeps the wheel colours at
   3:1 and every shape is born outside it (`tests/manguebeat.test.js`).
 - Flash safety: the one bright emission is a pale ring of light on the guitar's first chord of a
   bar, in the scenes with `flash`: at most one a bar (2.29 s), far under 3 a second; the test draws
   the whole show at 30 frames a second and counts them. It starts outside the wheel. No red passes
   R/(R+G+B) 0.8.
-- Reduced motion: no bloom, no jitter, the grain stops changing, the rings travel half as far.
 - **Graphics of its own** ([#56](https://github.com/martonpaulo/batuque/issues/56),
   [`manguebeat-graphics.js`](../../src/rhythms/manguebeat-graphics.js)), in the stage's main square,
   with the wheel smaller beside the readout:
@@ -238,8 +237,7 @@ What the numbers do not show: whether it grooves. No number here replaces the ow
     and its area follows; a copy lights as it sounds, every three sixteenths, and fades over two
     repeats, in the colour of the instrument whose stroke it is, named under the row. A scene
     with no echo shows the copies at rest, and a scene's copies do not follow into the next.
-  - With reduced motion a note or a copy is lit while it sounds and plain otherwise: nothing
-    fades or grows. A muted bass dims the tablature and lights nothing, and a muted instrument's
+  - A muted bass dims the tablature and lights nothing, and a muted instrument's
     stroke lights no copy.
   - Every label is the stage's label size as the page renders it, and nothing is drawn outside
     the main circle (`tests/page.test.js`).

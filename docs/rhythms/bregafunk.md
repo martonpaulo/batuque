@@ -272,7 +272,7 @@ colour ([#68](https://github.com/martonpaulo/batuque/issues/68), D48).
   the busier the beat is and turn slowly on the energy clock, up to four more rings join them one
   by one as the energy rises, every ring is drawn bolder the busier the beat is, and the paredão's
   small LEDs run outward from the wheel all the time.
-  Reduced motion drops the turn, the added rings and the LEDs.
+  The stage's rule holds: [one motion for everyone](../product.md#rhythm-shows).
 - The wheel stays readable over it: under the wheel the bloom keeps 30 % of its strength, and the
   rays and the gold and leather rings are born just outside the wheel. Measured on rendered frames,
   the darkest wheel colour, the bumbo's purple, keeps at least 3.5:1 against the brightest pixel
@@ -284,8 +284,6 @@ colour ([#68](https://github.com/martonpaulo/batuque/issues/68), D48).
   and swells 3 % on each bumbo. It depends on the position only.
 - The rays are drawn only in the band of the wheel, between the title and the readout: one thrown up
   or down ran through both ([#77](https://github.com/martonpaulo/batuque/issues/77)).
-- Reduced motion: the wheel stays still, and the rays and rings travel half as far.
-
 ## Widgets
 
 - Wheel: shapes of the lata over the bumbo.

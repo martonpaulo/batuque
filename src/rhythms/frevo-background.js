@@ -7,7 +7,6 @@
 // light trail keeps the frames before it.
 // Safety (docs/research/colour-and-visuals.md, rule 6): no full-screen flash; the beat is carried by
 // motion (the sombrinhas snap forward on each beat), never by a change of brightness.
-import { REDUCED_MOTION_QUERY } from '../theme.js';
 import { clipAround, hash, lerp } from '../util.js';
 
 export const FREVO_PALETTE = {
@@ -94,9 +93,6 @@ const SERPENTINA_SEED = 409;
 
 /** The background of the frevo show. `angleOf(step)`: a step's angle on the wheel. */
 export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
-  const reduced = globalThis.matchMedia?.(REDUCED_MOTION_QUERY);
-  const calm = () => Boolean(reduced?.matches);
-
   /** Beats elapsed, each beat's step eased so the motion has an impact point on the beat. */
   function snappedBeats(position, frozenAt) {
     const beats = (frozenAt ?? position) * beatsPerBar,
@@ -118,10 +114,10 @@ export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
     const whole = Math.floor(count),
       last = count - whole,
       r = g.scopeRadius * (1 + jump);
-    const turn = (beats / ringSpec.beatsPerTurn) * TAU * (calm() ? 1 / 2 : 1);
+    const turn = (beats / ringSpec.beatsPerTurn) * TAU;
     for (let i = 0; i < Math.ceil(count); i++) {
       const a = turn + (i / Math.max(1, Math.ceil(count))) * TAU,
-        shake = calm() ? 0 : fury * JITTER * r;
+        shake = fury * JITTER * r;
       const x = g.centreX + Math.cos(a) * ringSpec.radius * r + (hash(jitterSeed + i) - 1 / 2) * shake,
         y = g.centreY + Math.sin(a) * ringSpec.radius * r + (hash(jitterSeed + i + SEED_STEP) - 1 / 2) * shake;
       ctx.globalAlpha = ringSpec.alpha * (i < whole ? 1 : last);
@@ -210,44 +206,42 @@ export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
       flow = frame.flow ?? 0;
     // the passo: on each beat the dancers leap outward and land before the next one
     const beat = position * beatsPerBar,
-      jump = calm() || held ? 0 : JUMP.height * energy * (1 - (beat - Math.floor(beat))) ** JUMP.settle,
-      spin = calm() ? 0 : flow * SPIN_FLOW;
+      jump = held ? 0 : JUMP.height * energy * (1 - (beat - Math.floor(beat))) ** JUMP.settle,
+      spin = flow * SPIN_FLOW;
     // the sombrinhas, the serpentinas and the brass stay off the title and the readout (#87)
     ctx.save();
     clipAround(ctx, g.width, g.height, g.words);
-    if (!calm()) streamers(ctx, g, flow, energy);
+    streamers(ctx, g, flow, energy);
     ring(ctx, g, OUTER, look('outer'), { beats, fury, jitterSeed, jump, spin });
     ring(ctx, g, INNER, look('inner'), { beats, fury, jitterSeed: jitterSeed + SEED_STEP, jump, spin });
-    if (!calm()) {
-      ctx.fillStyle = GOLD;
-      for (const h of recent) {
-        if (h.voice === 'surdo' && h.hit.tone === 'aberto' && h.age < CONFETTI_LIFE) confetti(ctx, g, h);
-        if (h.voice !== 'trompete') continue;
-        if (h.hit.tone.endsWith('~') && h.age < SPIKE_LIFE) {
-          ctx.globalAlpha = SPIKE_ALPHA * (1 - h.age / SPIKE_LIFE);
-          ctx.fillStyle = GOLD;
-          const reach = SPIKE_START + SPIKE_REACH * Math.min(1, h.age * SPIKE_GROW);
-          for (let k = 0; k < SPIKES; k++) spike(ctx, g, (k / SPIKES) * TAU + h.at, SPIKE_START, reach, SPIKE_WIDTH);
-        } else if (h.age < STAB_LIFE) {
-          ctx.globalAlpha = STAB_ALPHA * (1 - h.age / STAB_LIFE) * h.hit.velocity;
-          ctx.fillStyle = GOLD;
-          const a = angleOf((h.at % 1) * stepsPerBar);
-          spike(ctx, g, a, SPIKE_START, SPIKE_START + STAB_LENGTH, STAB_WIDTH);
-        }
+    ctx.fillStyle = GOLD;
+    for (const h of recent) {
+      if (h.voice === 'surdo' && h.hit.tone === 'aberto' && h.age < CONFETTI_LIFE) confetti(ctx, g, h);
+      if (h.voice !== 'trompete') continue;
+      if (h.hit.tone.endsWith('~') && h.age < SPIKE_LIFE) {
+        ctx.globalAlpha = SPIKE_ALPHA * (1 - h.age / SPIKE_LIFE);
+        ctx.fillStyle = GOLD;
+        const reach = SPIKE_START + SPIKE_REACH * Math.min(1, h.age * SPIKE_GROW);
+        for (let k = 0; k < SPIKES; k++) spike(ctx, g, (k / SPIKES) * TAU + h.at, SPIKE_START, reach, SPIKE_WIDTH);
+      } else if (h.age < STAB_LIFE) {
+        ctx.globalAlpha = STAB_ALPHA * (1 - h.age / STAB_LIFE) * h.hit.velocity;
+        ctx.fillStyle = GOLD;
+        const a = angleOf((h.at % 1) * stepsPerBar);
+        spike(ctx, g, a, SPIKE_START, SPIKE_START + STAB_LENGTH, STAB_WIDTH);
       }
-      ctx.strokeStyle = FREVO_PALETTE.green;
-      ctx.lineWidth = WIND_WIDTH * g.dpr;
-      for (const h of recent) {
-        if (h.voice !== 'sax' || h.age > WIND_LIFE) continue;
-        const a = angleOf((h.at % 1) * stepsPerBar),
-          radius = g.scopeRadius * (WIND_RADIUS + h.age);
-        ctx.globalAlpha = WIND_ALPHA * (1 - h.age / WIND_LIFE);
-        ctx.beginPath();
-        ctx.arc(g.centreX, g.centreY, radius, a - WIND_ARC, a);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
     }
+    ctx.strokeStyle = FREVO_PALETTE.green;
+    ctx.lineWidth = WIND_WIDTH * g.dpr;
+    for (const h of recent) {
+      if (h.voice !== 'sax' || h.age > WIND_LIFE) continue;
+      const a = angleOf((h.at % 1) * stepsPerBar),
+        radius = g.scopeRadius * (WIND_RADIUS + h.age);
+      ctx.globalAlpha = WIND_ALPHA * (1 - h.age / WIND_LIFE);
+      ctx.beginPath();
+      ctx.arc(g.centreX, g.centreY, radius, a - WIND_ARC, a);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 

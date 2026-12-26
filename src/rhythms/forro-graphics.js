@@ -6,7 +6,7 @@
 // hits from the engine's timeline and the strokes that just sounded. Nothing here has a clock of its
 // own, so the video export matches playback (docs/product.md, Constraints).
 import { createGraphicImage, DECIMALS, DIM, fillAt, LIT_FILL, lightOf, OUTLINE, REST_LINE, VIEW } from '../graphics.js';
-import { COLORS, REDUCED_MOTION_QUERY } from '../theme.js';
+import { COLORS } from '../theme.js';
 import { setAttr, svgElement } from '../util.js';
 
 export const FORRO_GRAPHICS = ['sanfona', 'zabumba']; // the ids of this show's graphics: no other show uses them
@@ -25,7 +25,7 @@ const BUTTONS = { left: 34.7, top: 41.5, column: 8.8, row: 5.4, slant: 1.1, radi
 const COLUMN_NAME_Y = 37; // the columns' notes, over the first row
 const ROW_NAME_GAP = 2; // between a row's name and its first button
 const ROW_NAME_BASELINE = 1; // from a row's middle down to the baseline of its name
-const PRESS = { hold: 1, fade: 1 }; // sixteenths a button stays lit after its stroke and, with motion on, fades over
+const PRESS = { hold: 1, fade: 1 }; // sixteenths a button stays lit after its stroke and fades over
 const BARS_BACK = 1; // a note written in the bar before may still be held: tests/forro.test.js keeps every note of the show inside it
 // The zabumba from the side: two heads and the shell between them, the heads' names on its right.
 const ZABUMBA_LABEL_Y = 68; // a group's step under the sanfona's last row of buttons (#77)
@@ -63,12 +63,10 @@ export const soundingAt = (notes, position) => notes.filter(note => position >= 
 
 /**
  * A button's light `age` sixteenths after its stroke of strength `velocity`: as bright as the stroke
- * is strong for PRESS.hold, then fading over PRESS.fade; with `still` it is lit for PRESS.hold, whole,
- * and never fades.
+ * is strong for PRESS.hold, then fading over PRESS.fade.
  */
-export function pressLight(age, velocity, still) {
-  if (age < 0 || age >= PRESS.hold + (still ? 0 : PRESS.fade)) return 0;
-  if (still) return 1;
+export function pressLight(age, velocity) {
+  if (age < 0 || age >= PRESS.hold + PRESS.fade) return 0;
   return velocity * (age < PRESS.hold ? 1 : 1 - (age - PRESS.hold) / PRESS.fade);
 }
 
@@ -81,11 +79,7 @@ export function pressLight(age, velocity, still) {
  * { note, name }; `volume`: each instrument's level, so a muted part shows disabled;
  * `labelPixels()`: the stage's label size as the page renders it now, which every label matches.
  */
-export function createForroGraphics(
-  element,
-  { voices, copy, stepsPerBar, hitsInBar, rightHand, leftHand, range, rows, columns, labelPixels, volume = {}, matchMedia = globalThis.matchMedia },
-) {
-  const still = matchMedia?.(REDUCED_MOTION_QUERY);
+export function createForroGraphics(element, { voices, copy, stepsPerBar, hitsInBar, rightHand, leftHand, range, rows, columns, labelPixels, volume = {} }) {
   const words = copy.graphics;
   const { svg, label, resize } = createGraphicImage(element, words.label, labelPixels);
 
@@ -247,7 +241,7 @@ export function createForroGraphics(
       const pressed = new Map(); // a button's light: its brightest stroke
       if (!silent)
         for (const press of presses) {
-          const light = pressLight((position - press.at) * stepsPerBar, press.velocity, still?.matches);
+          const light = pressLight((position - press.at) * stepsPerBar, press.velocity);
           if (light > (pressed.get(press.id) ?? 0)) pressed.set(press.id, light);
         }
       for (const button of buttons) {
@@ -262,7 +256,7 @@ export function createForroGraphics(
         // the head's newest stroke alone: a pressed one stops the ring of the open one before it
         const newest = muted ? null : heard.filter(h => h.voice === head.voice).reduce((last, h) => (last === null || h.age < last.age ? h : last), null),
           damped = newest?.hit.tone === PRESSED.tone,
-          light = newest ? lightOf(newest.age, damped ? PRESSED.ring : head.ring, still?.matches) : 0;
+          light = newest ? lightOf(newest.age, damped ? PRESSED.ring : head.ring) : 0;
         setAttr(head.group, 'data-lit', light > 0 ? 'true' : 'false');
         setAttr(head.group, 'data-stroke', light > 0 ? (damped ? PRESSED.tone : OPEN_TONE) : '');
         setAttr(head.skin, 'fill-opacity', fillAt(damped ? 0 : light));

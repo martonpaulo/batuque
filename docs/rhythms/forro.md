@@ -151,9 +151,7 @@ The zabumba leads the timing; the triângulo's off-beat sixteenths sit about 10 
   The night follows the music's energy ([#63](https://github.com/martonpaulo/batuque/issues/63)):
   the bellows open wider the busier the trio is and their pleats travel round on the energy clock,
   the warm light leans out and back with them, and sparks of the fogueira rise from the wheel all
-  the time, more of them and faster as the music fills. Reduced motion holds the picture still: the
-  bellows rest where a bar begins and no flag or spark flies; before
-  [#63](https://github.com/martonpaulo/batuque/issues/63) this background never read the setting.
+  the time, more of them and faster as the music fills. The stage has [one motion for everyone](../product.md#rhythm-shows).
   The sky stays night inside the wheel's edge, where its step numbers sit, and the light starts just
   outside; the bellows and the flags turn outside the numbers. Measured on screenshots at 393 x 852
   and 1440 x 900, the faintest wheel mark (an off-beat number) keeps 3.97:1 against what is behind
@@ -163,7 +161,7 @@ The zabumba leads the timing; the triângulo's off-beat sixteenths sit about 10 
   wheel's hand, the bellows and the flags. The show's own graphics do light on a stroke, in small
   parts: the largest, a head of the zabumba, is 1.4 % of the main square, and the fastest, one
   button of the jogo de fole on every sixteenth (6.7 a second), is 0.1 % of it, both far under the
-  quarter of the central field a flash needs; with reduced motion nothing fades. The measure that
+  quarter of the central field a flash needs. The measure that
   follows is of the background alone, taken before the graphics. Measured in headless Chromium, 30 frames per second over
   two bars of the first round's Rabeca e bandolim scene: the largest change of mean relative luminance in any
   eighth of the screen's width and height is 0.004 per frame, far below the 0.10 of a flash.
@@ -190,8 +188,7 @@ The zabumba leads the timing; the triângulo's off-beat sixteenths sit about 10 
     maceta pressed into the skin lights the middle of the head alone, for 0.14 s, and stops the
     ring of the open stroke before it, as the hand does.
   - Both read the show position alone: the keys and the buttons from the engine's hits of the bar
-    and of the bar before, the heads from the strokes that just sounded. With reduced motion a
-    key, a button or a head is lit while it sounds and plain otherwise: nothing fades. A muted
+    and of the bar before, the heads from the strokes that just sounded. A muted
     sanfona or zabumba shows disabled and lights nothing. In a scene where the instrument does not
     play, its graphic is at rest.
   - Every label is the stage's label size as the page renders it, no two names overlap and

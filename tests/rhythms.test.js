@@ -164,8 +164,6 @@ test('no two shows share a graphic of their own, and no show joins the ones with
 const PAINTED = RHYTHMS.filter(rhythm => rhythm.background);
 const STAGE = { width: 400, height: 800, centreX: 200, centreY: 330, scopeRadius: 120, dpr: 1, shapes: [] };
 const HALF_SECOND = 0.5;
-const motion = { matches: false }; // the reduced-motion setting every painter reads
-globalThis.matchMedia = () => motion;
 
 /** What one frame draws at `position`: every canvas call with its arguments. `values` replaces the engine's energy and clock. */
 function drawn(rhythm, position, values = {}) {
@@ -224,7 +222,7 @@ test('every show but the maracatu paints its own background', () => {
   );
 });
 
-test('with motion on, the background of every scene of every show moves', () => {
+test('the background of every scene of every show moves', () => {
   for (const rhythm of PAINTED) {
     const show = createShow(rhythm),
       { barSeconds } = meterOf(rhythm);
@@ -259,17 +257,17 @@ test('a frame with no energy and no clock, or in silence, still draws: no shape 
   }
 });
 
-// The coco animates the same for everyone (#82); #78 removes the other shows' reduced-motion path.
-test('with reduced motion, the energy and its clock move nothing', () => {
-  motion.matches = true;
-  try {
-    for (const rhythm of PAINTED.filter(each => each.id !== 'coco')) {
-      const position = middleOf(createShow(rhythm).SCENES.at(-2));
-      assert.deepEqual(drawn(rhythm, position, { energy: 0.1, flow: 20 }), drawn(rhythm, position, { energy: 0.9, flow: 31.7 }), rhythm.id);
-    }
-  } finally {
-    motion.matches = false;
-  }
+// #78: the stage animates the same for every viewer; no show code reads the system's motion setting.
+test('no code of the stage reads the system’s reduced-motion setting', () => {
+  const root = new URL('../', import.meta.url);
+  const sources = [...readdirSync(new URL('src/', root), { recursive: true }).map(name => `src/${name}`), 'styles.css'].filter(name =>
+    /\.(?:js|css)$/.test(name),
+  );
+  assert.ok(sources.length > 20, 'the test reads the stage’s code');
+  assert.deepEqual(
+    sources.filter(name => /prefers-reduced-motion|REDUCED_MOTION/i.test(readFileSync(new URL(name, root), 'utf8'))),
+    [],
+  );
 });
 
 // #73: each package drew its rows of strokes, its names and its legend by hand, and no two shows

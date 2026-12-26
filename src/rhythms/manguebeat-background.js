@@ -9,9 +9,8 @@
 // row of docs/research/colour-and-visuals.md: dark field, mud, rust, mangrove green, pale signal.
 // Safety (WCAG 2.3.1): the one bright emission, a pale bloom on the guitar's first chord of a bar,
 // comes at most once a bar (2.4 s); it starts outside the wheel, so the wheel keeps its contrast.
-// Reduced motion drops the bloom, the jitter, the grain's change, the tide, the swing and the heave,
-// and halves the travel.
-import { alphaOf, REDUCED_MOTION_QUERY } from '../theme.js';
+// Every viewer sees the same motion (#78).
+import { alphaOf } from '../theme.js';
 import { clipAround, hash, lerp } from '../util.js';
 
 export const MANGUE_PALETTE = {
@@ -30,7 +29,6 @@ const TOP = -Math.PI / 2;
 const ALPHA_DIGITS = 3;
 const TRAIL_ALPHA = 0.35; // how much of the last frame each frame paints over
 const SEED_STEP = 97; // spreads the seeds of neighbouring hits
-const REDUCED_TRAVEL = 0.5;
 const ACCENT = 0.95; // a stroke at or above this velocity is an accent
 // The mud field: dark under the wheel, mud and mangrove from just outside it (wheel radii).
 const FIELD = { clear: 1.06, mud: 1.7, mangrove: 2.7, reach: 3.6, mudAlpha: 0.55, mangroveAlpha: 0.4 };
@@ -46,7 +44,7 @@ const GRAIN_COLOURS = [MANGUE_PALETTE.mud, MANGUE_PALETTE.mangrove, MANGUE_PALET
 // Iron rings: born at the wheel's edge, they step outward on each beat, jagged by the fury.
 const RING = { life: 1.6, from: 1.1, travel: 1.7, width: 2.4, rustWidth: 4.5, alpha: 0.7, points: 48, jag: 0.05, stepsPerTravel: 4 };
 // Cables hang from the wheel to the edge of the screen and shake on each guitar chord.
-// With motion they also swing all the time: `swing` wheel radii at full energy (`calm` of it in
+// They also swing all the time: `swing` wheel radii at full energy (`calm` of it in
 // silence), one swing in 1 / `swings` seconds of the energy clock, each cable in its own phase.
 const CABLE = { from: 1.1, reach: 4, sag: 0.35, width: 1.6, alpha: 0.7, shake: 0.18, decay: 0.35, swing: 0.2, calm: 0.4, swings: 0.45 };
 // The antenna on top of the wheel; it grows with each sampler hit.
@@ -66,8 +64,6 @@ const VIGNETTE_STOPS = [
 
 /** The manguebeat background. `angleOf(step)`: a step's angle on the wheel. */
 export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar, angleOf }) {
-  const reduced = globalThis.matchMedia?.(REDUCED_MOTION_QUERY);
-  const calm = () => Boolean(reduced?.matches);
   const flashes = new Set(); // when each bright bloom started (seconds of the show), for the flash limit's test
 
   /** `heave`: how much further than at rest the mud and the mangrove reach (0 for none); the clear centre keeps its size. */
@@ -87,7 +83,7 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
   function grain(ctx, g, amount, beat) {
     const r = g.scopeRadius,
       count = Math.round(GRAIN.count * amount),
-      seed = (calm() ? 0 : beat) * SEED_STEP;
+      seed = beat * SEED_STEP;
     for (let k = 0; k < count; k++) {
       const a = hash(seed + k) * TAU,
         reach = r * lerp(GRAIN.from, GRAIN.reach, Math.sqrt(hash(seed + k + SEED_STEP)));
@@ -125,12 +121,12 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
   /** An iron ring thrown by one stroke: it steps outward, a jagged circle, heavier on an accent. */
   function ironRing(ctx, g, h, fury) {
     const progress = h.age / RING.life,
-      travel = calm() ? RING.travel * REDUCED_TRAVEL : RING.travel;
+      travel = RING.travel;
     const steps = Math.floor(h.age / beatSeconds) + 1 - (1 - (h.age / beatSeconds - Math.floor(h.age / beatSeconds))) ** 2;
     const radius = g.scopeRadius * (RING.from + (travel * steps) / RING.stepsPerTravel),
       rust = h.hit.step === 0 && h.hit.velocity >= ACCENT;
     const seed = Math.round(h.at * stepsPerBar) * SEED_STEP,
-      jag = calm() ? 0 : RING.jag * (1 + fury);
+      jag = RING.jag * (1 + fury);
     ctx.strokeStyle = rust ? MANGUE_PALETTE.rust : MANGUE_PALETTE.iron;
     ctx.globalAlpha = RING.alpha * (1 - progress) * Math.min(1, h.hit.velocity);
     ctx.lineWidth = (rust ? RING.rustWidth : RING.width) * g.dpr;
@@ -154,7 +150,7 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
     ctx.lineWidth = CABLE.width * g.dpr;
     for (let i = 0; i < whole; i++) {
       const a = TOP + ((i + 1 / 2) / whole) * TAU,
-        wobble = calm() ? 0 : shake * CABLE.shake * Math.sin(i * SEED_STEP) + swing(i);
+        wobble = shake * CABLE.shake * Math.sin(i * SEED_STEP) + swing(i);
       const x0 = g.centreX + Math.cos(a) * r * CABLE.from,
         y0 = g.centreY + Math.sin(a) * r * CABLE.from;
       const x1 = g.centreX + Math.cos(a) * r * CABLE.reach,
@@ -218,7 +214,7 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
     const energy = frame.energy ?? 0,
       flow = frame.flow ?? 0,
       beat = position * beatsPerBar;
-    field(ctx, g, look('mud'), calm() ? 0 : HEAVE.reach * energy * (1 - (beat - Math.floor(beat))) ** HEAVE.settle);
+    field(ctx, g, look('mud'), HEAVE.reach * energy * (1 - (beat - Math.floor(beat))) ** HEAVE.settle);
     // the lines and the grain stay off the title and the readout: the cables ran through the
     // readout's rows (#87); the antenna is the one exception (docs/answered-suspicions.md)
     const clearOfWords = () => {
@@ -226,7 +222,7 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
       clipAround(ctx, g.width, g.height, g.words);
     };
     clearOfWords();
-    if (!calm()) tide(ctx, g, flow, lerp(TIDE.bare, 1, look('mud')) * lerp(TIDE.calm, 1, energy));
+    tide(ctx, g, flow, lerp(TIDE.bare, 1, look('mud')) * lerp(TIDE.calm, 1, energy));
     grain(ctx, g, look('grain'), Math.floor(beat));
     let shake = 0,
       pulse = 0;
@@ -244,8 +240,7 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
       const echo = typeof h.hit.tone === 'string' && h.hit.tone.endsWith('eco');
       if (echo && h.age < ECHO.life) echoRing(ctx, g, h);
       else if (!echo && h.voice === 'main' && h.age < RING.life) ironRing(ctx, g, h, fury);
-      else if (!echo && h.voice === 'guitarra' && h.hit.step === 0 && h.hit.velocity >= ACCENT && h.age < BLOOM.life && look('flash') > 0 && !calm())
-        bloom(ctx, g, h);
+      else if (!echo && h.voice === 'guitarra' && h.hit.step === 0 && h.hit.velocity >= ACCENT && h.age < BLOOM.life && look('flash') > 0) bloom(ctx, g, h);
     }
     ctx.globalAlpha = 1;
     // the crab's orange: a spark at the hit's angle for each accent of the main hand

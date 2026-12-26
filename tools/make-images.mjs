@@ -5,6 +5,8 @@
 // The app has no light appearance, so its pictures are dark. `evidence/` holds bug evidence, taken in the
 // appearance of the bug.
 // The site's card is a JPEG, as the page-metadata standard asks: it needs ImageMagick (`magick`, or `convert`).
+// A card is made one way only: the stage moves the same for every viewer, whatever the machine's
+// motion setting (#78), so no card has a reduced-motion form (#52, #64).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -43,8 +45,6 @@ const WARM_FRAMES = 2 * WARM_FPS; // two seconds before the captured frame, so t
 async function shareCard(browser, url, { route, position, heading, line }) {
   const page = await browser.newPage();
   await page.setViewport({ ...SOCIAL, deviceScaleFactor: 1 });
-  // the stage as most viewers see it: headless Chrome would take the machine's own Reduce Motion setting
-  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
   await page.goto(`${url}${route}`, { waitUntil: 'networkidle0' });
   await page.evaluate(
     async (wanted, frames, fps) => {

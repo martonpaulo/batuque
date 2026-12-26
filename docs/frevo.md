@@ -177,7 +177,7 @@ stay.
   and faster as the music fills.
 - Flash safety: no full-screen flash. The beat is carried by motion: the sombrinhas snap forward
   on each beat. The ring turns a whole fraction of the beat (1 turn per 16 and per 32 beats).
-  Reduced motion halves the rotation and drops the jitter, confetti and spikes. No red passes
+  Like every show, it has [one motion for everyone](product.md#rhythm-shows). No red passes
   R/(R+G+B) 0.8.
 - The engine change this needed: a rhythm may give `background.create`; the maracatu keeps its
   kaleidoscope and feedback tunnel unchanged.
@@ -204,9 +204,8 @@ stay.
     casings fill with its gold, and the note's name stands beside them as it sounds (a sounding
     si bemol is the open trumpet, since the instrument sounds a tone under its written note).
     With no note the three are up and no name shows.
-  - Both read the show position alone, from the package's written lines (`soundingIn`). With
-    reduced motion the cursor stands on the note or rest that holds the position and moves only
-    when the next one starts. A muted saxofone dims the score and lights no note; a muted
+  - Both read the show position alone, from the package's written lines (`soundingIn`); the
+    cursor moves with the show. A muted saxofone dims the score and lights no note; a muted
     trompete dims the valves and presses none.
   - The score stands across the middle of the square, within about 42 units of its centre, inside
     the ring the sombrinhas turn on. Its flag and rests are the percussion score's own shapes

@@ -23,8 +23,8 @@ export const LIT_FILL = 0.9;
 export const DIM = 0.38; // a muted instrument's part
 export const WAITING = 0.62; // a part that does not sound now: still read at 4.5:1 on the ground
 
-/** A part's light for a stroke that sounded `age` seconds ago and rings `ring`: 1 at the stroke, 0 once it has rung; with `still` it is lit or not. */
-export const lightOf = (age, ring, still) => (age < 0 || age >= ring ? 0 : still ? 1 : 1 - age / ring);
+/** A part's light for a stroke that sounded `age` seconds ago and rings `ring`: 1 at the stroke, 0 once it has rung. */
+export const lightOf = (age, ring) => (age < 0 || age >= ring ? 0 : 1 - age / ring);
 
 /** The fill of a part at a light from 0 (at rest) to 1 (lit), as an SVG opacity. */
 export const fillAt = light => (REST_FILL + (LIT_FILL - REST_FILL) * light).toFixed(DECIMALS);

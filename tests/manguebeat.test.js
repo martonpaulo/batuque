@@ -467,17 +467,13 @@ test('the echo shows the newest stroke thrown into it, inside its own scene', ()
   }
 });
 
-test('a copy lights as it sounds and fades over two repeats; with reduced motion it is lit until the next one sounds', () => {
+test('a copy lights as it sounds and fades over two repeats', () => {
   const EVERY = 3;
-  assert.equal(copyLight(1, 2.9, EVERY, false), 0); // not sounded yet
-  assert.equal(copyLight(1, 3, EVERY, false), 1);
-  assert.equal(copyLight(1, 6, EVERY, false), 0.5);
-  assert.equal(copyLight(1, 9, EVERY, false), 0);
-  assert.equal(copyLight(0, 0, EVERY, false), 1); // the stroke itself
-  assert.equal(copyLight(1, 3, EVERY, true), 1);
-  assert.equal(copyLight(1, 5.9, EVERY, true), 1); // no fade
-  assert.equal(copyLight(1, 6, EVERY, true), 0);
-  assert.equal(copyLight(2, 5.9, EVERY, true), 0);
+  assert.equal(copyLight(1, 2.9, EVERY), 0); // not sounded yet
+  assert.equal(copyLight(1, 3, EVERY), 1);
+  assert.equal(copyLight(1, 6, EVERY), 0.5);
+  assert.equal(copyLight(1, 9, EVERY), 0);
+  assert.equal(copyLight(0, 0, EVERY), 1); // the stroke itself
 });
 
 test('the copies stand clear of each other inside the main circle, none larger than the one before, the row centred', () => {
