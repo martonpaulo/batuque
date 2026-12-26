@@ -1,5 +1,5 @@
 {
   "packages": [],
   "mac_paths": [],
-  "browser": "node tools/install-browser.mjs"
+  "browser": "CI=true pnpm install --frozen-lockfile --silent && node tools/install-browser.mjs"
 }
