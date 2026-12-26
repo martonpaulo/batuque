@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { meterOf } from '../src/music.js';
 import {
   ANSWER,
@@ -32,7 +31,7 @@ import { midiOf } from '../src/rhythms/studio-kit.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
 import { COLORS } from '../src/theme.js';
-import { openBrowser } from './support/browser.js';
+import { assertMotionFloor } from './support/motion-floor.js';
 
 const show = createShow(MANGUEBEAT);
 const meter = meterOf(MANGUEBEAT);
@@ -409,20 +408,11 @@ test('under the wheel the background stays dark: the wheel colours keep 3:1, and
 const MOVING_FLOOR = 0.37;
 const SECONDS_PER_SCENE = 1.5;
 test('every scene of the manguebeat moves in more than a third of the picture, inside the flash limit', async () => {
-  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
-  try {
-    const rows = await measureShow(browser, server.url, MANGUEBEAT.id, { seconds: SECONDS_PER_SCENE }, () => {});
-    assert.deepEqual(
-      rows.map(row => row.id),
-      show.SCENES.map(scene => scene.id),
-    );
-    for (const row of rows) {
-      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
-      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
-    }
-  } finally {
-    await close();
-  }
+  await assertMotionFloor(
+    MANGUEBEAT.id,
+    show.SCENES.map(scene => scene.id),
+    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE },
+  );
 });
 
 // ---------- its own graphics: the bass tablature on the neck and the echo's copies (#56) ----------

@@ -2,13 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
-import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { meterOf } from '../src/music.js';
 import { FORRO_PE_DE_SERRA as FORRO, FORRO_PIECES } from '../src/rhythms/forro.js';
 import { FORRO_GRAPHICS, keysBetween, pressLight, soundingAt } from '../src/rhythms/forro-graphics.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
-import { openBrowser } from './support/browser.js';
+import { assertMotionFloor } from './support/motion-floor.js';
 
 const show = createShow(FORRO);
 const { WRITTEN, PARTS, CHORDS, MODE, LEADING_NOTE, PATTERNS, TOKEN, midiOf, thirdBelow } = FORRO_PIECES;
@@ -490,20 +489,11 @@ test('couples dance in the hall from the wheel’s edge out, more of them as the
 const MOVING_FLOOR = 0.43;
 const SECONDS_PER_SCENE = 1.5;
 test('every scene of the forró moves in nearly half of the picture, inside the flash limit', async () => {
-  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
-  try {
-    const rows = await measureShow(browser, server.url, FORRO.id, { seconds: SECONDS_PER_SCENE }, () => {});
-    assert.deepEqual(
-      rows.map(row => row.id),
-      show.SCENES.map(scene => scene.id),
-    );
-    for (const row of rows) {
-      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
-      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
-    }
-  } finally {
-    await close();
-  }
+  await assertMotionFloor(
+    FORRO.id,
+    show.SCENES.map(scene => scene.id),
+    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE },
+  );
 });
 
 // The trio answers its basic bar in every second bar, so a row of strokes drawn from the basic bar is

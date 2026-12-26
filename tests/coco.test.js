@@ -4,13 +4,12 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { meterOf } from '../src/music.js';
 import { ATABAQUES, CANDLES, CLEAR, COCO_PALETTE, COCO_XAMBA, createCocoPainter, GOLPE, MIN_FLASH_GAP, RUFADA } from '../src/rhythms/coco-xamba.js';
 import { createShow, RECENT_WINDOW } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
 import { COLORS, TINTS } from '../src/theme.js';
-import { openBrowser } from './support/browser.js';
+import { assertMotionFloor } from './support/motion-floor.js';
 
 const show = createShow(COCO_XAMBA);
 const { stepsPerBar, beatSeconds } = meterOf(COCO_XAMBA);
@@ -271,20 +270,11 @@ test('nothing is drawn under the wheel, so every wheel colour keeps 3:1 there; n
 const MOVING_FLOOR = 0.45;
 const SECONDS_PER_SCENE = 1.5;
 test('every scene of the coco moves in nearly half of the picture, inside the flash limit', async () => {
-  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
-  try {
-    const rows = await measureShow(browser, server.url, COCO_XAMBA.id, { seconds: SECONDS_PER_SCENE }, () => {});
-    assert.deepEqual(
-      rows.map(row => row.id),
-      show.SCENES.map(scene => scene.id),
-    );
-    for (const row of rows) {
-      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
-      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
-    }
-  } finally {
-    await close();
-  }
+  await assertMotionFloor(
+    COCO_XAMBA.id,
+    show.SCENES.map(scene => scene.id),
+    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE },
+  );
 });
 
 // The owner saw a casino game in a ring of wedges turning round the numbered wheel (#27), and lights
