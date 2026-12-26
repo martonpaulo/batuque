@@ -108,6 +108,22 @@ test measures the low head's beat-to-beat correlation (pink, not white) and its 
   scenes, at a phone's and at a desktop's window), and the change follows the energy with r = 0.90
   (0.74 before); no cell flashes more than twice in a second. `tests/coco.test.js` keeps a floor of
   45 % over a shorter window.
+- **The wheel moves with the roda**
+  ([#82](https://github.com/martonpaulo/batuque/issues/82)). Two things move the whole wheel, both
+  read from the show position:
+  - **From foot to foot**: it steps to one side over the first beat of the bar and to the other over
+    the second, by 2 % of its width (6 px on a phone), and is in its place on the bar line.
+  - **The pisada**: each stroke of the alfaia's low head presses it 5 % smaller, as a foot presses
+    the earth, each stroke of the rum half as far, by the stroke's velocity; it is back within a
+    beat. A rufada, a stroke on every sixteenth, holds it down and makes it tremble, harder as it
+    swells into the golpe.
+
+  It never turns and no light swells round it: both read as a casino game to the owner (D41). It
+  stays inside its own box, clear of the title. The wheel alone is measured with
+  `node lab/motion.mjs coco --wheel`: its mean change between two frames grew by 22 % to 36 %, scene by
+  scene, and it moves in 37 % to 41 % of its square (33 % to 36 % before; the maracatu's, whose longer
+  bar turns the hand more slowly, in 19 % to 24 %). `tests/scope.test.js` holds how far it steps
+  and is pressed, and `tests/coco.test.js` keeps a floor of its change.
 - **The same for everyone.** The show has no reduced-motion variant (the owner, 2026-11-28,
   [#82](https://github.com/martonpaulo/batuque/issues/82)): every viewer sees the same motion, which
   stays inside the flash limit.

@@ -127,6 +127,16 @@ export const BLOOM = { life: 0.45, from: CLEAR, to: 2.3, alpha: 0.34, peak: 0.14
 export const MIN_FLASH_GAP = 0.34; // seconds between golpe flares: under three a second
 const DUSTING = { low: 'earth', rum: 'burgundy' }; // the drums whose strokes raise dust, and its colour
 const ROLLING = new Set(['low', 'high']);
+// The pisada on the wheel (#82): the roda goes from foot to foot, so the whole wheel steps to one side
+// over the first beat and to the other over the second, WHEEL_STEP of its width, and it is in its
+// place on the bar line; and each stroke of the low head, half as far each one of the rum, presses it
+// 5 % smaller, as a foot presses the earth, back within a beat (0.45 s at 132: e^(-0.45 / 0.12) is
+// 2 %). The wheel never turns, and no light swells round it: both read as a casino game (the owner,
+// #27, D41).
+const WHEEL_STEP = 0.02;
+const WHEEL_PRESS = { voices: { low: 1, rum: 0.5 }, scale: -0.05, decay: 0.12 };
+/** The wheel's step at `position` (bars), from its bar alone. */
+const wheelStep = position => ({ rotate: 0, scale: 1, shift: WHEEL_STEP * Math.sin((position % 1) * TAU) });
 const SEEDS = { phase: 37, grain: 101, haze: 211 }; // one stream of `hash` per random choice
 const VIGNETTE_STOPS = [
   [0, 0.85],
@@ -826,6 +836,8 @@ export const COCO_XAMBA = {
   background: {
     create: options => createCocoPainter({ ...options, barSeconds: BAR_SECONDS, beatsPerBar: BEATS_PER_BAR, rufada: RUFADA, golpe: GOLPE }),
   },
+  wheelMotion: wheelStep,
+  wheelPulse: WHEEL_PRESS,
   readout,
   waves: null,
   copy: COPY,

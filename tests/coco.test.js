@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { meterOf } from '../src/music.js';
 import { ATABAQUES, CANDLES, CLEAR, COCO_PALETTE, COCO_XAMBA, createCocoPainter, GOLPE, MIN_FLASH_GAP, RUFADA } from '../src/rhythms/coco-xamba.js';
+import { pulseOf } from '../src/scope.js';
 import { createShow, RECENT_WINDOW } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
 import { COLORS, TINTS } from '../src/theme.js';
@@ -269,12 +270,31 @@ test('nothing is drawn under the wheel, so every wheel colour keeps 3:1 there; n
 // small margin under the target.
 const MOVING_FLOOR = 0.45;
 const SECONDS_PER_SCENE = 1.5;
-test('every scene of the coco moves in nearly half of the picture, inside the flash limit', async () => {
+// The wheel is measured alone: before it stepped and was pressed, its scenes changed by 0.54 to 0.78 of a
+// step of lightness a frame, and by 0.65 to 1.07 since.
+const WHEEL_FLOOR = 0.6;
+test('every scene of the coco moves in nearly half of the picture, and its wheel with it, inside the flash limit', async () => {
   await assertMotionFloor(
     COCO_XAMBA.id,
     show.SCENES.map(scene => scene.id),
-    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE },
+    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE, wheel: WHEEL_FLOOR },
   );
+});
+
+// #82, #27, D41: the wheel is pressed by the pisada and goes from foot to foot. It never turns and lights
+// no halo: both read as a casino game to the owner.
+test('the wheel steps from foot to foot and the pisada presses it, with no turn and no light', () => {
+  const { wheelMotion, wheelPulse } = COCO_XAMBA;
+  assert.ok(wheelMotion(1 / 4).shift > 0 && wheelMotion(3 / 4).shift < 0, 'one side a beat');
+  assert.ok(Math.abs(wheelMotion(8).shift) < 1e-9, 'in its place on the bar line');
+  for (let position = 0; position < 1; position += 1 / 16) assert.deepEqual([wheelMotion(position).rotate, wheelMotion(position).scale], [0, 1]);
+  assert.ok(wheelPulse.scale < 0, 'pressed smaller, not pushed out');
+  assert.equal(wheelPulse.glow, undefined);
+  const stroke = (voice, age) => [{ voice, hit: { velocity: 1 }, age }];
+  assert.equal(pulseOf(wheelPulse, stroke('low', 0)), 1);
+  assert.equal(pulseOf(wheelPulse, stroke('rum', 0)), 0.5);
+  assert.equal(pulseOf(wheelPulse, stroke('ganza', 0)), 0);
+  assert.ok(pulseOf(wheelPulse, stroke('low', beatSeconds)) < 0.05, 'back within a beat');
 });
 
 // The owner saw a casino game in a ring of wedges turning round the numbered wheel (#27), and lights

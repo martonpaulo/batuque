@@ -12,8 +12,16 @@ const cellFrames = cellAt => [...Array(FPS * 1.5).keys()].map(frame => [cellAt(f
 
 test('the motion lab reads its rhythms and options, and refuses anything else', () => {
   const viewport = { width: 393, height: 852 }; // a phone
-  assert.deepEqual(parseArguments(['coco', 'frevo']), { ids: ['coco', 'frevo'], seconds: 3, scenes: null, shots: null, viewport });
-  assert.deepEqual(parseArguments(['coco', '--seconds', '1.5', '--shots', 'out']), { ids: ['coco'], seconds: 1.5, scenes: null, shots: 'out', viewport });
+  assert.deepEqual(parseArguments(['coco', 'frevo']), { ids: ['coco', 'frevo'], seconds: 3, scenes: null, shots: null, wheel: false, viewport });
+  assert.deepEqual(parseArguments(['coco', '--seconds', '1.5', '--shots', 'out']), {
+    ids: ['coco'],
+    seconds: 1.5,
+    scenes: null,
+    shots: 'out',
+    wheel: false,
+    viewport,
+  });
+  assert.equal(parseArguments(['coco', '--wheel']).wheel, true);
   assert.deepEqual(parseArguments(['coco', '--scenes', 'intro,fim']).scenes, ['intro', 'fim']);
   assert.equal(parseArguments(['coco', '--scenes']), null);
   assert.deepEqual(parseArguments(['coco', '--window', '1440x900']).viewport, { width: 1440, height: 900 });

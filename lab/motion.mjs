@@ -1,12 +1,14 @@
 // Measure how much a show's background moves in each scene, whether that follows the music's energy,
 // and whether anything flashes, through the real page (#63).
-// usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT]
+// usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT] [--wheel]
 //   --seconds: how long to measure in the middle of each scene (default 3); a number as long as a
 //              scene or longer measures it from its first frame to one second into the next scene,
 //              so every second of the show, a second that crosses a scene change too, is in a
 //              measurement (#76)
 //   --scenes: only these scenes, by id (default: every scene)
 //   --window: the window's size in CSS px (default 393x852, a phone)
+//   --wheel: also measure the wheel and the show's own graphics, drawn over the background as the
+//            viewer sees them (#82); it takes about twice the time
 //   --shots: a folder for one picture of the stage per scene, as the viewer sees it while it plays
 // It draws each frame with `window.baque.frame`, the call the video export makes, with motion on,
 // and reads the two background canvases scaled down to a grid of cells. Per scene it prints:
@@ -18,6 +20,11 @@
 //   field    the largest share of a 10° field of view (341 by 256 CSS px, upright or on its side)
 //            whose cells make more than three flashes in the same second, and when: the area
 //            WCAG 2.3.1 limits to a quarter (#67)
+// With --wheel, a second line per scene:
+//   wheel    `moving` and `change` of the wheel alone, on the ground's colour, in a square of
+//            SQUARE_GRID cells a side whatever its size on the stage
+//   graphic  the same of the show's own graphics (#49), where it has them
+//   stage    `flashes` and `field` again, with the graphics and the wheel over the background
 // and per show, how the change follows the energy over its scenes (Pearson's r).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -28,6 +35,7 @@ const FPS = 30;
 const WARM_UP = 2; // seconds drawn before the first measured frame, so the trail is the show's
 const GRID_WIDTH = 36; // cells across the stage; the rows follow the stage's shape, 78 on the phone
 const VIEWPORT = { width: 393, height: 852, deviceScaleFactor: 1 }; // a phone, the layout every screen shows
+const SQUARE_GRID = 36; // cells a side of the wheel's square, and of the graphics', with --wheel
 const SHOT_SCALE = 2; // pictures a person reads are twice as sharp
 const READY_MS = 60000;
 const DEFAULT_SECONDS = 3;
@@ -41,13 +49,14 @@ export const FIELD_LIMIT = 0.25; // the share of a field that may flash more tha
 const PERCENT = 100;
 const CIE = { kappa: 903.3, epsilon: 0.008856, scale: 116, offset: 16 }; // the constants of L*
 
-/** The command line as { ids, seconds, scenes, shots, viewport }, or null when it cannot be read. */
+/** The command line as { ids, seconds, scenes, shots, viewport, wheel }, or null when it cannot be read. */
 export function parseArguments(words) {
   const ids = [],
-    options = { seconds: DEFAULT_SECONDS, scenes: null, shots: null, viewport: { width: VIEWPORT.width, height: VIEWPORT.height } };
+    options = { seconds: DEFAULT_SECONDS, scenes: null, shots: null, wheel: false, viewport: { width: VIEWPORT.width, height: VIEWPORT.height } };
   for (let i = 0; i < words.length; i++) {
     const size = words[i] === '--window' && /^([1-9]\d*)x([1-9]\d*)$/.exec(words[i + 1] ?? '');
     if (!words[i].startsWith('--')) ids.push(words[i]);
+    else if (words[i] === '--wheel') options.wheel = true;
     else if (words[i] === '--seconds' && Number(words[i + 1]) > 0) options.seconds = Number(words[++i]);
     else if (size) {
       options.viewport = { width: Number(size[1]), height: Number(size[2]) };
@@ -219,8 +228,13 @@ export function correlation(xs, ys) {
   return vx > 0 && vy > 0 ? cov / Math.sqrt(vx * vy) : 0;
 }
 
-/** In the page: draw the frames `before`, then each of `measured`, and return those frames' cells and mean energy. */
-async function drawFrames({ before, measured }, grid) {
+/**
+ * In the page: draw the frames `before`, then each of `measured`, and return those frames' cells and mean energy.
+ * With `side`, also `wheel` and `graphic`, each frame's cells of a `side` by `side` square that holds
+ * that drawing alone on the ground's colour, and `stage`, the cells of the whole stage with both over
+ * the background.
+ */
+async function drawFrames({ before, measured }, grid, side) {
   const { energyOf, recentHits, RECENT_WINDOW } = await import('/src/show.js');
   const small = document.createElement('canvas');
   small.width = grid.width;
@@ -230,16 +244,68 @@ async function drawFrames({ before, measured }, grid) {
     feedback = document.getElementById('bg'),
     ground = getComputedStyle(document.getElementById('stage')).backgroundColor;
   const linear = value => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4); // sRGB to linear light
+  const luminances = (context, { width, height }) => {
+    const data = context.getImageData(0, 0, width, height).data,
+      out = [];
+    for (let i = 0; i < data.length; i += 4)
+      out.push(Number((0.2126 * linear(data[i]) + 0.7152 * linear(data[i + 1]) + 0.0722 * linear(data[i + 2])).toFixed(5)));
+    return out;
+  };
   const cells = () => {
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, grid.width, grid.height);
     if (shader.width && getComputedStyle(shader).display !== 'none') ctx.drawImage(shader, 0, 0, grid.width, grid.height);
     ctx.drawImage(feedback, 0, 0, grid.width, grid.height);
-    const data = ctx.getImageData(0, 0, grid.width, grid.height).data,
-      out = [];
-    for (let i = 0; i < data.length; i += 4)
-      out.push(Number((0.2126 * linear(data[i]) + 0.7152 * linear(data[i + 1]) + 0.0722 * linear(data[i + 2])).toFixed(5)));
-    return out;
+    return luminances(ctx, grid);
+  };
+  // The drawings over the background, in the order the page stacks them: the show's own graphics, then the wheel.
+  const square = document.createElement('canvas');
+  square.width = square.height = side || 1;
+  const alone = square.getContext('2d', { willReadFrequently: true });
+  const drawings = side ? [...document.querySelectorAll('#graphic svg, #scope')].map(svg => ({ svg, name: svg.id === 'scope' ? 'wheel' : 'graphic' })) : [];
+  /** An SVG image of the page as a picture of its own: what styles.css hides of it left out, and its CSS transform taken off, for `place` to apply. */
+  const pictureOf = async svg => {
+    const copy = svg.cloneNode(true),
+      image = new Image();
+    copy.removeAttribute('class');
+    copy.style.transform = 'none';
+    copy.setAttribute('width', svg.clientWidth);
+    copy.setAttribute('height', svg.clientHeight);
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    if (svg.querySelector('text') && getComputedStyle(svg.querySelector('text')).display === 'none')
+      for (const text of copy.querySelectorAll('text')) text.remove();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+    await image.decode();
+    return image;
+  };
+  /** Draw `picture` in the box at `x`, `y` of `width` by `height` canvas pixels, moved as its CSS transform moves it on the page. */
+  const place = (context, picture, svg, x, y, width, height) => {
+    const { a, b, c, d, e, f } = new DOMMatrix(getComputedStyle(svg).transform),
+      across = width / svg.clientWidth, // canvas pixels a CSS px of the drawing, on each axis
+      down = height / svg.clientHeight;
+    context.save();
+    context.translate(x + width / 2, y + height / 2); // the transform's origin: the drawing's middle
+    context.scale(across, down);
+    context.transform(a, b, c, d, e, f);
+    context.drawImage(picture, -svg.clientWidth / 2, -svg.clientHeight / 2, svg.clientWidth, svg.clientHeight);
+    context.restore();
+  };
+  const over = { wheel: [], graphic: [], stage: [] };
+  /** Record this frame's drawings: each alone in its square, and the stage with both, over the background `cells` has just drawn. */
+  const recordDrawings = async () => {
+    const stage = document.getElementById('stage').getBoundingClientRect(),
+      across = grid.width / stage.width,
+      down = grid.height / stage.height;
+    for (const { svg, name } of drawings) {
+      const picture = await pictureOf(svg),
+        box = svg.parentElement.getBoundingClientRect(); // the drawing's place before its own transform
+      alone.fillStyle = ground;
+      alone.fillRect(0, 0, side, side);
+      place(alone, picture, svg, 0, 0, side, side);
+      over[name].push(luminances(alone, square));
+      place(ctx, picture, svg, (box.left - stage.left) * across, (box.top - stage.top) * down, box.width * across, box.height * down);
+    }
+    over.stage.push(luminances(ctx, grid));
   };
   for (const seconds of before) window.baque.frame(seconds);
   const frames = [];
@@ -247,16 +313,24 @@ async function drawFrames({ before, measured }, grid) {
   for (const seconds of measured) {
     window.baque.frame(seconds);
     frames.push(cells());
+    if (side) await recordDrawings();
     energy += energyOf(recentHits(seconds / window.baque.BAR, RECENT_WINDOW));
   }
-  return { frames, energy: energy / frames.length };
+  return { frames, energy: energy / frames.length, ...(side ? over : {}) };
 }
 
 /**
  * Measure one show through the page and return a row per scene measured: its id and what
- * `summarise` gives. `say` takes each printed line (the flash test passes none, #76).
+ * `summarise` gives; with `wheel`, also what it gives of the wheel (`wheel`), of the show's own
+ * graphics (`graphic`, null without them) and of the stage with both drawn (`stage`). `say` takes each printed line (the flash test passes none, #76).
  */
-export async function measureShow(browser, url, id, { seconds = DEFAULT_SECONDS, scenes: only = null, shots = null, viewport = {} }, say = console.log) {
+export async function measureShow(
+  browser,
+  url,
+  id,
+  { seconds = DEFAULT_SECONDS, scenes: only = null, shots = null, viewport = {}, wheel = false },
+  say = console.log,
+) {
   const page = await browser.newPage();
   try {
     await page.setViewport({ ...VIEWPORT, ...viewport, ...(shots ? { deviceScaleFactor: SHOT_SCALE } : {}) });
@@ -289,13 +363,27 @@ export async function measureShow(browser, url, id, { seconds = DEFAULT_SECONDS,
     const end = Math.max(...scenes.map(scene => scene.start + scene.length));
     for (const scene of only ? scenes.filter(each => only.includes(each.id)) : scenes) {
       const { from, span } = spanOf(scene, seconds, end);
-      const { frames, energy } = await page.evaluate(drawFrames, framesOf(from, span, FPS, WARM_UP), grid);
+      const drawn = await page.evaluate(drawFrames, framesOf(from, span, FPS, WARM_UP), grid, wheel ? SQUARE_GRID : 0),
+        { frames, energy } = drawn;
       const row = { id: scene.id, ...summarise(frames, FPS, area), energy };
+      if (wheel)
+        Object.assign(row, {
+          wheel: summarise(drawn.wheel),
+          graphic: drawn.graphic.length ? summarise(drawn.graphic) : null,
+          stage: summarise(drawn.stage, FPS, area),
+        });
       rows.push(row);
       const percent = share => `${(share * PERCENT).toFixed(share > 0 && share < 1 / PERCENT ? 1 : 0).padStart(3)} %`;
       say(
         `  ${scene.id.padEnd(14)} energy ${energy.toFixed(2)} | moving ${percent(row.moving)} | change ${(row.change * PERCENT).toFixed(1).padStart(6)} | flashes ${row.flashes}, over ${FLASHES_ALLOWED} in ${percent(row.flashing)} of cells | worst 10° field ${percent(row.field.share)}${row.field.share ? ` at ${(from + row.field.at).toFixed(1)} s` : ''}`,
       );
+      if (wheel) {
+        const moves = (name, { moving, change }) => `${name} moving ${percent(moving)}, change ${(change * PERCENT).toFixed(1)}`,
+          { flashes, field } = row.stage;
+        say(
+          `  ${''.padEnd(14)} ${[moves('wheel', row.wheel), ...(row.graphic ? [moves('graphic', row.graphic)] : []), `stage flashes ${flashes}, worst 10° field ${percent(field.share)}`].join(' | ')}`,
+        );
+      }
       if (shots) {
         mkdirSync(shots, { recursive: true });
         writeFileSync(path.join(shots, `${id}-${scene.id}.png`), await (await page.$('#stage')).screenshot());
@@ -320,7 +408,7 @@ export async function measureShow(browser, url, id, { seconds = DEFAULT_SECONDS,
 async function main() {
   const parsed = parseArguments(process.argv.slice(2));
   if (!parsed) {
-    console.error('usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT]');
+    console.error('usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT] [--wheel]');
     process.exit(2);
   }
   const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
