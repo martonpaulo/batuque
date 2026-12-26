@@ -3,7 +3,6 @@
 // background and the flash limit.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { meterOf } from '../src/music.js';
 import { BEAT, BREGAFUNK, GRAVE_RIFF, HOOK, HOOK_VARIED_BAR, PASSINHO, ROOTS, TAMBORZAO } from '../src/rhythms/bregafunk.js';
 import { createBregafunkBackground, PALETTE } from '../src/rhythms/bregafunk-background.js';
@@ -11,7 +10,7 @@ import { SYNTH_TAKES } from '../src/rhythms/bregafunk-synth.js';
 import { TAKES } from '../src/rhythms/recorded-takes.js';
 import { pulseOf } from '../src/scope.js';
 import { createShow } from '../src/show.js';
-import { openBrowser } from './support/browser.js';
+import { assertMotionFloor } from './support/motion-floor.js';
 
 const show = createShow(BREGAFUNK);
 const ALL_FILES = new Set(Object.values(TAKES).flatMap(list => list.map(take => take.file)));
@@ -558,20 +557,11 @@ test('each bumbo pushes the wheel larger and lights its halo, the grave half as 
 const MOVING_FLOOR = 0.45;
 const SECONDS_PER_SCENE = 1.5;
 test('every scene of the bregafunk moves in nearly half of the picture or more, inside the flash limit', async () => {
-  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
-  try {
-    const rows = await measureShow(browser, server.url, BREGAFUNK.id, { seconds: SECONDS_PER_SCENE }, () => {});
-    assert.deepEqual(
-      rows.map(row => row.id),
-      show.SCENES.map(scene => scene.id),
-    );
-    for (const row of rows) {
-      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
-      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
-    }
-  } finally {
-    await close();
-  }
+  await assertMotionFloor(
+    BREGAFUNK.id,
+    show.SCENES.map(scene => scene.id),
+    { floor: MOVING_FLOOR, seconds: SECONDS_PER_SCENE },
+  );
 });
 
 // #67: a tool that drew an earlier position after a later one (the motion lab, a scene at a time)
