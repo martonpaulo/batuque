@@ -323,8 +323,8 @@ const SCENE_LIST = [
     id: 'retorno',
     bars: 4,
     leadIn: 'pickup',
-    // the layers come back one per bar; the entering one is named in the readout
-    voices: bar => [['main', 'answer', 'baixo', 'sampler'], ['caixa'], ['ganza'], ['guitarra']].slice(0, bar + 1).flat(),
+    // the layers come back one per bar; the last of each is named in the readout
+    voices: bar => [['sampler', 'main', 'answer', 'baixo'], ['caixa'], ['ganza'], ['guitarra']].slice(0, bar + 1).flat(),
     lanes: ['main', 'baixo', 'caixa', 'guitarra'],
     parts: bar => bandBar(bar),
   },
@@ -597,7 +597,7 @@ const STUDIO = {
       double: { spread: 0.18, delay: 0.007, gain: 0.7 },
       eq: [
         { type: 'peaking', frequency: 480, gain: -6, Q: 0.8 }, // less box
-        { type: 'highshelf', frequency: 5000, gain: 5 }, // the snares
+        { type: 'highshelf', frequency: 5000, gain: 3 }, // the snares
       ],
       ghosts: [
         { step: 4, velocity: FAINT, probability: 0.35 },
@@ -656,7 +656,7 @@ const STUDIO = {
         { type: 'highpass', frequency: 90 },
         { type: 'peaking', frequency: 550, gain: -6, Q: 0.7 },
         { type: 'peaking', frequency: 2800, gain: 4, Q: 0.9 },
-        { type: 'highshelf', frequency: 6500, gain: 3 },
+        { type: 'highshelf', frequency: 6500, gain: 1.5 },
       ],
       strokes: () => ({ curta: GUITAR_STABS, longa: GUITAR_LONG }),
       shape: pitchedShape('guitarra', CHORD_SHORT),
@@ -740,7 +740,7 @@ const READ = {
     .map(root => `${root}5`)
     .join(' '),
   plays: 'toca',
-  playsValue: 'só a percussão',
+  playsValue: 'alfaias, caixa e ganzá',
   noise: 'fundo',
   noiseValue: 'chiado de disco',
   asks: 'pergunta',
