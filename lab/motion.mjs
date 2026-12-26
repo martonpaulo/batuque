@@ -1,17 +1,22 @@
 // Measure how much a show's background moves in each scene, whether that follows the music's energy,
 // and whether anything flashes, through the real page (#63).
-// usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT] [--wheel]
+// usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT] [--density N] [--live FPS] [--wheel]
 //   --seconds: how long to measure in the middle of each scene (default 3); a number as long as a
 //              scene or longer measures it from its first frame to one second into the next scene,
 //              so every second of the show, a second that crosses a scene change too, is in a
 //              measurement (#76)
 //   --scenes: only these scenes, by id (default: every scene)
 //   --window: the window's size in CSS px (default 393x852, a phone)
+//   --density: device px per CSS px (default 1; 2 with --shots): a phone's screen has 2 or 3
+//   --live: draw as a screen of FPS frames a second draws the show for a viewer (#118): the page's own
+//           loop, playing, with the lab moving its clocks by one frame at a time. Without it, the 30
+//           frames a second of the video export. The echo of the frame before makes them two pictures
 //   --wheel: also measure the wheel and the show's own graphics, drawn over the background as the
 //            viewer sees them (#82); it takes about twice the time
 //   --shots: a folder for one picture of the stage per scene, as the viewer sees it while it plays
-// It draws each frame with `window.baque.frame`, the call the video export makes, with motion on,
-// and reads the two background canvases scaled down to a grid of cells. Per scene it prints:
+// It draws each frame with `window.baque.frame`, the call the video export makes, or with --live
+// through the page's own loop, with motion on, and reads the two background canvases scaled down to
+// a grid of cells. Per scene it prints:
 //   energy   the mean of the engine's own energy over the frames measured (src/show.js)
 //   moving   the share of cells whose lightness (CIE L*) changes by one step or more in half a second
 //   change   the mean change of lightness between two frames, in hundredths of a step
@@ -31,13 +36,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { openBrowser } from '../tests/support/browser.js';
 
-const FPS = 30;
+const FPS = 30; // the video export's, and the rate of a run without --live
 const WARM_UP = 2; // seconds drawn before the first measured frame, so the trail is the show's
 const GRID_WIDTH = 36; // cells across the stage; the rows follow the stage's shape, 78 on the phone
 const VIEWPORT = { width: 393, height: 852, deviceScaleFactor: 1 }; // a phone, the layout every screen shows
 const SQUARE_GRID = 36; // cells a side of the wheel's square, and of the graphics', with --wheel
 const SHOT_SCALE = 2; // pictures a person reads are twice as sharp
 const READY_MS = 60000;
+const POLL_MS = 100; // how often the page is asked whether it is ready: never on its animation frames, which --live holds
 const DEFAULT_SECONDS = 3;
 const OVERLAP = 1; // seconds of the next scene a whole scene's measurement takes in: the window a flash is counted in
 const LIGHTNESS_STEP = 1; // one L* is about the least difference an eye sees
@@ -49,15 +55,23 @@ export const FIELD_LIMIT = 0.25; // the share of a field that may flash more tha
 const PERCENT = 100;
 const CIE = { kappa: 903.3, epsilon: 0.008856, scale: 116, offset: 16 }; // the constants of L*
 
-/** The command line as { ids, seconds, scenes, shots, viewport, wheel }, or null when it cannot be read. */
+/** The command line as { ids, seconds, scenes, shots, viewport, density, live, wheel }, or null when it cannot be read. */
 export function parseArguments(words) {
   const ids = [],
-    options = { seconds: DEFAULT_SECONDS, scenes: null, shots: null, wheel: false, viewport: { width: VIEWPORT.width, height: VIEWPORT.height } };
+    options = {
+      seconds: DEFAULT_SECONDS,
+      scenes: null,
+      shots: null,
+      density: null,
+      live: null,
+      wheel: false,
+      viewport: { width: VIEWPORT.width, height: VIEWPORT.height },
+    };
   for (let i = 0; i < words.length; i++) {
     const size = words[i] === '--window' && /^([1-9]\d*)x([1-9]\d*)$/.exec(words[i + 1] ?? '');
     if (!words[i].startsWith('--')) ids.push(words[i]);
     else if (words[i] === '--wheel') options.wheel = true;
-    else if (words[i] === '--seconds' && Number(words[i + 1]) > 0) options.seconds = Number(words[++i]);
+    else if (['--seconds', '--density', '--live'].includes(words[i]) && Number(words[i + 1]) > 0) options[words[i].slice(2)] = Number(words[++i]);
     else if (size) {
       options.viewport = { width: Number(size[1]), height: Number(size[2]) };
       i++;
@@ -229,12 +243,57 @@ export function correlation(xs, ys) {
 }
 
 /**
+ * In the page, before any of its scripts: hold the clocks its live loop reads, so the lab moves them
+ * (#118). `window.heldClocks.frame(step, sound)` is one frame of a screen: `step` seconds later, with
+ * the audio clock at `sound` seconds.
+ */
+function holdClocks() {
+  const MS = 1000;
+  let now = performance.now(),
+    sounding = 0,
+    waiting = [];
+  performance.now = () => now;
+  window.requestAnimationFrame = callback => waiting.push(callback);
+  Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get: () => sounding });
+  Object.defineProperty(AudioContext.prototype, 'outputLatency', { get: () => 0 });
+  window.heldClocks = {
+    frame(step, sound) {
+      now += step * MS;
+      sounding = sound;
+      const due = waiting;
+      waiting = [];
+      for (const callback of due) callback(now);
+    },
+    /** The second of the show the stage says it is at. */
+    shown() {
+      const [minutes, seconds] = document.getElementById('hTime').textContent.split(':').map(Number);
+      return minutes * 60 + seconds;
+    },
+  };
+}
+
+/**
+ * In the page: start the show as a tap does, and return how many seconds of the audio clock pass
+ * before its first beat, read from the stage's own time (`heldClocks.shown`).
+ */
+async function startPlaying(step, pollMs) {
+  const tap = document.getElementById('tap'),
+    sound = 1; // seconds: past the player's delay
+  tap.click();
+  while (tap.dataset.state === 'loading') await new Promise(resolve => setTimeout(resolve, pollMs));
+  if (tap.dataset.state !== 'pause') throw new Error(`the show does not play: ${tap.textContent.trim()}`);
+  window.heldClocks.frame(step, sound);
+  return sound - window.heldClocks.shown();
+}
+
+/**
  * In the page: draw the frames `before`, then each of `measured`, and return those frames' cells and mean energy.
  * With `side`, also `wheel` and `graphic`, each frame's cells of a `side` by `side` square that holds
  * that drawing alone on the ground's colour, and `stage`, the cells of the whole stage with both over
- * the background.
+ * the background. With `live` ({ step, delay } in seconds) the page's own loop draws them, one screen frame each.
  */
-async function drawFrames({ before, measured }, grid, side) {
+async function drawFrames({ before, measured }, grid, side, live) {
+  const draw = seconds => (live ? window.heldClocks.frame(live.step, seconds + live.delay) : window.baque.frame(seconds));
   const { energyOf, recentHits, RECENT_WINDOW } = await import('/src/show.js');
   const small = document.createElement('canvas');
   small.width = grid.width;
@@ -307,55 +366,64 @@ async function drawFrames({ before, measured }, grid, side) {
     }
     over.stage.push(luminances(ctx, grid));
   };
-  for (const seconds of before) window.baque.frame(seconds);
+  for (const seconds of before) draw(seconds);
   const frames = [];
   let energy = 0;
   for (const seconds of measured) {
-    window.baque.frame(seconds);
+    draw(seconds);
     frames.push(cells());
     if (side) await recordDrawings();
     energy += energyOf(recentHits(seconds / window.baque.BAR, RECENT_WINDOW));
   }
+  if (live && Math.abs(window.heldClocks.shown() - measured.at(-1)) > live.step)
+    throw new Error(`the stage is at ${window.heldClocks.shown()} s, not at ${measured.at(-1)} s: its loop does not follow the lab's clocks`);
   return { frames, energy: energy / frames.length, ...(side ? over : {}) };
 }
 
 /**
  * Measure one show through the page and return a row per scene measured: its id and what
  * `summarise` gives; with `wheel`, also what it gives of the wheel (`wheel`), of the show's own
- * graphics (`graphic`, null without them) and of the stage with both drawn (`stage`). `say` takes each printed line (the flash test passes none, #76).
+ * graphics (`graphic`, null without them) and of the stage with both drawn (`stage`). `live` is the
+ * rate of the screen whose drawing is measured, null for the video export's (#118). `say` takes each
+ * printed line (the flash test passes none, #76).
  */
 export async function measureShow(
   browser,
   url,
   id,
-  { seconds = DEFAULT_SECONDS, scenes: only = null, shots = null, viewport = {}, wheel = false },
+  { seconds = DEFAULT_SECONDS, scenes: only = null, shots = null, viewport = {}, density: asked = null, live = null, wheel = false },
   say = console.log,
 ) {
-  const page = await browser.newPage();
+  const page = await browser.newPage(),
+    fps = live ?? FPS;
   try {
-    await page.setViewport({ ...VIEWPORT, ...viewport, ...(shots ? { deviceScaleFactor: SHOT_SCALE } : {}) });
+    await page.setViewport({ ...VIEWPORT, ...viewport, deviceScaleFactor: asked ?? (shots ? SHOT_SCALE : VIEWPORT.deviceScaleFactor) });
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
     page.on('pageerror', error => console.error('pageerror', error.message));
+    if (live) await page.evaluateOnNewDocument(holdClocks);
     await page.goto(`${url}${id}`);
-    await page.waitForFunction(() => window.baque && typeof window.baque.frame === 'function', { timeout: READY_MS });
+    await page.waitForFunction(() => window.baque && typeof window.baque.frame === 'function', { timeout: READY_MS, polling: POLL_MS });
+    const clock = live ? { step: 1 / fps, delay: await page.evaluate(startPlaying, 1 / fps, POLL_MS) } : null;
     // the stage as it looks while the show plays: no Play button over it
-    const { scenes, stage, density } = await page.evaluate(async () => {
+    const { scenes, stage, density, canvas } = await page.evaluate(async drawn => {
       document.getElementById('tap').dataset.state = 'pause';
+      if (!drawn) window.baque.frame(0); // the export sizes its canvases with its first frame
       const { SCENES } = await import('/src/show.js');
       const { width, height } = document.getElementById('stage').getBoundingClientRect();
       return {
         scenes: SCENES.map(scene => ({ id: scene.id, start: scene.start * window.baque.BAR, length: scene.bars * window.baque.BAR })),
         stage: { width, height },
         density: window.devicePixelRatio,
+        canvas: document.getElementById('bg').width,
       };
-    });
+    }, live !== null);
     // the grid keeps the stage's shape, and the 10° field is counted in its cells
     const grid = { width: GRID_WIDTH, height: Math.round((GRID_WIDTH * stage.height) / stage.width) },
       cell = { width: stage.width / grid.width, height: stage.height / grid.height },
       area = { grid, field: { width: Math.round(FIELD.width / cell.width), height: Math.round(FIELD.height / cell.height) } };
     // the browser and the density move a reading by some points, so two are compared only on the same (#116)
     say(
-      `\n${id} (stage ${Math.round(stage.width)} by ${Math.round(stage.height)} px at ${density} device px per CSS px, ${grid.width} by ${grid.height} cells, ${await browser.version()})`,
+      `\n${id} (stage ${Math.round(stage.width)} by ${Math.round(stage.height)} px at ${density} device px per CSS px, ${grid.width} by ${grid.height} cells, ${fps} frames a second as ${live ? 'a screen draws the show live' : 'the video export draws them'}, background canvas ${canvas} px wide, ${await browser.version()})`,
     );
     const rows = [];
     const unknown = (only ?? []).filter(name => !scenes.some(scene => scene.id === name));
@@ -363,14 +431,14 @@ export async function measureShow(
     const end = Math.max(...scenes.map(scene => scene.start + scene.length));
     for (const scene of only ? scenes.filter(each => only.includes(each.id)) : scenes) {
       const { from, span } = spanOf(scene, seconds, end);
-      const drawn = await page.evaluate(drawFrames, framesOf(from, span, FPS, WARM_UP), grid, wheel ? SQUARE_GRID : 0),
+      const drawn = await page.evaluate(drawFrames, framesOf(from, span, fps, WARM_UP), grid, wheel ? SQUARE_GRID : 0, clock),
         { frames, energy } = drawn;
-      const row = { id: scene.id, ...summarise(frames, FPS, area), energy };
+      const row = { id: scene.id, ...summarise(frames, fps, area), energy };
       if (wheel)
         Object.assign(row, {
-          wheel: summarise(drawn.wheel),
-          graphic: drawn.graphic.length ? summarise(drawn.graphic) : null,
-          stage: summarise(drawn.stage, FPS, area),
+          wheel: summarise(drawn.wheel, fps),
+          graphic: drawn.graphic.length ? summarise(drawn.graphic, fps) : null,
+          stage: summarise(drawn.stage, fps, area),
         });
       rows.push(row);
       const percent = share => `${(share * PERCENT).toFixed(share > 0 && share < 1 / PERCENT ? 1 : 0).padStart(3)} %`;
@@ -408,7 +476,9 @@ export async function measureShow(
 async function main() {
   const parsed = parseArguments(process.argv.slice(2));
   if (!parsed) {
-    console.error('usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT] [--wheel]');
+    console.error(
+      'usage: node lab/motion.mjs <id>... [--seconds N] [--scenes ID,ID] [--shots DIR] [--window WIDTHxHEIGHT] [--density N] [--live FPS] [--wheel]',
+    );
     process.exit(2);
   }
   const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });

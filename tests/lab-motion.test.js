@@ -1,9 +1,10 @@
 // The motion lab's arithmetic: what it reports for frames whose motion and flashes are known.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { correlation, flashingField, framesOf, parseArguments, spanOf, summarise } from '../lab/motion.mjs';
+import { correlation, flashingField, framesOf, measureShow, parseArguments, spanOf, summarise } from '../lab/motion.mjs';
 import { RHYTHMS } from '../src/rhythms/index.js';
 import { createShow } from '../src/show.js';
+import { openBrowser } from './support/browser.js';
 
 const FPS = 30;
 const CELLS = 4;
@@ -12,17 +13,32 @@ const cellFrames = cellAt => [...Array(FPS * 1.5).keys()].map(frame => [cellAt(f
 
 test('the motion lab reads its rhythms and options, and refuses anything else', () => {
   const viewport = { width: 393, height: 852 }; // a phone
-  assert.deepEqual(parseArguments(['coco', 'frevo']), { ids: ['coco', 'frevo'], seconds: 3, scenes: null, shots: null, wheel: false, viewport });
+  assert.deepEqual(parseArguments(['coco', 'frevo']), {
+    ids: ['coco', 'frevo'],
+    seconds: 3,
+    scenes: null,
+    shots: null,
+    density: null,
+    live: null,
+    wheel: false,
+    viewport,
+  });
   assert.deepEqual(parseArguments(['coco', '--seconds', '1.5', '--shots', 'out']), {
     ids: ['coco'],
     seconds: 1.5,
     scenes: null,
     shots: 'out',
+    density: null,
+    live: null,
     wheel: false,
     viewport,
   });
   assert.equal(parseArguments(['coco', '--wheel']).wheel, true);
   assert.deepEqual(parseArguments(['coco', '--scenes', 'intro,fim']).scenes, ['intro', 'fim']);
+  const screen = parseArguments(['coco', '--live', '60', '--density', '3']);
+  assert.deepEqual([screen.live, screen.density], [60, 3]);
+  assert.equal(parseArguments(['coco', '--live']), null); // a screen with no rate
+  assert.equal(parseArguments(['coco', '--density', '0']), null);
   assert.equal(parseArguments(['coco', '--scenes']), null);
   assert.deepEqual(parseArguments(['coco', '--window', '1440x900']).viewport, { width: 1440, height: 900 });
   assert.equal(parseArguments(['coco', '--window', '1440']), null); // a width alone
@@ -205,4 +221,26 @@ test('the summary holds the field when it is given the grid', () => {
       ),
     false,
   );
+});
+
+// #118: the lab drew 30 frames a second through the export's call and never what a screen draws
+test('the live drawing is the page’s own loop, at the rate and the density asked for, and the lab says so', async () => {
+  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
+  try {
+    const lines = [],
+      say = line => lines.push(line),
+      options = { seconds: 1, scenes: ['opening', 'finale'] };
+    // the lab refuses a measurement whose stage is not at the second it asked for
+    const rows = await measureShow(browser, server.url, 'maracatu', { ...options, density: 2, live: 60 }, say);
+    assert.deepEqual(
+      rows.map(row => row.id),
+      options.scenes,
+    );
+    for (const row of rows) assert.ok(row.moving > 0, `${row.id}: the background moves`);
+    assert.match(lines[0], /at 2 device px per CSS px.* 60 frames a second as a screen draws the show live, background canvas 393 px wide/); // half the device's resolution
+    await measureShow(browser, server.url, 'maracatu', { ...options, scenes: ['opening'], density: 2 }, line => lines.push(line));
+    assert.match(lines.at(-3), /30 frames a second as the video export draws them, background canvas 786 px wide/);
+  } finally {
+    await close();
+  }
 });

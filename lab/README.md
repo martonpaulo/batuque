@@ -130,7 +130,10 @@ names. `--wheel` also measures the wheel and the show's own graphics
 ([#82](https://github.com/martonpaulo/batuque/issues/82)): a second line per scene gives the moving
 share and the mean change of the wheel alone and of the graphics alone, each on the ground's colour,
 and the flashes and the worst 10° field of the stage with both drawn over the background. It takes
-about twice the time.
+about twice the time. `--live 60` measures what a screen of 60 frames a second draws for a viewer
+([#118](https://github.com/martonpaulo/batuque/issues/118)): the page's own loop, playing, on clocks
+the lab moves; the echo makes it another picture than the export's 30. `--density` sets the device px
+per CSS px, 2 or 3 on a phone.
 
 ```sh
 node lab/motion.mjs coco                       # one show: about a minute
@@ -140,6 +143,7 @@ node lab/motion.mjs maracatu --seconds 600     # each scene whole and across its
 node lab/motion.mjs maracatu --seconds 600 --scenes martelo,finale  # only these scenes
 node lab/motion.mjs maracatu --window 1440x900 # at a desktop's window, where the stage is larger
 node lab/motion.mjs coco forro brega --wheel   # the wheel and the graphics too
+node lab/motion.mjs maracatu --seconds 600 --live 60 --density 3  # as a phone's screen draws it, for the flash limit
 ```
 
 Measure a background before the owner looks at it, and compare with the run before the change.
