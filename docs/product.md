@@ -155,7 +155,8 @@ The rules every rhythm package in `src/rhythms/` follows.
   where it is calm ([#63](https://github.com/martonpaulo/batuque/issues/63)). The engine gives every
   painter the music's energy and an energy clock, both read from the timeline at the show position
   (`energyOf` and `flowAt` in `src/show.js`), and each painter moves by them in its own way; with
-  reduced motion they move nothing. `node lab/motion.mjs <id>` measures it through the page: how
+  reduced motion they move nothing, but in the coco, which moves the same for everyone
+  ([#82](https://github.com/martonpaulo/batuque/issues/82)). `node lab/motion.mjs <id>` measures it through the page: how
   much of the picture moves in each scene, whether that follows the energy, the flashes and how
   much of a 10° field flashes at once, against the quarter WCAG 2.3.1 allows
   ([`lab/README.md`](../lab/README.md#motion)).

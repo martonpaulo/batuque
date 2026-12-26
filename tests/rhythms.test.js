@@ -259,10 +259,11 @@ test('a frame with no energy and no clock, or in silence, still draws: no shape 
   }
 });
 
+// The coco animates the same for everyone (#82); #78 removes the other shows' reduced-motion path.
 test('with reduced motion, the energy and its clock move nothing', () => {
   motion.matches = true;
   try {
-    for (const rhythm of PAINTED) {
+    for (const rhythm of PAINTED.filter(each => each.id !== 'coco')) {
       const position = middleOf(createShow(rhythm).SCENES.at(-2));
       assert.deepEqual(drawn(rhythm, position, { energy: 0.1, flow: 20 }), drawn(rhythm, position, { energy: 0.9, flow: 31.7 }), rhythm.id);
     }

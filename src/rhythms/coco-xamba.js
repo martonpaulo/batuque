@@ -6,7 +6,7 @@
 // Neither source writes the parts out: the patterns below are this project's reading, kept simple.
 // Choices and reasons: docs/rhythms/coco.md. Its background painter is the section below the imports.
 import { label, marksAt, notation, row, stat, stats } from '../readout-markup.js';
-import { alphaOf, COLORS, REDUCED_MOTION_QUERY } from '../theme.js';
+import { alphaOf, COLORS } from '../theme.js';
 import { hash } from '../util.js';
 import { lilt, recordedChoices, studioFiles, studioSounds, takes } from './studio-kit.js';
 
@@ -19,15 +19,17 @@ import { lilt, recordedChoices, studioFiles, studioSounds, takes } from './studi
 // golpe, the stroke a rufada lands on, the candlelight flaring once. The floor is never still while
 // the roda plays (#63): the dust of the beaten earth drifts outward from the wheel and the flames
 // waver, both on the energy clock, so they quicken as the roda fills, and the light pooled on the
-// floor swells on each beat, further the busier the music is. Nothing turns and nothing
+// floor swells on each beat, further the busier the music is. The smoke of the dust fills the whole
+// floor out to the stage's edges, brighter as the roda fills and while a rufada rolls, so nearly half
+// of the picture moves in every scene, as the maracatu's does outside the wheel (#82). Nothing turns and nothing
 // sparkles: trance is repetition, with tones close together. A ring of wedges turning around the
 // numbered wheel read as a roulette (the owner, 2026-11-28, #27), so no shape here circles the wheel.
 // No orixá imagery (docs/research/pernambuco-rhythms-feeling.md, Coco da Xambá, Avoid).
 // Safety (docs/research/colour-and-visuals.md, rule 6; WCAG 2.3.1): the golpe flares are the only
 // changes of the whole picture, never closer than MIN_FLASH_GAP, so at most three in any second;
-// the swell on the beat changes the size of the pool of light, not its brightness; reduced motion
-// drops the flares, the swell, the haze and the dust and holds every flame and every speck still. Nothing is
-// drawn under the wheel, so its dots keep their contrast. Palette and reasons: docs/rhythms/coco.md.
+// the swell on the beat changes the size of the pool of light, not its brightness; the smoke drifts
+// and brightens over many frames, never at once. The show animates the same for everyone, reduced
+// motion too (the owner, 2026-11-28, #82). Nothing is drawn under the wheel, so its dots keep their contrast. Palette and reasons: docs/rhythms/coco.md.
 
 /** Coco da Xambá, trance and devotion: ground, earth, burgundy, copper and cloth, from section 5. */
 export const COCO_PALETTE = {
@@ -51,7 +53,20 @@ const SWELL = { reach: 0.2, settle: 2 };
 // motion they are dust in the candlelight: each drifts outward from the wheel, crossing `reach` in
 // 1 / `drift` seconds of the energy clock (some up to `drifts` faster), fading in over the first
 // `rise` of its way and out over the last `fall`, so none appears or vanishes at once.
-const GRAIN = { count: 220, from: 1.16, reach: 2, size: 0.7, sizes: 1.1, alpha: 0.2, alphas: 0.35, draws: 4, drift: 0.11, drifts: 0.8, rise: 0.08, fall: 0.3 }; // `draws`: the random values a speck takes
+const GRAIN = {
+  count: 360,
+  from: 1.16,
+  reach: 3.4,
+  size: 0.7,
+  sizes: 1.1,
+  alpha: 0.2,
+  alphas: 0.35,
+  draws: 4,
+  drift: 0.11,
+  drifts: 0.8,
+  rise: 0.08,
+  fall: 0.3,
+}; // `draws`: the random values a speck takes
 // The candles on the floor. Each spot: where it stands, in wheel radii right of and below the wheel's
 // centre, and how tall its flame burns, in the order they are lit as the roda fills. They are set
 // down by hand in three groups at different distances, and one side of the wheel stays dark: lights
@@ -84,12 +99,30 @@ export const CANDLES = {
   lively: 0.6,
   rates: [1.3, 2.7], // both under three a second, so a flame's light never changes faster than that
 };
-// The haze: wide, soft clouds of the same dust, lit from the wheel's side. Each keeps its direction
-// and drifts outward like the specks, in wheel radii; its edge never comes inside CLEAR.
-const HAZE = { count: 18, reach: 1.1, size: 0.14, sizes: 0.2, alpha: 0.16, alphas: 0.14, draws: 4, drift: 0.13, drifts: 0.7, rise: 0.15, fall: 0.4, calm: 0.6 };
+// The haze: soft clouds of the same dust, lit from the wheel's side, over the whole floor. Each keeps
+// its direction and drifts outward like the specks, `reach` wheel radii, out past a phone stage's
+// corners; it widens by `grow` and shows `outer` more on its way, where the vignette darkens it, and
+// `roll` more in a rufada; at no energy it shows `calm` of its strength. Its edge never comes inside CLEAR.
+const HAZE = {
+  count: 360,
+  reach: 4.4,
+  size: 0.12,
+  sizes: 0.18,
+  grow: 1.2,
+  alpha: 0.4,
+  alphas: 0.3,
+  outer: 1,
+  roll: 0.6,
+  draws: 4,
+  drift: 0.22,
+  drifts: 0.6,
+  rise: 0.12,
+  fall: 0.15,
+  calm: 0.65,
+};
 const DRIFT_DRAW = 3; // which of its random values sets a speck's or a cloud's own speed
 const TREMBLE = { window: 0.2, full: 4, gain: 1.2 }; // a rufada makes the flames tremble: strokes in the window for full strength
-const DUST = { life: 1.1, from: CLEAR + 0.02, travel: 0.8, width: 0.45, alpha: 0.4 }; // raised by the pisada, in wheel radii
+const DUST = { life: 1.1, from: CLEAR + 0.02, travel: 1.8, width: 0.7, alpha: 0.4 }; // raised by the pisada, in wheel radii
 export const BLOOM = { life: 0.45, from: CLEAR, to: 2.3, alpha: 0.34, peak: 0.14, halo: 0.25 }; // a golpe's flare: where the earth's burgundy peaks, and how much the halos gain
 export const MIN_FLASH_GAP = 0.34; // seconds between golpe flares: under three a second
 const DUSTING = { low: 'earth', rum: 'burgundy' }; // the drums whose strokes raise dust, and its colour
@@ -109,8 +142,6 @@ const VIGNETTE_STOPS = [
  * `golpe`: the tones of the alfaia's rolls and of their landing.
  */
 export function createCocoPainter({ barSeconds, beatsPerBar, rufada, golpe }) {
-  const reduced = globalThis.matchMedia?.(REDUCED_MOTION_QUERY);
-  const calm = () => Boolean(reduced?.matches);
   const flashes = new Set(); // the start (seconds of the show) of every flare drawn, for the flash limit's test
   const secondsOf = h => h.at * barSeconds;
   const candles = CANDLES.spots.map(([right, down, size], i) => ({ right, down, size, phase: hash(SEEDS.phase + i) * TAU }));
@@ -164,12 +195,11 @@ export function createCocoPainter({ barSeconds, beatsPerBar, rufada, golpe }) {
       { centreX: x, centreY: y, scopeRadius: r } = g;
     const look = key => params.from[key] + (params.to[key] - params.from[key]) * params.mix;
     const now = position * barSeconds,
-      still = calm(),
       energy = frame.energy ?? 0,
       flow = frame.flow ?? 0;
     // the pisada: the floor's light reaches further on each beat and settles before the next
     const beat = position * beatsPerBar,
-      swell = still ? 1 : 1 + SWELL.reach * energy * (1 - (beat - Math.floor(beat))) ** SWELL.settle,
+      swell = 1 + SWELL.reach * energy * (1 - (beat - Math.floor(beat))) ** SWELL.settle,
       lively = 1 - CANDLES.lively + CANDLES.lively * energy;
     ctx.save();
     ctx.globalAlpha = frame.fresh ? 1 : TRAIL_ALPHA;
@@ -179,25 +209,29 @@ export function createCocoPainter({ barSeconds, beatsPerBar, rufada, golpe }) {
 
     // a golpe: the candlelight flares once, then settles
     let flare = 0;
-    if (!still)
-      for (const at of blooms(recent)) {
-        const age = now - at;
-        if (age < 0 || age >= BLOOM.life) continue;
-        flashes.add(at);
-        flare = Math.max(flare, 1 - age / BLOOM.life);
-      }
+    for (const at of blooms(recent)) {
+      const age = now - at;
+      if (age < 0 || age >= BLOOM.life) continue;
+      flashes.add(at);
+      flare = Math.max(flare, 1 - age / BLOOM.life);
+    }
+
+    // a rufada: the strokes of the roll in the last moment, 0 to 1; the flames tremble and the dust rises
+    const roll = Math.min(1, recent.filter(h => h.hit.tone === rufada && ROLLING.has(h.voice) && h.age < TREMBLE.window).length / TREMBLE.full),
+      tremble = 1 + TREMBLE.gain * roll;
 
     // the floor: the burgundy of the earth, the candles' copper light near the wheel, and its grain
-    const pool = still ? 0 : ((Math.sin(flow * TAU * LIGHT.rates[0]) + Math.sin(flow * TAU * LIGHT.rates[1])) / 2) * lively;
+    const pool = ((Math.sin(flow * TAU * LIGHT.rates[0]) + Math.sin(flow * TAU * LIGHT.rates[1])) / 2) * lively;
     softRing(ctx, g, CLEAR, GLOW.outer * swell, GLOW.rise, COCO_PALETTE.burgundy, GLOW.alpha * look('glow') * (1 + GLOW.waver * pool), COCO_PALETTE.ground);
     softRing(ctx, g, CLEAR, LIGHT.outer * swell, LIGHT.rise, COCO_PALETTE.copper, LIGHT.alpha * look('glow') * (1 + LIGHT.waver * pool), COCO_PALETTE.burgundy);
-    for (const cloud of still ? [] : haze) {
+    for (const cloud of haze) {
       const way = (cloud.way + flow * cloud.drift) % 1,
-        ring = (CLEAR + cloud.size + way * HAZE.reach) * r,
-        shown = Math.min(1, way / HAZE.rise, (1 - way) / HAZE.fall) * (HAZE.calm + (1 - HAZE.calm) * energy),
+        size = cloud.size * (1 + HAZE.grow * way),
+        ring = (CLEAR + size + way * HAZE.reach) * r,
+        shown = Math.min(1, way / HAZE.rise, (1 - way) / HAZE.fall) * (1 + HAZE.outer * way + HAZE.roll * roll) * (HAZE.calm + (1 - HAZE.calm) * energy),
         hx = x + Math.cos(cloud.angle) * ring,
         hy = y + Math.sin(cloud.angle) * ring,
-        reach = cloud.size * r;
+        reach = size * r;
       const dust = ctx.createRadialGradient(hx, hy, 0, hx, hy, reach);
       dust.addColorStop(0, alphaOf(COCO_PALETTE.copper, cloud.alpha * shown));
       dust.addColorStop(1, alphaOf(COCO_PALETTE.copper, 0));
@@ -206,35 +240,29 @@ export function createCocoPainter({ barSeconds, beatsPerBar, rufada, golpe }) {
     }
     for (const speck of grain) {
       // denser near the wheel, where the light is; with motion, on its way outward
-      const way = still ? speck.way : (speck.way + flow * speck.drift) % 1,
+      const way = (speck.way + flow * speck.drift) % 1,
         ring = GRAIN.from + way * way * GRAIN.reach,
         shown = Math.min(1, way / GRAIN.rise, (1 - way) / GRAIN.fall);
       disc(ctx, x + Math.cos(speck.angle) * ring * r, y + Math.sin(speck.angle) * ring * r, speck.size * g.dpr, COCO_PALETTE.earth, speck.alpha * shown);
     }
     ctx.globalAlpha = 1;
 
-    if (!still) {
-      // the pisada: each stroke of the low head, and of the rum, raises dust that drifts outward
-      for (const h of recent) {
-        const colour = DUSTING[h.voice];
-        if (!colour || h.hit.tone === rufada || h.age >= DUST.life) continue;
-        const life = 1 - h.age / DUST.life,
-          inner = DUST.from + DUST.travel * (1 - life * life);
-        softRing(ctx, g, inner, inner + DUST.width, 1 / 2, COCO_PALETTE[colour], DUST.alpha * life * Math.min(1, h.hit.velocity));
-      }
-      if (flare) softRing(ctx, g, BLOOM.from, BLOOM.to, BLOOM.peak, COCO_PALETTE.burgundy, BLOOM.alpha * flare, COCO_PALETTE.ground);
+    // the pisada: each stroke of the low head, and of the rum, raises dust that drifts outward
+    for (const h of recent) {
+      const colour = DUSTING[h.voice];
+      if (!colour || h.hit.tone === rufada || h.age >= DUST.life) continue;
+      const life = 1 - h.age / DUST.life,
+        inner = DUST.from + DUST.travel * (1 - life * life);
+      softRing(ctx, g, inner, inner + DUST.width, 1 / 2, COCO_PALETTE[colour], DUST.alpha * life * Math.min(1, h.hit.velocity));
     }
+    if (flare) softRing(ctx, g, BLOOM.from, BLOOM.to, BLOOM.peak, COCO_PALETTE.burgundy, BLOOM.alpha * flare, COCO_PALETTE.ground);
 
     // the candles: `candles` of them lit, the newest fading in; a rufada makes the flames tremble
-    const rolling = recent.filter(h => h.hit.tone === rufada && ROLLING.has(h.voice) && h.age < TREMBLE.window).length,
-      tremble = 1 + TREMBLE.gain * Math.min(1, rolling / TREMBLE.full),
-      lit = look('candles');
+    const lit = look('candles');
     for (let i = 0; i < Math.min(candles.length, Math.ceil(lit)); i++) {
       const candle = candles[i],
         strength = Math.min(1, lit - i),
-        waver = still
-          ? 0
-          : ((Math.sin(flow * TAU * CANDLES.rates[0] + candle.phase) + Math.sin(flow * TAU * CANDLES.rates[1] + candle.phase * 2)) / 2) * tremble * lively,
+        waver = ((Math.sin(flow * TAU * CANDLES.rates[0] + candle.phase) + Math.sin(flow * TAU * CANDLES.rates[1] + candle.phase * 2)) / 2) * tremble * lively,
         cx = x + candle.right * r,
         cy = y + candle.down * r,
         reach = CANDLES.halo * candle.size * r * (1 - CANDLES.breath * Math.min(1, Math.abs(waver))),

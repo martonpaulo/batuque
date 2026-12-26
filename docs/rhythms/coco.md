@@ -93,8 +93,24 @@ test measures the low head's beat-to-beat correlation (pink, not white) and its 
   clock, the flames and the light pooled on the floor waver on it (never faster than three times a
   second), and on each beat the pool of light and the earth's glow reach further, the more the
   busier the roda is. All of it is motion or a slow waver, not a flash. Nothing circles the wheel,
-  the candles keep their places and the colours stay. Reduced motion holds every speck, cloud and
-  flame still.
+  the candles keep their places and the colours stay.
+- **As alive as the maracatu.** The owner found the coco's stage still less animated than the
+  maracatu's ([#82](https://github.com/martonpaulo/batuque/issues/82)). The measure is the share of
+  the picture that moves (`node lab/motion.mjs`, a phone's window, three seconds in the middle of
+  each scene): the maracatu moves in 61 % to 87 %, the coco moved in 12 % to 20 %. The coco draws
+  nothing under the wheel, 23 % of a phone's stage, so its target is 47 % in every scene, the
+  maracatu's calmest scene over the rest of the picture. What moves now, and what drives it: the
+  smoke of the beaten earth, many soft copper clouds that rise at the wheel's edge and drift
+  outward past the stage's corners, widening as they go, on the energy clock, so they quicken as
+  the roda fills; they show more as the energy rises and while the alfaia rolls a rufada; the
+  specks of dust drift out to the edges too; and the dust each stroke of the low head and of the
+  rum raises travels twice as far. Measured after the change: 49 % to 58 % (50 % to 57 % over whole
+  scenes, at a phone's and at a desktop's window), and the change follows the energy with r = 0.90
+  (0.74 before); no cell flashes more than twice in a second. `tests/coco.test.js` keeps a floor of
+  45 % over a shorter window.
+- **The same for everyone.** The show has no reduced-motion variant (the owner, 2026-11-28,
+  [#82](https://github.com/martonpaulo/batuque/issues/82)): every viewer sees the same motion, which
+  stays inside the flash limit.
 - **Nothing circles the wheel.** The first background turned a ring of burgundy and earth wedges
   (the dancers' skirts) around the numbered wheel and threw sparks and rings; the owner saw a
   casino game in it, while the colours were right
@@ -118,7 +134,6 @@ test measures the low head's beat-to-beat correlation (pink, not white) and its 
   takes the machine's own, and the owner's Mac has Reduce Motion on.
 - **Mix.** The whole show rendered offline with the default choices peaks at −0.18 dBFS, with no
   clipping; its RMS is −12.4 dBFS.
-- **Reduced motion** drops the dust and the flares and holds every flame still.
 - **Widgets.** The wheel, the lanes and the readout; no score (the score renderer is written for
   4/4). The Atabaques readout shows the three parts on the 8 steps; the Introdução and the Rufo
   name the rufada.
