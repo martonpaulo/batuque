@@ -241,7 +241,9 @@ What the numbers do not show: whether it grooves. No number here replaces the ow
 
   Measured after the change: 42 % to 51 %, and the change follows the energy with r = 0.96 (0.95
   before). Over whole scenes, at a phone's and at a desktop's window, no 10° field passes the flash
-  limit. `tests/manguebeat.test.js` keeps a floor of 37 % over a shorter window. Every shape is
+  limit. `tests/manguebeat.test.js` keeps a floor of 37 % over a shorter window. Since the shapes fade
+  out before the title and the readout ([#115](https://github.com/martonpaulo/batuque/issues/115)),
+  the first measure reads 39 % to 48 %, with r = 0.95. Every shape is
   dark: no colour of the tide is bright enough for its change to make a flash, so the picture
   changes its shapes, not its brightness.
 - Under the wheel the field is clear: every gradient stop under the wheel keeps the wheel colours at

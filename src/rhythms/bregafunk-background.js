@@ -8,7 +8,8 @@
 // Every viewer sees the same motion (#78).
 // Palette and reasons: docs/rhythms/bregafunk.md.
 import { alphaOf } from '../theme.js';
-import { clipAround, hash, lerp } from '../util.js';
+import { hash, lerp } from '../util.js';
+import { createWordFade } from '../word-fade.js';
 
 export const PALETTE = {
   ground: '#0d0612', // the night
@@ -84,6 +85,7 @@ const SPARK = { life: 0.3, radius: 1.25, size: 2 };
 const angleAt = bar => (bar % 1) * TAU - Math.PI / 2; // where a hit sits on the wheel
 
 export function createBregafunkBackground() {
+  const offWords = createWordFade();
   let emissions = [], // { kind, born, angle }
     lastFlash = -Infinity,
     lastTime = -Infinity,
@@ -158,10 +160,7 @@ export function createBregafunkBackground() {
   const across = lean => Math.max(1 - RINGS.sway, 1 + lean);
 
   function draw(ctx, frame) {
-    const { width, height, centreX: cx, centreY: cy, scopeRadius: r, dpr, position, params, recent, time, step, fresh } = frame;
-    const energy = frame.energy ?? 0,
-      flow = frame.flow ?? 0;
-    ctx.save();
+    const { width, height, centreX: cx, centreY: cy, scopeRadius: r, params, recent, time, step, fresh } = frame;
     ctx.globalAlpha = fresh ? 1 : 1 - Math.exp(-step / TRAIL_SECONDS);
     ctx.fillStyle = PALETTE.ground;
     ctx.fillRect(0, 0, width, height);
@@ -190,10 +189,15 @@ export function createBregafunkBackground() {
       ctx.fillRect(0, 0, width, height);
     }
 
-    // every shape from here on stays off the title and the readout: a ray thrown at 45° ended in
-    // the title's first letter (#87)
-    clipAround(ctx, width, height, frame.words);
+    offWords(ctx, frame, () => shapes(ctx, frame));
+    emissions = emissions.filter(e => time - e.born < Math.max(RAYS.life, GOLD_RING.life));
+  }
 
+  /** What stays off the title and the readout: a ray thrown at 45° ended in the title's first letter (#87). */
+  function shapes(ctx, frame) {
+    const { centreX: cx, centreY: cy, scopeRadius: r, dpr, position, params, time } = frame,
+      energy = frame.energy ?? 0,
+      flow = frame.flow ?? 0;
     lights(ctx, frame, flow, energy);
 
     // the hips: rings that lean wide over beats 1 and 2 and tall over 3 and 4
@@ -259,9 +263,8 @@ export function createBregafunkBackground() {
         ctx.fill();
       }
     }
-    ctx.restore();
-    emissions = emissions.filter(e => time - e.born < Math.max(RAYS.life, GOLD_RING.life));
   }
+
   /** Darken the top and the bottom in the night's own colour. */
   function vignette(ctx, g) {
     const gradient = ctx.createLinearGradient(0, 0, 0, g.height);

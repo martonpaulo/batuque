@@ -1,16 +1,19 @@
 // #87: a background's shapes covered words of the stage: the frevo's sombrinhas and serpentinas the
 // end of the title and the readout's labels, the bregafunk's rays the title's first letter, the
 // manguebeat's cables the readout's rows. Every show's background is drawn for its whole show on a
-// recording canvas, and no bright shape may land in the title's band or the readout's box unless a
-// clip keeps it off them.
+// recording canvas, and no bright shape may stay in the title's band or the readout's box: the picture
+// from before the shape is laid back over it. #115: a shape fades out before a box, never at a straight
+// edge; that is read from the pixels of a real canvas.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import { meterOf } from '../src/music.js';
 import { BREGAFUNK } from '../src/rhythms/bregafunk.js';
 import { FREVO } from '../src/rhythms/frevo.js';
 import { MANGUEBEAT } from '../src/rhythms/manguebeat.js';
 import { MANGUE_PALETTE } from '../src/rhythms/manguebeat-background.js';
 import { createShow } from '../src/show.js';
+import { strengthAt } from '../src/word-fade.js';
+import { openBrowser } from './support/browser.js';
 
 const FPS = 15;
 const BRIGHT = 0.15; // a shape at this alpha or more shows over a letter
@@ -37,18 +40,19 @@ const alphaOf = style => {
   return rgba ? (rgba[1].split(',')[3] === undefined ? 1 : Number(rgba[1].split(',')[3])) : 1;
 };
 
-/** A canvas that records, for each bright stroke or fill, whether it lands on a word with no clip to keep it off. */
+/** A canvas that records each bright stroke or fill on a word, until a copy of the picture from before it is laid back over the word. */
 function recordingCanvas(geometry, words, allowed = () => false) {
   const covered = [];
-  let state = { alpha: 1, fill: '#000', stroke: '#000', dx: 0, dy: 0, clear: false },
-    pending = [],
+  let state = { alpha: 1, fill: '#000', stroke: '#000', dx: 0, dy: 0 },
     points = [];
   const stack = [];
   const add = (x, y) => points.push([x + state.dx, y + state.dy]);
   const check = (style, what) => {
-    if (state.clear || state.alpha * alphaOf(style) < BRIGHT || allowed(style)) return;
-    const hit = words.find(box => points.some(point => inside(box, point)));
-    if (hit) covered.push(`${what} in ${style} at ${points.find(point => inside(hit, point)).map(Math.round)}`);
+    if (state.alpha * alphaOf(style) < BRIGHT || allowed(style)) return;
+    for (const box of words) {
+      const point = points.find(each => inside(box, each));
+      if (point) covered.push({ box, says: `${what} in ${style} at ${point.map(Math.round)}` });
+    }
   };
   const sample = (x, y, rx, ry, rotation, from, to) => {
     for (let k = 0; k <= ARC_SAMPLES; k++) {
@@ -70,20 +74,11 @@ function recordingCanvas(geometry, words, allowed = () => false) {
     },
     beginPath: () => {
       points = [];
-      pending = [];
     },
-    rect: (x, y, width, height) => pending.push({ x, y, width, height }),
-    // a clip that cuts every word's box out of the canvas keeps what follows off the words
-    clip: rule => {
-      if (
-        rule === 'evenodd' &&
-        words.every(box =>
-          pending.some(
-            r => r.x <= box.x && r.y <= box.y && r.x + r.width >= box.x + box.width && r.y + r.height >= box.y + box.height && r.width < geometry.width,
-          ),
-        )
-      )
-        state.clear = true;
+    drawImage: (image, x, y) => {
+      if (image === methods.canvas) return; // the manguebeat's echo of its own picture
+      const whole = ({ box }) => x <= box.x && y <= box.y && x + image.width >= box.x + box.width && y + image.height >= box.y + box.height;
+      for (let k = covered.length - 1; k >= image.copiedAt; k--) if (whole(covered[k])) covered.splice(k, 1);
     },
     moveTo: add,
     lineTo: add,
@@ -117,7 +112,20 @@ function recordingCanvas(geometry, words, allowed = () => false) {
       },
     },
   );
-  return { ctx, covered };
+  /** A canvas a background makes for itself: it remembers how much was covered when the picture was copied to it. */
+  const makeCanvas = () => {
+    const canvas = { width: 0, height: 0, copiedAt: Infinity, getContext: () => pen };
+    const pen = {
+      canvas,
+      createLinearGradient: gradient,
+      fillRect() {},
+      drawImage: () => {
+        canvas.copiedAt = covered.length;
+      },
+    };
+    return canvas;
+  };
+  return { ctx, covered, makeCanvas };
 }
 
 /** Every frame of a show, at FPS, as the stage draws it. */
@@ -149,12 +157,65 @@ function drawShow(rhythm, ctx, geometry) {
   }
 }
 
+afterEach(() => {
+  delete globalThis.document;
+});
+
 for (const rhythm of [FREVO, BREGAFUNK, MANGUEBEAT])
   for (const [size, stage] of Object.entries(STAGES))
     test(`the ${rhythm.id}'s background keeps its shapes off the title and the readout, at a ${size}'s size`, () => {
       const words = [boxOf(stage.head), boxOf(READOUTS[rhythm.id][size])],
         geometry = { ...stage, words };
-      const { ctx, covered } = recordingCanvas(geometry, words, ALLOWED[rhythm.id]);
+      const { ctx, covered, makeCanvas } = recordingCanvas(geometry, words, ALLOWED[rhythm.id]);
+      globalThis.document = { createElement: makeCanvas };
       drawShow(rhythm, ctx, geometry);
-      assert.deepEqual(covered.slice(0, 5), [], `${covered.length} bright shapes drawn over a word`);
+      assert.deepEqual(
+        covered.slice(0, 5).map(({ says }) => says),
+        [],
+        `${covered.length} bright shapes drawn over a word`,
+      );
     });
+
+test('a shape fades to nothing at a word box, with no step on the way', () => {
+  assert.equal(strengthAt(0, 40), 0);
+  assert.equal(strengthAt(-5, 40), 0, 'inside the box');
+  assert.equal(strengthAt(40, 40), 1);
+  assert.equal(strengthAt(90, 40), 1, 'in the open');
+  for (let distance = 1; distance <= 40; distance++) assert.ok(strengthAt(distance, 40) > strengthAt(distance - 1, 40), `${distance} px from the box`);
+});
+
+// #115: white light added over a dark ground, the bregafunk's hardest case, read back from the canvas
+test('on a real canvas the light around a word falls to zero at the box, a little at each pixel', async () => {
+  const { server, browser, close } = await openBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.goto(server.url);
+    const { ground, across, down, inTheBox } = await page.evaluate(async () => {
+      const { createWordFade } = await import('/src/word-fade.js');
+      const ctx = document.createElement('canvas').getContext('2d'),
+        offWords = createWordFade(),
+        box = { x: 100.5, y: 120.25, width: 80, height: 40 }; // a measured box falls between pixels
+      ctx.canvas.width = 300;
+      ctx.canvas.height = 300;
+      ctx.fillStyle = 'rgb(20, 20, 20)';
+      ctx.fillRect(0, 0, 300, 300);
+      offWords(ctx, { words: [box], scopeRadius: 100 }, () => {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgb(200, 200, 200)';
+        ctx.fillRect(0, 0, 300, 300);
+      });
+      const red = (x, y, width, height) => [...ctx.getImageData(x, y, width, height).data].filter((_, i) => i % 4 === 0);
+      return { ground: 20, across: red(0, 140, 101, 1), down: red(140, 0, 1, 121), inTheBox: red(101, 121, 79, 39) };
+    });
+    assert.deepEqual([...new Set(inTheBox)], [ground], 'the ground alone on the word');
+    for (const [name, line] of Object.entries({ across, down })) {
+      assert.equal(line[0], 220, `${name}: the light at full strength in the open`);
+      assert.ok(line.at(-1) <= ground + 1, `${name}: ${line.at(-1)} beside the box`);
+      const steps = line.slice(1).map((value, i) => line[i] - value);
+      assert.ok(Math.min(...steps) >= 0, `${name}: it only falls`);
+      assert.ok(Math.max(...steps) <= 200 / 10, `${name}: a step of ${Math.max(...steps)} from one pixel to the next is an edge`);
+    }
+  } finally {
+    await close();
+  }
+});

@@ -13,7 +13,8 @@
 // comes at most once a bar (2.4 s); it starts outside the wheel, so the wheel keeps its contrast.
 // Every viewer sees the same motion (#78).
 import { alphaOf } from '../theme.js';
-import { clipAround, hash, lerp } from '../util.js';
+import { hash, lerp } from '../util.js';
+import { createWordFade } from '../word-fade.js';
 
 export const MANGUE_PALETTE = {
   ground: '#0b0a07', // the dark of the mud at night
@@ -110,6 +111,7 @@ const isEchoed = h => typeof h.hit.tone === 'string' && h.hit.tone.endsWith('eco
 /** The manguebeat background. `angleOf(step)`: a step's angle on the wheel. */
 export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar, angleOf }) {
   const flashes = new Set(); // when each bright bloom started (seconds of the show), for the flash limit's test
+  const offWords = createWordFade();
 
   /** `heave`: how much further than at rest the mud and the mangrove reach (0 for none); the clear centre keeps its size. */
   function field(ctx, g, mud, heave) {
@@ -289,10 +291,7 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
       beat = position * beatsPerBar;
     // the lines and the grain stay off the title and the readout: the cables ran through the
     // readout's rows (#87); the antenna is the one exception (docs/answered-suspicions.md)
-    const clearOfWords = () => {
-      ctx.save();
-      clipAround(ctx, g.width, g.height, g.words);
-    };
+    const clearOfWords = shapes => offWords(ctx, g, shapes);
     // how fresh the newest repeat of the echo is: each repeat the delay plays, softer as it is, and
     // each note of the clean guitar, which always plays into the echo, renews it
     let echo = 0;
@@ -300,16 +299,13 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
     if (!frame.fresh) {
       const step = frame.step ?? FEEDBACK.frame,
         grow = FEEDBACK.zoom * lerp(FEEDBACK.calm, 1, energy) + FEEDBACK.echoZoom * echo;
-      clearOfWords();
-      repeat(ctx, g, 1 + grow * step, FEEDBACK.turn * step * Math.sin(flow * FEEDBACK.sway * TAU), lerp(FEEDBACK.keep, FEEDBACK.echoKeep, echo));
-      ctx.restore();
+      clearOfWords(() =>
+        repeat(ctx, g, 1 + grow * step, FEEDBACK.turn * step * Math.sin(flow * FEEDBACK.sway * TAU), lerp(FEEDBACK.keep, FEEDBACK.echoKeep, echo)),
+      );
     }
     ctx.fillStyle = alphaOf(MANGUE_PALETTE.ground, frame.fresh ? 1 : TRAIL_ALPHA);
     ctx.fillRect(0, 0, g.width, g.height);
     field(ctx, g, look('mud'), HEAVE.reach * energy * (1 - (beat - Math.floor(beat))) ** HEAVE.settle);
-    clearOfWords();
-    tide(ctx, g, flow, lerp(TIDE.bare, 1, look('mud')) * lerp(TIDE.calm, 1, energy), TIDE.bend * energy + TIDE.echoBend * echo, echo);
-    grain(ctx, g, look('grain'), Math.floor(beat));
     let shake = 0,
       pulse = 0;
     for (const h of recent) {
@@ -317,10 +313,17 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
       if (h.voice === 'sampler') pulse = Math.max(pulse, Math.exp(-h.age / ANTENNA.decay));
     }
     const swing = CABLE.swing * (CABLE.calm + (1 - CABLE.calm) * energy);
-    cables(ctx, g, look('cables'), shake, i => swing * Math.sin((flow * CABLE.swings + hash(i)) * TAU));
-    ctx.restore();
+    clearOfWords(() => {
+      tide(ctx, g, flow, lerp(TIDE.bare, 1, look('mud')) * lerp(TIDE.calm, 1, energy), TIDE.bend * energy + TIDE.echoBend * echo, echo);
+      grain(ctx, g, look('grain'), Math.floor(beat));
+      cables(ctx, g, look('cables'), shake, i => swing * Math.sin((flow * CABLE.swings + hash(i)) * TAU));
+    });
     antenna(ctx, g, pulse);
-    clearOfWords();
+    clearOfWords(() => strokes(ctx, g, recent, look));
+  }
+
+  /** What the hits throw: the echo's rings, the iron rings, the guitar's bloom and the crab's sparks. */
+  function strokes(ctx, g, recent, look) {
     const fury = look('fury');
     for (const h of recent) {
       const echoed = isEchoed(h);
@@ -340,7 +343,6 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
         ctx.fill();
       }
     ctx.globalAlpha = 1;
-    ctx.restore();
   }
 
   /** Darken top and bottom, where the title and the lanes sit, in the mud's own dark. */

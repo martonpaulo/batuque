@@ -56,6 +56,7 @@ const FILES = {
     'score',
     'title',
     'waves',
+    'word-fade',
   ],
   platform: ['export', 'stage-capture'],
   app: ['main'],

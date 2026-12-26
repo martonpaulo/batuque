@@ -7,7 +7,8 @@
 // light trail keeps the frames before it.
 // Safety (docs/research/colour-and-visuals.md, rule 6): no full-screen flash; the beat is carried by
 // motion (the sombrinhas snap forward on each beat), never by a change of brightness.
-import { clipAround, hash, lerp } from '../util.js';
+import { hash, lerp } from '../util.js';
+import { createWordFade } from '../word-fade.js';
 
 export const FREVO_PALETTE = {
   ground: '#0a1230', // night blue
@@ -93,6 +94,8 @@ const SERPENTINA_SEED = 409;
 
 /** The background of the frevo show. `angleOf(step)`: a step's angle on the wheel. */
 export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
+  const offWords = createWordFade();
+
   /** Beats elapsed, each beat's step eased so the motion has an impact point on the beat. */
   function snappedBeats(position, frozenAt) {
     const beats = (frozenAt ?? position) * beatsPerBar,
@@ -186,7 +189,7 @@ export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
   /** `frame`: the canvas geometry plus { position, params, recent, mode, barStart } (src/background.js). */
   function draw(ctx, frame) {
     const g = frame,
-      { position, params, recent } = frame;
+      { params, recent } = frame;
     const look = key => lerp(params.from[key], params.to[key], params.mix);
     ctx.fillStyle = GROUND_ALPHA(TRAIL_ALPHA);
     ctx.fillRect(0, 0, g.width, g.height);
@@ -197,6 +200,13 @@ export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
     halo.addColorStop(1, BLUE_ALPHA(0));
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, g.width, g.height);
+    offWords(ctx, frame, () => shapes(ctx, frame, look));
+  }
+
+  /** What stays off the title and the readout (#87): the serpentinas, the sombrinhas and the brass. */
+  function shapes(ctx, frame, look) {
+    const g = frame,
+      { position, recent } = frame;
     // a cut freezes the sombrinhas where the bar began: the dancers hold their pose
     const held = frame.mode === 'cut',
       beats = snappedBeats(position, held ? frame.barStart : null),
@@ -208,9 +218,6 @@ export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
     const beat = position * beatsPerBar,
       jump = held ? 0 : JUMP.height * energy * (1 - (beat - Math.floor(beat))) ** JUMP.settle,
       spin = flow * SPIN_FLOW;
-    // the sombrinhas, the serpentinas and the brass stay off the title and the readout (#87)
-    ctx.save();
-    clipAround(ctx, g.width, g.height, g.words);
     streamers(ctx, g, flow, energy);
     ring(ctx, g, OUTER, look('outer'), { beats, fury, jitterSeed, jump, spin });
     ring(ctx, g, INNER, look('inner'), { beats, fury, jitterSeed: jitterSeed + SEED_STEP, jump, spin });
@@ -242,7 +249,6 @@ export function createFrevoPainter({ beatsPerBar, stepsPerBar, angleOf }) {
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    ctx.restore();
   }
 
   /** Darken top and bottom, where the title and the lanes sit, in the frevo's own ground colour. */
