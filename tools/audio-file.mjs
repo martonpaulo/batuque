@@ -1,6 +1,7 @@
 // Shared helpers for the sound tools: decode any audio file to mono 44.1 kHz samples with ffmpeg,
-// write a 16-bit mono WAV, find the hits in a recording and estimate a note's pitch.
+// read and write a 16-bit WAV, find the hits in a recording and estimate a note's pitch.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 export const RATE = 44100;
 const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg';
@@ -30,6 +31,42 @@ export function writeWav(file, samples) {
     },
   );
   if (result.status !== 0) throw new Error(`ffmpeg could not write ${file}: ${result.stderr}`);
+}
+
+// RIFF layout (https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/WAVE.html)
+const RIFF_HEADER = 12; // bytes before the first chunk
+const CHUNK_ID = 4; // bytes of a chunk's id; its size follows
+const CHUNK_HEADER = 8; // id and size
+const FMT_CHANNELS = 2; // offsets inside the fmt chunk
+const FMT_RATE = 4;
+const FMT_BITS = 14;
+const PCM_BITS = 16;
+const BYTES_PER_SAMPLE = 2; // 16-bit PCM
+const INT16_SCALE = 32768;
+/** Samples (−1 to 1) and rate of a mono or stereo 16-bit PCM WAV; stereo is read as its left channel. */
+export function readWav(file) {
+  const data = readFileSync(file);
+  let offset = RIFF_HEADER,
+    channels = 1,
+    rate = 0;
+  while (offset < data.length) {
+    const id = data.toString('ascii', offset, offset + CHUNK_ID),
+      size = data.readUInt32LE(offset + CHUNK_ID),
+      body = offset + CHUNK_HEADER;
+    if (id === 'fmt ') {
+      if (data.readUInt16LE(body + FMT_BITS) !== PCM_BITS) throw new Error(`${file}: not 16-bit PCM`);
+      channels = data.readUInt16LE(body + FMT_CHANNELS);
+      rate = data.readUInt32LE(body + FMT_RATE);
+    }
+    if (id === 'data') {
+      const frames = size / (BYTES_PER_SAMPLE * channels),
+        samples = new Float32Array(frames);
+      for (let i = 0; i < frames; i++) samples[i] = data.readInt16LE(body + i * BYTES_PER_SAMPLE * channels) / INT16_SCALE;
+      return { samples, rate };
+    }
+    offset = body + size + (size % 2);
+  }
+  throw new Error(`${file}: no data chunk`);
 }
 
 const FRAME = 512;
@@ -66,6 +103,13 @@ export function onsets(samples, { ratio = ONSET.ratio, floorDb = ONSET.floorDb, 
     for (let i = from; i < to; i++) if (Math.abs(samples[i]) > max * ONSET.startFraction) return Math.max(0, i - ONSET.preRoll);
     return from;
   });
+}
+
+export const STROKE = 0.1; // the share of its peak a struck, picked or blown note reaches at once: the breath, hum or finger before it does not
+/** Where a recording speaks: the index of its first sample over `share` of its peak. */
+export function speaksAt(samples, share = STROKE) {
+  const peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+  return samples.findIndex(value => Math.abs(value) > share * peak);
 }
 
 /** The fundamental (Hz) of a held note from `start`, by the YIN difference function, or 0. */

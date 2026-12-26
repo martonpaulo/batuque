@@ -12,11 +12,14 @@
 //   --hohner:  the unpacked FreePats «Button Accordion HN» sound bank (the forró sanfona's right hand)
 //   --freesound: a folder of Freesound HQ previews named <sound id>.mp3 (the bregafunk's drum hits)
 // Sources and authors: CREDITS.md. Without group names every group is rebuilt.
+//
+// Or: node tools/prepare-takes.mjs --trim <take>…
+//   cuts masters already in sounds/ where they speak, by the same rule, when their sources are not at hand.
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { decode, midiOfHz, midiOfLabel, onsets, pitchOf, RATE, SEMITONES, writeWav } from './audio-file.mjs';
+import { decode, midiOfHz, midiOfLabel, onsets, pitchOf, RATE, readWav, SEMITONES, STROKE, speaksAt, writeWav } from './audio-file.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOUNDS = path.join(ROOT, 'sounds');
@@ -26,9 +29,13 @@ const FADE_SECONDS = 0.03;
 const PRE_ROLL = 0.002;
 const SILENCE = 10 ** (-60 / 20);
 
+const REED = 0.25; // a reed sounds only once the bellows press: its first breath is not the note
+const BOW = 0.05; // a bow swells into its note, and the swell is the sound
+
 // group → its takes. `from`: source root and path; `hit`: which hit of a recording with several
 // (0 = the first); `length`: the longest the take may last, in seconds; `layer`: velocity layer
-// (0 soft … 1 loud); `existing`: a master already in sounds/, listed as it is; `onset`: see cut().
+// (0 soft … 1 loud); `existing`: a master already in sounds/, listed as it is; `onset`: the share of its peak at
+// which an instrument that speaks slowly begins (a stroke's is STROKE; tests/takes.test.js reads the same share).
 const v = (file, layer, extra = {}) => ({ from: `vsco:${file}`, layer, ...extra });
 const lib = (file, extra = {}) => ({ from: `library:${file}`, ...extra });
 const files = (folder, names) => names.map(name => lib(`${folder}/${name}.mp3`));
@@ -112,11 +119,12 @@ export const GROUPS = {
   'sanfona-hohner': {
     pitched: true,
     length: 1.3,
-    onset: 0.25,
+    onset: REED,
     takes: ['B3', 'D4', 'F#4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F#5', 'G5', 'A5', 'B5', 'C6', 'D6', 'E6', 'G6'].map(hohner),
   },
   'sanfona-baixo': {
     pitched: true,
+    onset: REED,
     length: 1.4,
     takes: [
       lib('accordion/accordion-bass-C.mp3', { label: 'C3' }),
@@ -126,6 +134,7 @@ export const GROUPS = {
   },
   'rabeca-arco': {
     pitched: true,
+    onset: BOW,
     length: 2,
     takes: notes(
       'Strings/Solo Violin/Arco Vib',
@@ -385,6 +394,7 @@ export const GROUPS = {
   // the string pad: viola and violin sections with vibrato (VSCO names these an octave low)
   'brega-cordas': {
     pitched: true,
+    onset: BOW,
     length: 1.6,
     takes: [
       ...notes('Strings/Viola Section/susvib', 'ViolaEns_susvib_', ['E2', 'G2', 'B2', 'D3', 'F3'], [['_v2_1', 0.7]], '.wav', 1),
@@ -416,48 +426,73 @@ export const GROUPS = {
   'sala-viva': { length: 1.1, room: true, takes: [lib('reverb-ir/ir-living-room.mp3')] },
 };
 
-/** The samples of one take: from its hit, trimmed of the silence after it, faded and normalised. */
+/** The samples from where `share` of their peak sounds, a moment early and faded in, so nothing clicks. */
+function fromSpeech(samples, share) {
+  const preRoll = Math.round(PRE_ROLL * RATE),
+    from = speaksAt(samples, share) - preRoll;
+  if (from <= 0) return samples;
+  const out = samples.slice(from);
+  for (let i = 0; i < preRoll; i++) out[i] *= i / preRoll;
+  return out;
+}
+
+/** The samples of one take: from where it speaks, trimmed of the silence after it, faded and normalised. */
 function cut(samples, spec, group) {
   const starts = spec.hit === undefined ? [0] : onsets(samples, spec.ratio ? { ratio: spec.ratio } : undefined);
   if (spec.hit !== undefined && spec.hit >= starts.length) throw new Error(`only ${starts.length} hits in ${spec.from}`);
-  const startHit = spec.hit === undefined ? 0 : starts[spec.hit];
-  let from = Math.max(0, group.room ? 0 : startHit - Math.round(PRE_ROLL * RATE));
-  // `onset`: a reed speaks slowly; start the take where it first reaches this share of its peak
-  if (group.onset) {
-    const loudest = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
-    from = Math.max(0, samples.findIndex(value => Math.abs(value) >= loudest * group.onset) - Math.round(PRE_ROLL * RATE));
-  }
-  const nextHit = spec.hit === undefined ? Number.POSITIVE_INFINITY : (starts[spec.hit + 1] ?? Number.POSITIVE_INFINITY);
-  let to = Math.min(samples.length, from + Math.round(group.length * RATE), nextHit - Math.round(PRE_ROLL * RATE));
-  let peak = 0;
-  for (let i = from; i < to; i++) peak = Math.max(peak, Math.abs(samples[i]));
-  while (to > from + 1 && Math.abs(samples[to - 1]) < peak * SILENCE) to--;
-  const out = samples.slice(from, to),
+  const preRoll = Math.round(PRE_ROLL * RATE),
+    hit =
+      spec.hit === undefined ? samples : samples.slice(Math.max(0, starts[spec.hit] - preRoll), (starts[spec.hit + 1] ?? Number.POSITIVE_INFINITY) - preRoll);
+  // a room's response begins with its first sample; everything else begins where it speaks
+  const spoken = group.room ? hit : fromSpeech(hit, group.onset ?? STROKE);
+  const longest = Math.min(spoken.length, Math.round(group.length * RATE));
+  let to = longest,
+    peak = 0;
+  for (let i = 0; i < longest; i++) peak = Math.max(peak, Math.abs(spoken[i]));
+  while (to > 1 && Math.abs(spoken[to - 1]) < peak * SILENCE) to--;
+  const out = spoken.slice(0, to),
     fade = Math.min(out.length, Math.round(FADE_SECONDS * RATE));
   for (let i = 0; i < fade; i++) out[out.length - 1 - i] *= i / fade;
   const scale = PEAK / (peak || 1);
   for (let i = 0; i < out.length; i++) out[i] *= scale;
-  return { out, startHit: startHit - from };
+  return out;
+}
+
+/** The share of its peak at which a master speaks: its group's `onset`, or a stroke's. */
+export const shareOf = file => GROUPS[file.replace(/-\d+$/, '')]?.onset ?? STROKE;
+
+/** Cut masters of sounds/ where they speak. A take that already starts there is left byte for byte as it is. */
+function trim(names) {
+  for (const name of names) {
+    const file = path.join(SOUNDS, `${name}.wav`),
+      { samples } = readWav(file),
+      out = fromSpeech(samples, shareOf(name));
+    if (out !== samples) writeWav(file, out);
+    console.log(`${name}: ${(((samples.length - out.length) / RATE) * 1000).toFixed(1)} ms cut`);
+  }
 }
 
 const HALF_OCTAVE = SEMITONES / 2;
 const CENTS = 100;
+const MISTUNED = 1; // semitones: no instrument of the banks is further from its label
 /** The measured pitch, folded to the labelled octave when the label is known (reeds sound in octaves). */
-function rootOf(samples, startHit, label) {
-  const hz = pitchOf(samples, startHit);
+function rootOf(samples, label) {
+  const hz = pitchOf(samples);
   if (!hz) return label ? midiOfLabel(label) : null; // a note with no clear pitch is left out
   let midi = midiOfHz(hz);
   if (label) {
     const expected = midiOfLabel(label);
     while (midi - expected > HALF_OCTAVE) midi -= SEMITONES;
     while (expected - midi > HALF_OCTAVE) midi += SEMITONES;
+    if (Math.abs(midi - expected) > MISTUNED) return expected; // an overtone was measured, not the note
   }
   return Math.round(midi * CENTS) / CENTS;
 }
 
 async function main() {
-  const args = process.argv.slice(2),
-    roots = {},
+  const args = process.argv.slice(2);
+  if (args[0] === '--trim') return trim(args.slice(1));
+  const roots = {},
     only = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i].startsWith('--')) roots[args[i].slice(2)] = args[++i];
@@ -469,22 +504,19 @@ async function main() {
     if (only.length && !only.includes(id)) continue;
     table[id] = group.takes
       .map((spec, i) => {
-        let samples, startHit, file;
+        let samples, file;
         if (spec.existing) {
           file = spec.existing;
           samples = decode(path.join(SOUNDS, `${file}.wav`));
-          startHit = 0;
         } else {
           const [rootName, rel] = spec.from.split(/:(.*)/s);
           if (!roots[rootName]) throw new Error(`pass --${rootName} <dir> for ${spec.from}`);
-          const cutTake = cut(decode(path.join(roots[rootName], rel)), spec, group);
+          samples = cut(decode(path.join(roots[rootName], rel)), spec, group);
           file = group.takes.length === 1 ? id : `${id}-${i + 1}`;
-          writeWav(path.join(SOUNDS, `${file}.wav`), cutTake.out);
-          samples = cutTake.out;
-          startHit = cutTake.startHit;
+          writeWav(path.join(SOUNDS, `${file}.wav`), samples);
         }
         const take = { file };
-        if (group.pitched) take.root = rootOf(samples, startHit, spec.label);
+        if (group.pitched) take.root = rootOf(samples, spec.label);
         if (take.root === null) {
           console.warn(`${file}: no pitch found, left out`);
           return null;
@@ -503,4 +535,4 @@ async function main() {
   // the module is source: format it as the gate expects
   spawnSync(path.join(ROOT, 'node_modules', '.bin', 'biome'), ['format', '--write', OUT_MODULE], { stdio: 'inherit' });
 }
-await main();
+if (import.meta.main) await main();

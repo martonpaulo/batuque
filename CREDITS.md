@@ -35,7 +35,8 @@ Alfaia patterns: the table at lansdownsoftware.com. Swing measured on a Batuk Na
 ## Coco da Xambá
 
 - Alfaia, caixa, ganzá, agogô and abê reuse the samples above; the second alfaia head is the
-  answer sample played at a higher pitch.
+  answer sample played at a higher pitch. `coco-agbe` and `coco-caxixi` are the maracatu's abê and
+  caxixi (`agbe-maracatu`, `ganza-caxixi`), cut to start on the stroke, for the show's rewrite.
 - Pandeiro, palmas and atabaques are studio takes (below). The coco's own recordings, each one hit
   cut from a Freesound recording, normalised, with a 60 ms fade out:
 

@@ -616,7 +616,7 @@ const STUDIO = {
       ],
       zone: 5,
       maxZone: 5,
-      // the picked notes, and the fingered G2 for the top of the walk (not the fingered D1, below the line)
+      // the picked notes, and the fingered G2 for the top of the walk (the fingered A2 joins them in round two, #94)
       strokes: () => ({ nota: takes('baixo').filter(take => !take.file.endsWith('-11')) }),
       shape: tone => ({ stroke: 'nota', notes: [Number(TONE.exec(tone)[1])], length: lengthOf(tone) * BASS_HOLD }),
     },

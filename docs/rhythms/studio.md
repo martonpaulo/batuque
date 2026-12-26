@@ -25,6 +25,11 @@ seed, so the same position always gives the same audio, live, in a preview and o
 A voice names its strokes; each stroke is a list of recorded takes. A take has a file, a pitch
 (MIDI, measured by `tools/prepare-takes.mjs`) when it is melodic, and a velocity layer.
 
+- **Where a take starts.** A take starts 2 ms before it speaks: where it first passes 10 % of its peak,
+  25 % for a reed and 5 % for a bow, whose swell is its sound (`onset` in `tools/prepare-takes.mjs`).
+  Breath, hum or silence before that would make the instrument late by a time that changes with the
+  take. `tests/takes.test.js` reads every master a show plays, allows 15 ms, twice the lead player's
+  drift, and lists each exception with its reason ([#117](https://github.com/martonpaulo/batuque/issues/117)).
 - **Velocity layers.** A hit plays a take from the layers nearest its velocity. Louder layers are
   brighter recordings; the low-pass filter also opens with velocity, so loudness changes the
   colour, not only the level.
