@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { meterOf } from '../src/music.js';
 import {
   ANSWER,
@@ -31,6 +32,7 @@ import { midiOf } from '../src/rhythms/studio-kit.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
 import { COLORS } from '../src/theme.js';
+import { openBrowser } from './support/browser.js';
 
 const show = createShow(MANGUEBEAT);
 const meter = meterOf(MANGUEBEAT);
@@ -397,6 +399,30 @@ test('under the wheel the background stays dark: the wheel colours keep 3:1, and
   });
   assert.ok(darkest >= 3, `a wheel colour at ${darkest.toFixed(2)}:1`);
   assert.ok(nearest > RADIUS, `a shape drawn ${nearest.toFixed(1)} px from the centre, inside the wheel`);
+});
+
+// #84: the owner found the manguebeat's stage far less alive than the maracatu's, whose calmest
+// scene moves in 62 % of a phone's picture. The manguebeat may draw on 60 % of it at least: nothing
+// under the wheel (21 %), and no shape on the title's band or the readout's box (#87). So its target is
+// 37 % in every scene (62 % of 60 %), measured through the page with the motion lab, as a viewer sees
+// it; half the lab's default window per scene keeps the test short.
+const MOVING_FLOOR = 0.37;
+const SECONDS_PER_SCENE = 1.5;
+test('every scene of the manguebeat moves in more than a third of the picture, inside the flash limit', async () => {
+  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
+  try {
+    const rows = await measureShow(browser, server.url, MANGUEBEAT.id, { seconds: SECONDS_PER_SCENE }, () => {});
+    assert.deepEqual(
+      rows.map(row => row.id),
+      show.SCENES.map(scene => scene.id),
+    );
+    for (const row of rows) {
+      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
+      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
+    }
+  } finally {
+    await close();
+  }
 });
 
 // ---------- its own graphics: the bass tablature on the neck and the echo's copies (#56) ----------

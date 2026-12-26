@@ -5,7 +5,9 @@
 // sampler, and, in the dub, the echoes as rings that step outward. The mud is never still (#63): the
 // tide creeps out from the wheel as slow rings on the energy clock, the cables swing all the time,
 // wider the busier the band is, and the mud field heaves outward in one heavy step a beat, further
-// with the music's energy. The palette is the manguebeat
+// with the music's energy. It is psychedelic (#84): the tide is a tunnel of bent rings in shifting
+// colours, and each frame lays the one before over itself a little larger, so the picture repeats
+// outward, most while the echo repeats. The palette is the manguebeat
 // row of docs/research/colour-and-visuals.md: dark field, mud, rust, mangrove green, pale signal.
 // Safety (WCAG 2.3.1): the one bright emission, a pale bloom on the guitar's first chord of a bar,
 // comes at most once a bar (2.4 s); it starts outside the wheel, so the wheel keeps its contrast.
@@ -22,6 +24,8 @@ export const MANGUE_PALETTE = {
   iron: '#8a8780', // concrete and iron
   cable: '#5c5a52',
   crab: '#e0703a', // the crab's orange, only on accents
+  tide: '#2f5a63', // the tide water at night, deep under the echo's own colour on the wheel
+  wetRust: '#6b3a2a', // rust under water
 };
 
 const TAU = Math.PI * 2;
@@ -34,10 +38,48 @@ const ACCENT = 0.95; // a stroke at or above this velocity is an accent
 const FIELD = { clear: 1.06, mud: 1.7, mangrove: 2.7, reach: 3.6, mudAlpha: 0.55, mangroveAlpha: 0.4 };
 // The heave: on each beat the field reaches this much further at full energy, then sinks back (`settle`: the easing's power).
 const HEAVE = { reach: 0.16, settle: 2 };
-// The tide: `count` soft rings of mangrove green that creep from the wheel's edge over `reach` wheel radii in
-// 1 / `rate` seconds of the energy clock, uneven as the iron rings are; they show `calm` of their
-// strength in silence and all of it at full energy, and `bare` of it where the scene shows no mud.
-const TIDE = { count: 4, from: 1.1, reach: 1.5, rate: 0.16, width: 7, alpha: 0.45, calm: 0.7, bare: 0.5, points: 48, jag: 0.03, seed: 739 };
+// The tide (#84): a tunnel of `count` bent rings that come from the wheel's edge and travel `reach`
+// wheel radii in 1 / `rate` seconds of the energy clock, spaced up to `uneven` of a gap apart. They
+// show `calm` of their strength in silence and all of it at full energy, and `bare` of it where the
+// scene shows no mud. A wave comes to full strength in its first `rise` of the way and fades over its
+// last `fall`; it widens by `widen` and shows `outer` more on its way out, where the vignette darkens
+// it, never more than `most`. Each wave has its own colour of TIDE_COLOURS, width and edge (`jag`).
+// It bends in `lobes` lobes, `bend` of its radius at full energy and `echoBend` more while the echo
+// repeats, the lobes turning `spin` turns a second of the energy clock. While the echo repeats, each
+// wave shows again `ghost` wheel radii further out, `ghostAlpha` as strong at the echo's freshest.
+const TIDE = {
+  count: 30,
+  from: 1.1,
+  reach: 4.2,
+  rate: 0.28,
+  uneven: 0.8,
+  rise: 0.05,
+  fall: 0.3,
+  width: 4,
+  widen: 3,
+  alpha: 0.45,
+  outer: 3,
+  most: 0.9,
+  calm: 0.7,
+  bare: 0.5,
+  points: 64,
+  jag: 0.03,
+  seed: 739,
+  lobes: 5,
+  bend: 0.07,
+  echoBend: 0.1,
+  spin: 0.05,
+  ghost: 0.25,
+  ghostAlpha: 0.8,
+};
+const TIDE_COLOURS = [MANGUE_PALETTE.mangrove, MANGUE_PALETTE.tide, MANGUE_PALETTE.mud, MANGUE_PALETTE.wetRust];
+// The picture's own echo (#84): each frame lays the frame before over itself, a little larger and
+// turned, `keep` of it, so every shape repeats outward from the wheel as a tunnel. It grows `zoom` a
+// second at full energy (`calm` of it in silence) and `echoZoom` more while the dub's echo repeats, when
+// `echoKeep` of it stays, so the repeats of the sound are repeats of the picture; it turns back and forth,
+// `turn` radians a second at most, one sway in 1 / `sway` seconds of the energy clock. `decay`: how fast
+// a repeat of the echo fades from the picture, in seconds; `frame`: the step assumed when the frame gives none.
+const FEEDBACK = { zoom: 0.35, calm: 0.35, echoZoom: 0.6, keep: 0.6, echoKeep: 0.9, turn: 0.25, sway: 0.11, decay: 0.4, frame: 1 / 30 };
 // The grain: small squares of mud, mangrove, concrete and rust, reseeded on each beat.
 const GRAIN = { count: 220, from: 1.12, reach: 3.4, size: [2, 5], alpha: 0.5, rust: 0.06 };
 const GRAIN_COLOURS = [MANGUE_PALETTE.mud, MANGUE_PALETTE.mangrove, MANGUE_PALETTE.iron, MANGUE_PALETTE.cable];
@@ -58,9 +100,12 @@ const VIGNETTE_STOPS = [
   [0.12, 0.45],
   [0.26, 0],
   [0.52, 0],
-  [0.66, 0.82],
-  [1, 0.95],
+  [0.66, 0.7],
+  [1, 0.8],
 ];
+
+/** Whether a heard mark is a repeat of the echo, which the parts write with an `eco` tone. */
+const isEchoed = h => typeof h.hit.tone === 'string' && h.hit.tone.endsWith('eco');
 
 /** The manguebeat background. `angleOf(step)`: a step's angle on the wheel. */
 export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar, angleOf }) {
@@ -96,26 +141,56 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
     ctx.globalAlpha = 1;
   }
 
-  /** The tide: slow, uneven rings of mangrove green creeping out from the wheel at `flow`, `strength` of them showing. */
-  function tide(ctx, g, flow, strength) {
-    ctx.strokeStyle = MANGUE_PALETTE.mangrove;
-    ctx.lineWidth = TIDE.width * g.dpr;
+  /**
+   * The tide: slow, uneven rings creeping out from the wheel at `flow`, `strength` of them showing;
+   * each wave takes its own colour and bends by `bend` of its radius. While the dub's echo repeats,
+   * `echo` of each wave shows again a little further out, as the delay repeats a stroke.
+   */
+  function tide(ctx, g, flow, strength, bend, echo) {
     for (let i = 0; i < TIDE.count; i++) {
-      const turns = i / TIDE.count + flow * TIDE.rate,
+      // the waves are spaced unevenly, and each has its own edge, colour and width, so the tide never
+      // repeats itself as a regular pattern
+      const turns = (i + hash(TIDE.seed - i) * TIDE.uneven) / TIDE.count + flow * TIDE.rate,
         way = turns % 1,
-        radius = g.scopeRadius * (TIDE.from + way * TIDE.reach),
-        seed = TIDE.seed + (i + Math.floor(turns) * TIDE.count) * SEED_STEP; // each wave has its own edge
-      ctx.globalAlpha = TIDE.alpha * strength * Math.sin(Math.PI * way);
-      ctx.beginPath();
-      for (let k = 0; k <= TIDE.points; k++) {
-        const a = (k / TIDE.points) * TAU,
-          rr = radius * (1 + (hash(seed + (k % TIDE.points)) - 1 / 2) * TIDE.jag);
-        if (k) ctx.lineTo(g.centreX + Math.cos(a) * rr, g.centreY + Math.sin(a) * rr);
-        else ctx.moveTo(g.centreX + Math.cos(a) * rr, g.centreY + Math.sin(a) * rr);
+        wave = i + Math.floor(turns) * TIDE.count,
+        seed = TIDE.seed + wave * SEED_STEP,
+        spin = (flow * TIDE.spin + hash(seed)) * TAU,
+        alpha = Math.min(TIDE.most, TIDE.alpha * strength * (1 + TIDE.outer * way)) * Math.min(1, way / TIDE.rise, (1 - way) / TIDE.fall);
+      ctx.strokeStyle = TIDE_COLOURS[Math.floor(hash(seed + 1) * TIDE_COLOURS.length)];
+      ctx.lineWidth = TIDE.width * (1 + TIDE.widen * way) * (1 + hash(seed + 2)) * g.dpr;
+      for (const [further, shown] of [
+        [0, 1],
+        [TIDE.ghost, TIDE.ghostAlpha * echo],
+      ]) {
+        if (!shown) continue;
+        const radius = g.scopeRadius * (TIDE.from + way * TIDE.reach + further);
+        ctx.globalAlpha = alpha * shown;
+        ctx.beginPath();
+        for (let k = 0; k <= TIDE.points; k++) {
+          const a = (k / TIDE.points) * TAU,
+            // the bend grows with the way out, so the ring is born round at the wheel's edge
+            rr = radius * (1 + (hash(seed + (k % TIDE.points)) - 1 / 2) * TIDE.jag + bend * way * Math.sin(TIDE.lobes * a + spin));
+          if (k) ctx.lineTo(g.centreX + Math.cos(a) * rr, g.centreY + Math.sin(a) * rr);
+          else ctx.moveTo(g.centreX + Math.cos(a) * rr, g.centreY + Math.sin(a) * rr);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
     }
     ctx.globalAlpha = 1;
+  }
+
+  /**
+   * The picture's echo: the frame before, laid over itself larger by `zoom`, turned by `turn` radians,
+   * `keep` of it. Growing from the wheel's centre, it carries nothing into the clear field under the
+   * wheel. The caller saves the context before and restores it after.
+   */
+  function repeat(ctx, g, zoom, turn, keep) {
+    ctx.globalAlpha = keep;
+    ctx.translate(g.centreX, g.centreY);
+    ctx.rotate(turn);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-g.centreX, -g.centreY);
+    ctx.drawImage(ctx.canvas, 0, 0);
   }
 
   /** An iron ring thrown by one stroke: it steps outward, a jagged circle, heavier on an accent. */
@@ -209,20 +284,31 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
     const g = frame,
       { position, params, recent } = frame;
     const look = key => lerp(params.from[key], params.to[key], params.mix);
-    ctx.fillStyle = alphaOf(MANGUE_PALETTE.ground, frame.fresh ? 1 : TRAIL_ALPHA);
-    ctx.fillRect(0, 0, g.width, g.height);
     const energy = frame.energy ?? 0,
       flow = frame.flow ?? 0,
       beat = position * beatsPerBar;
-    field(ctx, g, look('mud'), HEAVE.reach * energy * (1 - (beat - Math.floor(beat))) ** HEAVE.settle);
     // the lines and the grain stay off the title and the readout: the cables ran through the
     // readout's rows (#87); the antenna is the one exception (docs/answered-suspicions.md)
     const clearOfWords = () => {
       ctx.save();
       clipAround(ctx, g.width, g.height, g.words);
     };
+    // how fresh the newest repeat of the echo is: each repeat the delay plays, softer as it is, and
+    // each note of the clean guitar, which always plays into the echo, renews it
+    let echo = 0;
+    for (const h of recent) if (isEchoed(h) || h.voice === 'eco') echo = Math.max(echo, Math.exp(-h.age / FEEDBACK.decay));
+    if (!frame.fresh) {
+      const step = frame.step ?? FEEDBACK.frame,
+        grow = FEEDBACK.zoom * lerp(FEEDBACK.calm, 1, energy) + FEEDBACK.echoZoom * echo;
+      clearOfWords();
+      repeat(ctx, g, 1 + grow * step, FEEDBACK.turn * step * Math.sin(flow * FEEDBACK.sway * TAU), lerp(FEEDBACK.keep, FEEDBACK.echoKeep, echo));
+      ctx.restore();
+    }
+    ctx.fillStyle = alphaOf(MANGUE_PALETTE.ground, frame.fresh ? 1 : TRAIL_ALPHA);
+    ctx.fillRect(0, 0, g.width, g.height);
+    field(ctx, g, look('mud'), HEAVE.reach * energy * (1 - (beat - Math.floor(beat))) ** HEAVE.settle);
     clearOfWords();
-    tide(ctx, g, flow, lerp(TIDE.bare, 1, look('mud')) * lerp(TIDE.calm, 1, energy));
+    tide(ctx, g, flow, lerp(TIDE.bare, 1, look('mud')) * lerp(TIDE.calm, 1, energy), TIDE.bend * energy + TIDE.echoBend * echo, echo);
     grain(ctx, g, look('grain'), Math.floor(beat));
     let shake = 0,
       pulse = 0;
@@ -237,10 +323,10 @@ export function createManguebeatPainter({ beatsPerBar, beatSeconds, stepsPerBar,
     clearOfWords();
     const fury = look('fury');
     for (const h of recent) {
-      const echo = typeof h.hit.tone === 'string' && h.hit.tone.endsWith('eco');
-      if (echo && h.age < ECHO.life) echoRing(ctx, g, h);
-      else if (!echo && h.voice === 'main' && h.age < RING.life) ironRing(ctx, g, h, fury);
-      else if (!echo && h.voice === 'guitarra' && h.hit.step === 0 && h.hit.velocity >= ACCENT && h.age < BLOOM.life && look('flash') > 0) bloom(ctx, g, h);
+      const echoed = isEchoed(h);
+      if (echoed && h.age < ECHO.life) echoRing(ctx, g, h);
+      else if (!echoed && h.voice === 'main' && h.age < RING.life) ironRing(ctx, g, h, fury);
+      else if (!echoed && h.voice === 'guitarra' && h.hit.step === 0 && h.hit.velocity >= ACCENT && h.age < BLOOM.life && look('flash') > 0) bloom(ctx, g, h);
     }
     ctx.globalAlpha = 1;
     // the crab's orange: a spark at the hit's angle for each accent of the main hand

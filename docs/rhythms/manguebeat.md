@@ -217,6 +217,33 @@ What the numbers do not show: whether it grooves. No number here replaces the ow
   slow, uneven rings of mangrove green on the energy clock; the cables swing all the time, wider
   the busier the band is; and the field heaves outward in one heavy step a beat. It keeps
   the stage's [one motion for everyone](../product.md#rhythm-shows).
+- **As alive as the maracatu, and psychedelic** ([#84](https://github.com/martonpaulo/batuque/issues/84)).
+  The owner found the stage far less animated than the maracatu's. The measure is the share of the
+  picture that moves (`node lab/motion.mjs`, a phone's window, three seconds in the middle of each
+  scene): the maracatu moves in 62 % to 87 %, the manguebeat moved in 9 % to 25 %. The manguebeat
+  may draw on 60 % of a phone's picture at least: nothing under the wheel (21 %) and no shape on the
+  title's band or the readout's box (#87, 15 % to 19 %). So its target is 37 % in every scene, the
+  maracatu's calmest scene over that area. What moves now, and what drives it:
+  - **The tide** is a tunnel of thirty bent rings that come out of the wheel's edge and roll out
+    past the stage's corners on the energy clock, so they run fast when the band is full and slow
+    in the introduction and the end. Each ring has its own place, width and colour (mangrove, the
+    tide water at night, mud and wet rust), so the colours shift as the rings travel and never make
+    a regular pattern. The rings bend in five slow lobes that turn, more as the energy rises; they
+    widen and show more on their way out, where the vignette darkens them.
+  - **The picture's own echo.** Each frame lays the frame before over itself, a little larger and
+    turned back and forth, so every iron ring, cable and grain repeats outward as a tunnel. While
+    the echo repeats (each repeat of the delay, and each note of the clean guitar, which always
+    plays into it), the picture grows faster and keeps more of itself, the rings bend more and each
+    ring shows a second time a little further out: in the Dub, the sound's repeats are repeats of
+    the picture.
+  - **The vignette** at the bottom lets more of the stage through (0.7 to 0.8 of the ground, from
+    0.82 to 0.95), so the tide shows under the readout and the lanes; every lane colour keeps 3:1.
+
+  Measured after the change: 42 % to 51 %, and the change follows the energy with r = 0.96 (0.95
+  before). Over whole scenes, at a phone's and at a desktop's window, no 10° field passes the flash
+  limit. `tests/manguebeat.test.js` keeps a floor of 37 % over a shorter window. Every shape is
+  dark: no colour of the tide is bright enough for its change to make a flash, so the picture
+  changes its shapes, not its brightness.
 - Under the wheel the field is clear: every gradient stop under the wheel keeps the wheel colours at
   3:1 and every shape is born outside it (`tests/manguebeat.test.js`).
 - Flash safety: the one bright emission is a pale ring of light on the guitar's first chord of a
