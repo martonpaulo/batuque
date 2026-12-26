@@ -232,3 +232,16 @@ test('the built site has the privacy page, the 404 page and security.txt, from p
     rmSync(parent, { recursive: true, force: true });
   }
 });
+
+// #102: the privacy page is reachable from every page of the show, not only by typing its address.
+test('the home page and every rhythm page link to the privacy page', () => {
+  const parent = mkdtempSync(path.join(os.tmpdir(), 'baque-site-'));
+  const out = path.join(parent, 'site');
+  try {
+    buildSite(out);
+    for (const file of ['index.html', ...ROUTES.map(routeFile)])
+      assert.match(readFileSync(path.join(out, file), 'utf8'), /<a href="\/privacy\/">privacidade<\/a>/, file);
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+});
