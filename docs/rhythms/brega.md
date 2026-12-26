@@ -202,8 +202,36 @@ Tried and measured on the chorus, not kept:
   dust fall through the cold light on the energy clock, more of them as the band fills; the halo
   breathes deeper; and the rings never vanish, they only fade in the quiet scenes. As the whole stage,
   it has [one motion for everyone](../product.md#rhythm-shows).
+- **A bar late at night** ([#85](https://github.com/martonpaulo/batuque/issues/85)). The owner
+  found the brega's stage still beside the maracatu's and asked for a slightly drunk night in a
+  bar: a gentle sway, a blur, warm lights. The measure is the share of the picture that moves
+  (`node lab/motion.mjs`, a phone's window, three seconds in the middle of each scene): the
+  maracatu moves in 61 % to 87 %, the brega moved in 7 % to 12 %, and its change followed the
+  energy with r = 0.53. The brega draws nothing under the wheel, nearly a quarter of a phone's
+  stage, so its target is 47 % in every scene, the maracatu's calmest scene over the rest of the
+  picture, as for the coco. What moves now, and what drives it:
+  - **The lights of the bar**, many small out-of-focus discs in the horns' low amber, the rose and
+    the pale light, leave the wheel's edge and drift out to every part of the stage on the energy
+    clock, so they quicken as the band fills; more of them glow as the energy rises, and all of
+    them swell on each bar's new chord and fade through the bar.
+  - **The blur** breathes with the four-bar phrase, the lights widening and softening, by as much
+    as the energy; when the band thins, as in the breque, they come into focus.
+  - **The sway**: the lights and the dust turn round the wheel one way in the first half of each
+    bar and back in the second, wider as the band fills, as a slightly drunk listener sees the
+    room. The halo, the rings and the wheel stay centred.
+  - The lower vignette, under the readout and the lanes, darkens 74 % to 90 % of the picture
+    (82 % to 95 % before), so the lights show faintly behind them.
+
+  Measured after the change: 50 % to 58 % (53 % to 55 % over whole scenes, at a phone's and at a
+  desktop's window),
+  and the change follows the energy with r = 0.66 (0.53 before); no cell flashes more than three
+  times in a second and no 10° field flashes. `tests/brega.test.js` keeps a floor of 45 % over a
+  shorter window. The lights are drawn from a few cached sprites: a gradient per light and frame
+  made the frame three times slower. The wheel and the chord chart do not sway: the readout, the
+  chart and the lanes are read while they play.
 - Flash safety: the bloom is the only bright change, six in the show, at least four bars apart
-  (one per 7 s at most, far under WCAG 2.3.1's three per second). Nothing is drawn under the
+  (one per 7 s at most, far under WCAG 2.3.1's three per second); the lights glide and swell
+  slowly. Nothing is drawn under the
   wheel but the ground. No red passes R/(R+G+B) 0.8.
 
 - **Graphics of its own** ([#49](https://github.com/martonpaulo/batuque/issues/49),

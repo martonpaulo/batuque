@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { FIELD_LIMIT, measureShow } from '../lab/motion.mjs';
 import { CAP_HEIGHT, lightOf, room } from '../src/graphics.js';
 import { meterOf } from '../src/music.js';
 import { ACCENT_BARS, BEAT, BREGA, BREGA_LINES, COMP, chordSymbolAt, HEARTBEAT, parseBar, THEME, thirdBelow } from '../src/rhythms/brega.js';
@@ -13,6 +14,7 @@ import { midiOf } from '../src/rhythms/studio-kit.js';
 import { createShow } from '../src/show.js';
 import { planStudio } from '../src/studio.js';
 import { COLORS } from '../src/theme.js';
+import { openBrowser } from './support/browser.js';
 
 const show = createShow(BREGA);
 const meter = meterOf(BREGA);
@@ -321,9 +323,11 @@ test('under the wheel the background keeps the ground: every wheel colour stays 
   let darkest = Infinity,
     innermost = Infinity;
   const record = {
-    createRadialGradient: (_x0, _y0, r0, _x1, _y1, r1) => ({
+    // a stop's ring comes no nearer the wheel's centre than |distance - radius| (#85: the lights are
+    // gradients round their own centres, out on the stage)
+    createRadialGradient: (x0, y0, r0, _x1, _y1, r1) => ({
       addColorStop: (offset, colour) => {
-        if (r0 + offset * (r1 - r0) > 120) return;
+        if (Math.abs(Math.hypot(x0 - 200, y0 - 330) - (r0 + offset * (r1 - r0))) > 120) return;
         const [r, g, b, a] = colour.match(/[\d.]+/g).map(Number);
         const under = [r, g, b].map((c, i) => c * a + ground[i] * (1 - a));
         for (const { color } of Object.values(BREGA.voices)) darkest = Math.min(darkest, contrast(rgb(color), under));
@@ -338,7 +342,54 @@ test('under the wheel the background keeps the ground: every wheel colour stays 
   };
   const { RADIUS } = paintShow(record);
   assert.ok(darkest >= 3, `a wheel colour at ${darkest.toFixed(2)}:1`);
-  assert.ok(innermost > RADIUS, 'rings, petals and blooms stay outside the wheel');
+  assert.ok(innermost > RADIUS, 'rings, petals, blooms and lights stay outside the wheel');
+});
+
+test('in the page the lights are drawn from sprites, at the same places: none reaches under the wheel', () => {
+  let drawn = 0,
+    innermost = Infinity;
+  const saved = globalThis.OffscreenCanvas;
+  globalThis.OffscreenCanvas = class {
+    getContext() {
+      return new Proxy({}, { get: (_target, key) => (key.startsWith('create') ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
+    }
+  };
+  try {
+    const { RADIUS } = paintShow({
+      drawImage: (_image, x, y, width) => {
+        drawn++;
+        innermost = Math.min(innermost, Math.hypot(x + width / 2 - 200, y + width / 2 - 330) - width / 2);
+      },
+    });
+    assert.ok(drawn > 0, 'the lights are drawn');
+    assert.ok(innermost > RADIUS, `a light reaches ${(RADIUS - innermost).toFixed(1)} px under the wheel`);
+  } finally {
+    globalThis.OffscreenCanvas = saved;
+  }
+});
+
+// #85: the owner found the brega's stage still beside the maracatu's, whose calmest scene moves in
+// 61 % of the picture. The brega draws nothing under the wheel, nearly a quarter of a phone's stage, so
+// its target is 47 % in every scene (61 % of the rest); measured through the page with the motion lab,
+// as a viewer sees it. Half the lab's default window per scene keeps the test short, hence the small
+// margin under the target.
+const MOVING_FLOOR = 0.45;
+const SECONDS_PER_SCENE = 1.5;
+test('every scene of the brega moves in nearly half of the picture, inside the flash limit', async () => {
+  const { server, browser, close } = await openBrowser({ protocolTimeout: 0 });
+  try {
+    const rows = await measureShow(browser, server.url, BREGA.id, { seconds: SECONDS_PER_SCENE }, () => {});
+    assert.deepEqual(
+      rows.map(row => row.id),
+      show.SCENES.map(scene => scene.id),
+    );
+    for (const row of rows) {
+      assert.ok(row.moving >= MOVING_FLOOR, `${row.id}: ${(row.moving * 100).toFixed(0)} % of the picture moves`);
+      assert.ok(row.field.share <= FIELD_LIMIT, `${row.id}: ${(row.field.share * 100).toFixed(0)} % of a 10° field flashes`);
+    }
+  } finally {
+    await close();
+  }
 });
 
 // Found by the desktop page test: the vinheta's roll read a melodic line the horns do not have.
