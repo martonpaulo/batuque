@@ -378,9 +378,9 @@ Read with the same tools before and after (`node lab/render.mjs out/show.wav man
 | Fact                             | Before           | After            | The four references  |
 | :------------------------------- | :--------------- | :--------------- | :------------------- |
 | 20 to 60 Hz                      | -8.6 dB          | -10.3 dB         | -11.9 to -9.3 dB     |
-| 60 to 120 Hz                     | -2.3 dB          | -4.1 dB          | -5.9 to -4.0 dB      |
-| 500 Hz to 1 kHz                  | -16.7 dB         | -13.8 dB         | -15.2 to -8.4 dB     |
-| 1 to 2 kHz                       | -17.8 dB         | -14.0 dB         | -15.5 to -10.0 dB    |
+| 60 to 120 Hz                     | -2.3 dB          | -4.2 dB          | -5.9 to -4.0 dB      |
+| 500 Hz to 1 kHz                  | -16.7 dB         | -13.9 dB         | -15.2 to -8.4 dB     |
+| 1 to 2 kHz                       | -17.8 dB         | -14.2 dB         | -15.5 to -10.0 dB    |
 | 2 to 4 kHz                       | -19.9 dB         | -14.5 dB         | -14.8 to -10.3 dB    |
 | Percussive share, whole show     | 0.16             | 0.26             | 0.22 to 0.27         |
 | Percussive share, by section     | 0.15, 0.15, 0.17 | 0.26, 0.19, 0.28 | 0.22 to 0.27         |
