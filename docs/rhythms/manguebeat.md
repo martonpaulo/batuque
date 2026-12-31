@@ -134,7 +134,7 @@ and a small room (`sala-pequena`). Sources are in [`CREDITS.md`](../../CREDITS.m
 | caixa          | the recorded `caixa` group, all five layers, two takes each, double-tracked                                                            | VSCO 2 CE, VCSL                 |
 | ganzá          | small shaker, two forward and two back strokes; the repository's rice ganzá                                                            | VCSL, the repository            |
 | baixo          | the recorded `baixo` group: the seven notes of the lines and a fingered low E                                                          | the repository (Freesound)      |
-| guitarra       | distorted power chords: three E5 takes, G5, D5, C5 palm-muted; E5 and G5 held, also cut short as stabs; double-tracked, left and right | Freesound, sound-library branch |
+| guitarra       | distorted power chords: three E5 takes, G5, D5, C5 palm-muted; E5 and G5 held, also cut short as stabs; double-tracked, left and right | Freesound, `cloud/sound-library/` |
 | guitarra (eco) | the clean Stratocaster notes the brega played first, through a drive, a chorus and the echo                                            | Freesound                       |
 | sampler        | a worn record's noise, two takes of 1.2 s, twice a bar                                                                                 | synthesized, seeded             |
 

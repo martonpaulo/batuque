@@ -16,7 +16,6 @@
 - Development language: English. One exception the owner set ([#38](https://github.com/martonpaulo/baque-virado/issues/38)): `README.md` is in Brazilian Portuguese, for readers who do not program.
 - Product copy: Brazilian Portuguese only; dynamic copy lives in `src/copy.js` and, for a rhythm's own words, in its package under `src/rhythms/`; static copy in `index.html`; no localization.
 - Branch policy: work directly on `main`; a branch only when the owner asks.
-- Published branch: `sound-library`. It keeps the sound library, so no cleanup deletes it.
 - Commit policy: the agent commits each verified change, signed, Conventional Commits.
 - Push policy: automatic: push to `main` after the local `pnpm validate` passes. A cloud session pushes `main` too, only for a `runs: cloud` issue whose gates all ran there (the owner's choice, 2026-11-13: «continuar o trabalho em nuvem e terminar tudo por lá»).
 - Cloud hand-off: on (owner, 2026-11-28): a cloud session also delivers the `[cloud]` Tasks of a split issue, on `cloud/<issue>` when it cannot push `main`.
@@ -193,6 +192,6 @@ Lead with the outcome, in the output shape, and include:
   frames before it (`docs/product.md`, Constraints).
 - Each rhythm is one package in `src/rhythms/` (the engine reads it; nothing else names its voices, patterns or scenes); each has its path `/<id>/`, and `/<id>` answers 301 to it (`ROUTES` in `src/rhythms/index.js`; `tools/build-site.mjs` writes one `<id>/index.html` per path at deploy time, and a rhythm with no package yet gets a page saying its show is being prepared), `?ritmo=<id>` redirects to it, and the selector, at the bottom of the left column under the Roteiro, shows only with two or more ([#18](https://github.com/martonpaulo/baque-virado/issues/18), D13 and D52 in `docs/decisions.md`). The template pages (`/privacy/`, `404.html`) and `/.well-known/security.txt` are written by `tools/template-pages.mjs` from `product.json`; a title joins its parts with `|` ([#102](https://github.com/martonpaulo/batuque/issues/102)).
 - Dynamic copy lives in `src/copy.js` and the rhythm packages, colours in `src/theme.js` mirrored by `styles.css`.
-- The cloud cannot download from Freesound: CC0 recordings are fetched on the owner's Mac and pushed on a branch. `.gitignore` ignores a WAV outside the top of `sounds/`, so add it with `git add -f`.
+- The cloud cannot download from Freesound: CC0 recordings are fetched on a computer of the owner into `cloud/sound-library/`, which Git ignores ([#124](https://github.com/martonpaulo/batuque/issues/124)). `.gitignore` ignores a WAV outside the top of `sounds/`, so add it with `git add -f`.
 - Parallel cloud runs on one branch run `git pull --no-rebase` before each push, merge commits only, and never force-push.
 - A show's sound is measured before the owner listens, with the sound lab (`lab/`, method and learnings in `docs/research/sound-lab.md`): render through the page, compare with the owner's references in `docs/research/references.md`, and send the owner the rendered audio. Only the owner names a reference; a rhythm's four references weigh the same. At most two rhythm agents measure at once.

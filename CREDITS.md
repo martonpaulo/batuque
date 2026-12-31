@@ -176,11 +176,10 @@ The JetBrains Mono Project Authors) are served from `fonts/` under the SIL Open 
 [`fonts/OFL-jetbrains-mono.txt`](fonts/OFL-jetbrains-mono.txt). The files are the Latin subsets of the
 variable fonts, as packaged by Fontsource 5.3.0.
 
-## Recordings kept on a branch
+## Recordings kept outside Git
 
-The branch [`sound-library`](https://github.com/martonpaulo/batuque/tree/sound-library/sounds/library)
-keeps 127 CC0 recordings from Freesound in 17 groups (accordion, saxes, horns, clean and distorted
-guitars, bass, mandolin, cavaquinho, electric piano, drums, claps, cymbals, impulse responses), each
-group with a `SOURCES.md`. They are 9.9 MB, so the originals stay out of `main`: a sound that a show
-needs is prepared from there by `tools/prepare-takes.mjs --library`, and only then credited above.
-Never delete the branch.
+The project's private folder `cloud/sound-library/`, which Git ignores, keeps 127 CC0 recordings from
+Freesound in 17 groups (accordion, saxes, horns, clean and distorted guitars, bass, mandolin,
+cavaquinho, electric piano, drums, claps, cymbals, impulse responses), each group with a `SOURCES.md`.
+They are 9.9 MB, and neither the site nor the tests read them. A sound that a show needs is prepared
+from there by `tools/prepare-takes.mjs --library cloud/sound-library`, and only then credited above.
