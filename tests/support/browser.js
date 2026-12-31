@@ -5,6 +5,7 @@ import puppeteer from 'puppeteer-core';
 import { ROUTES } from '../../src/rhythms/index.js';
 import { startStaticServer } from '../../tools/static-server.mjs';
 import { PINNED_BROWSER } from './pinned-browser.js';
+import { testBrowser } from './test-browser.mjs';
 
 // CHROME_PATH wins; then the pinned browser `node tools/install-browser.mjs` downloads (CI does);
 // then a cloud session's Playwright Chromium, the macOS Chrome for Testing the exporter uses, and a
@@ -30,9 +31,10 @@ export function chromePath() {
 export async function openBrowser(launch = {}) {
   const server = await startStaticServer(undefined, 0, { routes: [...ROUTES, 'dois-por-quatro'] }); // and the 2/4 fixture's path
   const browser = await puppeteer.launch({
-    executablePath: chromePath(),
+    ...testBrowser(chromePath(), {
+      args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    }),
     headless: true,
-    args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     ...launch,
   });
   return {

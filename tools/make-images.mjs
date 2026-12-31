@@ -14,6 +14,7 @@ import puppeteer from 'puppeteer-core';
 import { RHYTHMS, ROUTES, rhythmChoices } from '../src/rhythms/index.js';
 import { createShow } from '../src/show.js';
 import { chromePath } from '../tests/support/browser.js';
+import { testBrowser } from '../tests/support/test-browser.mjs';
 import { icoOf } from './ico.mjs';
 import { startStaticServer } from './static-server.mjs';
 
@@ -104,8 +105,11 @@ function jpegOf(png) {
 
 const server = await startStaticServer(ROOT, 0, { routes: ROUTES });
 const browser = await puppeteer.launch({
-  executablePath: CHROME,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
+  // in software, so a picture is the same on every computer
+  ...testBrowser(CHROME, {
+    software: true,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
+  }),
 });
 try {
   // the site's card: the brand and every rhythm's chip

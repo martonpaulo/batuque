@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromePath } from '../tests/support/browser.js';
+import { testBrowser } from '../tests/support/test-browser.mjs';
 import { startStaticServer } from './static-server.mjs';
 import { encodersOf, videoEncoder } from './video-encoder.mjs';
 
@@ -144,21 +145,23 @@ async function main() {
     server = await startStaticServer(path.dirname(args.page));
     console.log(`serving at ${server.url}`);
     browser = await puppeteer.launch({
-      executablePath: CHROME,
       headless: true,
       protocolTimeout: 0, // one call renders the whole show's audio: seconds (#58), minutes on a slow machine, where the default 180 s cut it off
       defaultViewport: VIEWPORT,
-      // WebGL for the background through a software GPU, so it works headless on any machine
-      args: [
-        // Chrome refuses to start as root (a cloud session) inside its sandbox (#20)
-        ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
-        '--force-color-profile=srgb',
-        '--hide-scrollbars',
-        '--autoplay-policy=no-user-gesture-required',
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--ignore-gpu-blocklist',
-      ],
+      // WebGL for the background through a software GPU, so it works headless on any machine and a video is the same on each
+      ...testBrowser(CHROME, {
+        software: true,
+        args: [
+          // Chrome refuses to start as root (a cloud session) inside its sandbox (#20)
+          ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
+          '--force-color-profile=srgb',
+          '--hide-scrollbars',
+          '--autoplay-policy=no-user-gesture-required',
+          '--use-angle=swiftshader',
+          '--enable-unsafe-swiftshader',
+          '--ignore-gpu-blocklist',
+        ],
+      }),
     });
     const page = await browser.newPage();
     page.on('pageerror', error => console.error(`page error: ${error.message}`));
