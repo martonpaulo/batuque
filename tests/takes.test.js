@@ -20,7 +20,6 @@ const ALLOWED = {
     'brega-guitarra': 'the eco voice: the show’s rewrite replaces it (#93)',
     'manguebeat-chiado': 'a worn record’s noise: it has no stroke',
   },
-  brega: { 'brega-guitarra': 'the guitar’s new takes replace it (#80)' },
 };
 
 const lateness = {};
