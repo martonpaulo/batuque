@@ -2,8 +2,7 @@
 // Render the share cards (the brand, or one rhythm's name, the icon and a frame of the stage) and
 // every icon from icon.svg (#30, #31, #69).
 // Usage: node tools/make-images.mjs   (writes social-card.jpg, social/<id>.png, favicon.ico, apple-touch-icon.png and icons/*.png)
-// The app has no light appearance, so its pictures are dark. `evidence/` holds bug evidence, taken in the
-// appearance of the bug.
+// The app has no light appearance, so its pictures are dark.
 // The site's card is a JPEG, as the page-metadata standard asks: it needs ImageMagick (`magick`, or `convert`).
 // A card is made one way only: the stage moves the same for every viewer, whatever the machine's
 // motion setting (#78), so no card has a reduced-motion form (#52, #64).

@@ -3,6 +3,9 @@ node_modules/
 .scratch/
 .DS_Store
 
+# before and after pictures of a fix, which go on the issue
+/evidence/
+
 # generated media (the exporter writes video and a lossless WAV)
 *.mp4
 *.wav
