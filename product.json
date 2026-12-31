@@ -33,5 +33,21 @@
       "words": "Open in your Browser",
       "url": "https://batuque.martonpaulo.com/"
     }
+  ],
+  "frozen": [
+    {
+      "what": "storage keys",
+      "value": "baque-virado:",
+      "files": ["src/controls.js"],
+      "state": "kept",
+      "reason": "Each person's sounds and volumes sit under these keys, with the site's older name, in their browsers"
+    },
+    {
+      "what": "public address",
+      "value": "batuque.martonpaulo.com",
+      "files": ["CNAME"],
+      "state": "kept",
+      "reason": "Each person's choices belong to this origin, and links people shared point to it"
+    }
   ]
 }
