@@ -30,13 +30,19 @@ export function chromePath() {
  * browser's launch options (the lab's renderer lifts the protocol limit, for a machine where a whole show takes minutes). */
 export async function openBrowser(launch = {}) {
   const server = await startStaticServer(undefined, 0, { routes: [...ROUTES, 'dois-por-quatro'] }); // and the 2/4 fixture's path
-  const browser = await puppeteer.launch({
-    ...testBrowser(chromePath(), {
-      args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-    }),
-    headless: true,
-    ...launch,
-  });
+  let browser;
+  try {
+    browser = await puppeteer.launch({
+      ...testBrowser(chromePath(), {
+        args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      }),
+      headless: true,
+      ...launch,
+    });
+  } catch (error) {
+    await server.close(); // an open server keeps a test file running for ever after its failure
+    throw error;
+  }
   return {
     server,
     browser,
